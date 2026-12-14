@@ -1,0 +1,26 @@
+# Release of the module `workflow` on a version tag (fs-release caller, pinned): ONE arch RPM `fs-module-workflow` (kind module).
+name: release
+on:
+  push: { tags: ["v*"] }
+permissions:
+  actions: read
+  contents: write
+  id-token: write
+  attestations: write
+  packages: write
+jobs:
+  release:
+    uses: FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@75d96558f59120bd64f752a2d91952bf788032cd
+    with:
+      kind: module
+      # NOTE: `fs-workflow-service` does not exist yet (WO-4); no tag is set before it does (CHECKLIST).
+      # `name` is the HOST module name (RPM = fs-module-workflow), not the repo name; `binaries` is exactly the one service.
+      name: workflow
+      binaries: fs-workflow-service
+      cargo-package: fs-workflow-service
+      # No second binary exists (the sample data is the flag `--sample` of the one service); a test variant would be listed here and never shipped.
+      macos: false
+      windows-targets: "x86_64"
+    secrets:
+      GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+      GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
