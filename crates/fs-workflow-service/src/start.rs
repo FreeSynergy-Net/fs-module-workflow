@@ -1,20 +1,22 @@
 //! What the module tells the shell of every module service about its start.
 //!
-//! Pattern: Template Method hooks (`ServiceStart`): the shell puts the module behind the one door of its owner. The folder of the flow files is the shipped default or the word `--sources`.
+//! Pattern: Factory Method (`DoorStart::doors`) over the one [`door`]: the module behind the door of its owner, with the read
+//! words of `workflow.list` and `workflow.get` answered by the door through the forms of the module (define once: no second read
+//! path). The folder of the flow files is the shipped default or the word `--sources`.
 
 #![allow(clippy::unused_async_trait_impl)] // the trait is async, reading the folder is not
 
 use std::io;
 use std::sync::Arc;
 
-use fs_kernel_service_shell::{About, DataDir, ModuleName, ModuleService, ServiceStart};
-use fs_rpc::ServerIdentity;
-use fs_types::PersonRef;
+use fs_kernel_service_shell::{About, DoorStart, ModuleName, ModuleService};
+use fs_rpc::handled::{Handled, ReadForms};
+use fs_rpc::{Guarded, Ports, ServerIdentity, Start};
 use fs_workflow_import_swf::ImportReport;
 
 use crate::core::WorkflowCore;
 use crate::library::{Library, Sources};
-use crate::names::PROGRAM;
+use crate::names::{FORM_RECORD, FORM_ROWS, KIND_OBJECT, PROGRAM};
 use crate::owner::sample_owner;
 use crate::sample::sample_library;
 
@@ -73,17 +75,41 @@ impl ModuleService for WorkflowModule {
     }
 }
 
-impl ServiceStart for WorkflowModule {
-    type Parts = WorkflowCore;
+/// The forms the read words answer from: the list (`workflow.list`) and the one workflow (`workflow.get`). No search leaf: the
+/// module declares no `workflow.search`.
+#[must_use]
+pub fn read_forms() -> ReadForms {
+    ReadForms::new(FORM_ROWS, FORM_RECORD)
+}
 
-    fn sample(&self) -> io::Result<(Self::Parts, PersonRef)> {
+/// The module `core` behind the door of `ports`, with the reads of the workflows answered by the door.
+///
+/// # Errors
+/// The declared commands and the handlers disagree (a test holds them equal).
+pub fn door(core: WorkflowCore, ports: Ports) -> io::Result<Guarded<Handled<WorkflowCore>>> {
+    let core =
+        Handled::new(core).map_err(|refused| io::Error::other(refused.detail().to_owned()))?;
+    Ok(Guarded::new(core, ports).readable(KIND_OBJECT, &read_forms()))
+}
+
+impl DoorStart for WorkflowModule {
+    type Doors = Guarded<Handled<WorkflowCore>>;
+
+    fn sample_doors(&self) -> io::Result<Self::Doors> {
         let library = sample_library()?;
         eprintln!("{}", started_line(library.report()));
         let me = sample_owner();
-        Ok((WorkflowCore::new(Arc::new(library), me.clone()), me))
+        door(
+            WorkflowCore::new(Arc::new(library), me.clone()),
+            Ports::installation_owner(me),
+        )
     }
 
-    async fn open(&self, _data: &DataDir, me: &PersonRef) -> io::Result<Self::Parts> {
+    async fn doors(&self, start: &Start) -> io::Result<Self::Doors> {
+        let ports = start.ports()?;
+        let me = start.owner().cloned().ok_or_else(|| {
+            io::Error::new(io::ErrorKind::NotFound, "a module of parts needs its owner")
+        })?;
         let library = Library::load_or_empty(&self.sources)?;
         if library.workflows().is_empty() {
             eprintln!(
@@ -92,6 +118,6 @@ impl ServiceStart for WorkflowModule {
             );
         }
         eprintln!("{}", started_line(library.report()));
-        Ok(WorkflowCore::new(Arc::new(library), me.clone()))
+        door(WorkflowCore::new(Arc::new(library), me), ports)
     }
 }

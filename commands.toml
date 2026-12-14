@@ -1,12 +1,41 @@
-# Source of catalog/commands.json (`fs-blueprint commands`, never edited by hand). Read slice WO-2: two kinds, no command of its own;
-# reading is the form source over `records.read` (capability keys `workflow.list` and `workflow.get` come with the contract, WO-6).
+# Source of catalog/commands.json (`fs-blueprint commands`, never edited by hand). Read slice: two kinds and the two READ commands
+# `workflow.list` and `workflow.get` (the function words `list` and `get` of the set `records.read`): the door answers them over the
+# form source of the service (rows / single-record), the module has no handler of its own for them. No create, update, delete, run, trigger.
+# The capability keys are not yet on `capabilities.txt` of fs-interfaces (contract card WO-6, CHECKLIST).
 # `extends` names KINDS (`Object`, upper camel), not keys. The base `Object` brings `id`, `published`, `updated`, so a step names its own id `step`.
 module = "workflow"
 contract = "workflow"
 contract_version = "0.0.1"
 scope = "own-contract"
 form_source_level = 1
-commands = []
+
+# The reads of the workflows; the door answers them, no handler of the module (function set `records.read`).
+[[commands]]
+capability = "workflow.get"
+object = "Workflow"
+activity = "View"
+reads = "get"
+access = "read"
+label = "workflow.cmd.get"
+help = { topic = "workflow-get", text = { en = "Read one workflow by its name: the title, the summary, the old names and the number of steps. Read only, for the owner.", de = "Liest einen Workflow nach seinem Namen: den Titel, die Zusammenfassung, die alten Namen und die Zahl der Schritte. Nur lesen, für den Eigentümer." } }
+params = []
+
+[[commands]]
+capability = "workflow.list"
+object = "Workflow"
+activity = "View"
+reads = "list"
+access = "read"
+label = "workflow.cmd.list"
+help = { topic = "workflow-list", text = { en = "List the workflows, in the order of their files. Read only, for the owner.", de = "Listet die Workflows, in der Reihenfolge ihrer Dateien. Nur lesen, für den Eigentümer." } }
+
+[[commands.params]]
+path = "limit"
+type = "number"
+min = 1
+order = 1
+label = "workflow.param.limit"
+hint = "workflow.hint.limit"
 
 [[kinds]]
 kind = "workflows"

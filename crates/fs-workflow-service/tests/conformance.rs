@@ -1,5 +1,5 @@
 //! The conformance suite of the contract `module_v1` (crate `fs-module`, level 1) against the real service of this module over the
-//! sample flows: the three forms, no command (read only).
+//! sample flows: the three forms and the two read commands (read only).
 //!
 //! Pattern: Template Method (the rules are the suite's; this file is the fixture: client, declared forms and commands from the
 //! catalog files). A rule the fixture cannot set up is skipped by the suite, never passed.

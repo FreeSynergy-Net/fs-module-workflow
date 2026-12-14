@@ -1,7 +1,7 @@
 //! `fs-workflow-service`: the workflow module as a service (one process per person) over fs-rpc. It reads the flow files of
 //! a folder at its start (transitional truth, cut section 5) and serves the kinds `workflows` and `steps` READ ONLY through
 //! the form source: the list (`rows@1.1.0`), one workflow (`single-record@1.3.0`) and its steps as cards in the columns person,
-//! AI, machine and other (`cards-in-columns@1.4.0`). There is no command: no create, update, delete, run or trigger.
+//! AI, machine and other (`cards-in-columns@1.4.0`). The only commands are the two reads `workflow.list` and `workflow.get`, answered by the door through these forms (no handler of the module, no second read path); no create, update, delete, run or trigger.
 //!
 //! Rights: owner only, as the person module, until the group module delivers group rights (known limit, README). The library
 //! takes NOTHING from its process: the composition root (`main.rs`) hands it one start value.
@@ -36,9 +36,9 @@ pub use core::WorkflowCore;
 pub use describe::{STEP, StepType, WORKFLOW, WorkflowType};
 pub use library::{Library, Sources};
 pub use names::{
-    FORM_CARDS, FORM_RECORD, FORM_ROWS, KIND_STEPS, KIND_WORKFLOWS, LEVEL, PROGRAM, PROVIDER,
-    SCOPE_WORKFLOW, SEARCH_LEAF,
+    FORM_CARDS, FORM_RECORD, FORM_ROWS, KIND_OBJECT, KIND_STEPS, KIND_WORKFLOWS, LEVEL, PROGRAM,
+    PROVIDER, SCOPE_WORKFLOW, SEARCH_LEAF,
 };
 pub use owner::{StandInOwner, sample_owner};
 pub use sample::sample_library;
-pub use start::{WorkflowModule, started_line};
+pub use start::{WorkflowModule, door, read_forms, started_line};

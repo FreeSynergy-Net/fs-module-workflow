@@ -1,5 +1,47 @@
 {
-  "commands": [],
+  "commands": [
+    {
+      "access": "read",
+      "activity": "View",
+      "capability": "workflow.get",
+      "help": {
+        "text": {
+          "de": "Liest einen Workflow nach seinem Namen: den Titel, die Zusammenfassung, die alten Namen und die Zahl der Schritte. Nur lesen, für den Eigentümer.",
+          "en": "Read one workflow by its name: the title, the summary, the old names and the number of steps. Read only, for the owner."
+        },
+        "topic": "workflow-get"
+      },
+      "label": "workflow.cmd.get",
+      "object": "Workflow",
+      "params": [],
+      "reads": "get"
+    },
+    {
+      "access": "read",
+      "activity": "View",
+      "capability": "workflow.list",
+      "help": {
+        "text": {
+          "de": "Listet die Workflows, in der Reihenfolge ihrer Dateien. Nur lesen, für den Eigentümer.",
+          "en": "List the workflows, in the order of their files. Read only, for the owner."
+        },
+        "topic": "workflow-list"
+      },
+      "label": "workflow.cmd.list",
+      "object": "Workflow",
+      "params": [
+        {
+          "hint": "workflow.hint.limit",
+          "label": "workflow.param.limit",
+          "min": 1,
+          "order": 1,
+          "path": "limit",
+          "type": "number"
+        }
+      ],
+      "reads": "list"
+    }
+  ],
   "contract": "workflow",
   "contract_version": "0.0.1",
   "form_source_level": 1,

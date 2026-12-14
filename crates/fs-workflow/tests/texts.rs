@@ -22,6 +22,16 @@ fn ids(text: &str) -> BTreeSet<String> {
 fn labels() -> BTreeSet<String> {
     let v: serde_json::Value = serde_json::from_str(CATALOG).unwrap();
     let mut out = BTreeSet::new();
+    for c in v["commands"].as_array().unwrap() {
+        out.extend(c["label"].as_str().map(str::to_owned));
+        for p in c["params"].as_array().unwrap() {
+            out.extend(
+                ["label", "hint"]
+                    .iter()
+                    .filter_map(|k| p[k].as_str().map(str::to_owned)),
+            );
+        }
+    }
     for k in v["kinds"].as_array().unwrap() {
         out.extend(k["label"].as_str().map(str::to_owned));
         for f in k["fields"].as_array().unwrap() {

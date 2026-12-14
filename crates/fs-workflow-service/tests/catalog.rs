@@ -112,9 +112,27 @@ fn nothing_writes() {
     }
     let commands: Value =
         serde_json::from_str(include_str!("../../../catalog/commands.json")).unwrap();
-    assert!(
-        commands["commands"].as_array().unwrap().is_empty(),
-        "this slice declares no command"
+    // The only commands are the two reads: no create, update, delete, run or trigger.
+    let mut declared: Vec<(&str, &str, &str)> = commands["commands"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| {
+            (
+                c["capability"].as_str().unwrap(),
+                c["access"].as_str().unwrap(),
+                c["reads"].as_str().unwrap_or(""),
+            )
+        })
+        .collect();
+    declared.sort_unstable();
+    assert_eq!(
+        declared,
+        [
+            ("workflow.get", "read", "get"),
+            ("workflow.list", "read", "list")
+        ],
+        "this slice declares the two reads and nothing else"
     );
 }
 

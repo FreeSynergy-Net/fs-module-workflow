@@ -7,9 +7,8 @@ use tokio::task::LocalSet;
 
 use fs_interfaces::common_capnp::cursor;
 use fs_interfaces::formsource_capnp::form_source;
-use fs_rpc::OwnerService;
-use fs_rpc::handled::Handled;
-use fs_workflow_service::{Library, Sources, WorkflowCore, sample_owner};
+use fs_rpc::Ports;
+use fs_workflow_service::{Library, Sources, WorkflowCore, door, sample_owner};
 use tokio::sync::oneshot;
 
 /// A record: id, commands it may run, values by field name.
@@ -27,8 +26,8 @@ pub struct Shown {
 pub async fn serve(dir: &Path, sources: &Path) -> (PathBuf, oneshot::Sender<()>) {
     let library = Library::load(&Sources::new(sources)).unwrap();
     let me = sample_owner();
-    let core = Handled::new(WorkflowCore::new(Arc::new(library), me.clone())).unwrap();
-    let service = OwnerService::new(core, me);
+    let parts = WorkflowCore::new(Arc::new(library), me.clone());
+    let service = door(parts, Ports::installation_owner(me)).unwrap();
     let socket = dir.join("workflow.sock");
     let bound = fs_rpc::bind_socket(&socket).await.unwrap();
     let (stop, stopped) = oneshot::channel::<()>();
@@ -91,6 +90,51 @@ pub async fn page(
         total: page.get_has_total().then(|| page.get_total()),
         next,
     })
+}
+
+/// What a command answered: whether it failed, the kind of the problem, and the short text of a success.
+#[derive(Debug)]
+pub struct Told {
+    pub failed: bool,
+    pub kind: String,
+    pub text: String,
+}
+
+/// One `invoke` of `command` on `record` with `args` (path, text).
+pub async fn invoke(
+    source: &form_source::Client,
+    command: &str,
+    record: &str,
+    args: &[(&str, &str)],
+) -> Told {
+    let mut request = source.invoke_request();
+    request.get().set_command(command);
+    request.get().set_record(record);
+    let mut out = request.get().init_args(u32::try_from(args.len()).unwrap());
+    for (i, (path, text)) in args.iter().enumerate() {
+        let mut arg = out.reborrow().get(u32::try_from(i).unwrap());
+        arg.set_path(path);
+        arg.set_text(text);
+    }
+    let answer = request.send().promise.await.unwrap();
+    let answer = answer.get().unwrap();
+    Told {
+        failed: answer.get_failed(),
+        kind: answer
+            .get_problem()
+            .unwrap()
+            .get_type()
+            .unwrap()
+            .to_string()
+            .unwrap(),
+        text: answer
+            .get_result()
+            .unwrap()
+            .get_text()
+            .unwrap()
+            .to_string()
+            .unwrap(),
+    }
 }
 
 /// The first value of `name` in a row ("" if none).

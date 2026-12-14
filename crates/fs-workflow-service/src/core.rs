@@ -1,4 +1,4 @@
-//! The workflow module behind `fs_rpc::Guarded`: the forms of `pages.rs`, no command.
+//! The workflow module behind `fs_rpc::Guarded`: the forms of `pages.rs`; the two read commands are answered by the door through them (`start::door`), no handler here.
 //!
 //! Pattern: Strategy (the `Parts` of one module for `fs_rpc::handled::Handled`). Rights are the answer of `OwnerOnly`, asked and
 //! enforced by the door (owner only until the group module; a known limit). Deviation: nothing can be changed, so nothing can be

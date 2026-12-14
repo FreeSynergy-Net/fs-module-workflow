@@ -14,6 +14,9 @@ pub const KIND_WORKFLOWS: &str = "workflows";
 /// The kind of the steps (`commands.toml`).
 pub const KIND_STEPS: &str = "steps";
 
+/// The object the read commands name (`object` of `workflow.list` and `workflow.get` in `commands.toml`).
+pub const KIND_OBJECT: &str = "Workflow";
+
 /// The list of the workflows.
 pub const FORM_ROWS: &str = "rows@1.1.0";
 /// One workflow.

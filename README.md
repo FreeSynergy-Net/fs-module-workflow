@@ -8,7 +8,7 @@ FreeSynergy workflow module: workflows and their steps as OBJECTS (kinds `workfl
 
 - `fs-workflow`: the kinds `Workflow` and `Step`, their value objects (`WorkflowName`, `StepId`, `CallRef`, `Foreign` ...). No IO, no service.
 - `fs-workflow-import-swf`: the format package that reads Serverless Workflow YAML and loses nothing.
-- `fs-workflow-service`: the module as a service over fs-rpc, with its form source (`rows@1.1.0`, `single-record@1.3.0`, `cards-in-columns@1.4.0`), no command.
+- `fs-workflow-service`: the module as a service over fs-rpc, with its form source (`rows@1.1.0`, `single-record@1.3.0`, `cards-in-columns@1.4.0`) and the two read commands `workflow.list` and `workflow.get`.
 
 ## Start
 
