@@ -1,7 +1,7 @@
 //! Pattern: Specification (a CHECK, never the model) – what `swf-core` says about a file and about each task, and which keys it
 //! drops when it reads them. Its answers become report lines and the reason of a foreign part; the walker keeps everything.
 //!
-//! Why not the model: `swf-core` `=1.0.0-alpha14` silently drops the input of a `run` task (our files write it as `run.input`, 55 times) and refuses two of our spellings
+//! Why not the model: `swf-core` `=1.0.0-alpha14` drops `run.input` (our files write the input beside `workflow`, 55 times, which is off-spec: the spec has `run.workflow.input`) and refuses two of our spellings
 //! (`do` inside `for`, `run.script` as a bare string). Those keys are named here; nothing of them is lost.
 
 use serde_json::Value;

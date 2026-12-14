@@ -1,5 +1,5 @@
-# Woerter des Workflow-Moduls (Unicode MessageFormat 2). Ein Eintrag je Bezeichnung der Arten in catalog/commands.json.
-# Quelle der Wahrheit; `fs-release pack-texts` packt sie. Die Bezeichnungen `object.*` der Basisart gehoeren fs-types.
+# Words of the workflow module, German (Unicode MessageFormat 2). One entry per label of the kinds in catalog/commands.json.
+# Source of truth; `fs-release pack-texts` packs it. The labels `object.*` of the base kind belong to fs-types.
 workflow = Arbeitsablauf
 workflow.name = Name
 workflow.title = Titel

@@ -2,6 +2,7 @@
 //! at start (WO-4); it reads files and nothing else, and writes nothing.
 
 use std::collections::BTreeMap;
+use std::io::Read as _;
 use std::path::Path;
 
 use fs_workflow::Workflow;
@@ -63,10 +64,35 @@ fn yaml_names(dir: &Path, prefix: &str) -> Vec<String> {
     names
 }
 
+/// The most bytes of ONE flow file the folder reader takes (a security floor: the real flows are below 100 KB). A larger file is
+/// refused into `report.failed`; the bound is also what keeps the reader's alias expansion small (it scales with the input).
+pub const FILE_LIMIT_BYTES: u64 = 4 * 1024 * 1024;
+
+/// The text of `path`: a REGULAR file only (a link, a FIFO or a device is refused, never opened) and at most
+/// [`FILE_LIMIT_BYTES`].
+fn bounded_text(path: &Path) -> Result<String, String> {
+    let kind = std::fs::symlink_metadata(path).map_err(|e| e.to_string())?;
+    if !kind.is_file() {
+        return Err("not a regular file (a link, pipe or device is not read)".to_owned());
+    }
+    let file = std::fs::File::open(path).map_err(|e| e.to_string())?;
+    if !file.metadata().map_err(|e| e.to_string())?.is_file() {
+        return Err("not a regular file (a link, pipe or device is not read)".to_owned());
+    }
+    let mut raw = Vec::new();
+    file.take(FILE_LIMIT_BYTES + 1)
+        .read_to_end(&mut raw)
+        .map_err(|e| e.to_string())?;
+    if u64::try_from(raw.len()).unwrap_or(u64::MAX) > FILE_LIMIT_BYTES {
+        return Err(format!("too large (more than {FILE_LIMIT_BYTES} bytes)"));
+    }
+    String::from_utf8(raw).map_err(|e| e.to_string())
+}
+
 fn read_file(path: &Path, name: &str, out: &mut Imported) {
     out.report.files += 1;
-    match std::fs::read_to_string(path) {
-        Err(e) => out.report.failed.push((name.to_owned(), e.to_string())),
+    match bounded_text(path) {
+        Err(e) => out.report.failed.push((name.to_owned(), e)),
         Ok(text) => match Walker.walk(&text, name) {
             Err(e) => out.report.failed.push((name.to_owned(), e.to_string())),
             Ok(walked) => {

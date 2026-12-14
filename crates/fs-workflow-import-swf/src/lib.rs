@@ -23,7 +23,7 @@ mod walker;
 
 pub use aliases::AliasTable;
 pub use check::{FileCheck, StepCheck, SwfCheck};
-pub use directory::{Imported, import_dir};
+pub use directory::{FILE_LIMIT_BYTES, Imported, import_dir};
 pub use made::{STEP_WORD, WORKFLOW_WORD};
 pub use report::{FileReport, ImportReport};
 pub use spec::{KIND, declaration, media_type, register};
