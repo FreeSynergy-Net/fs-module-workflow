@@ -1,0 +1,84 @@
+[
+  {
+    "name": "rows",
+    "version": "1.1.0",
+    "type": "Workflow",
+    "map": {
+      "items": "Workflow",
+      "label": "title",
+      "columns": [
+        "name",
+        "stepCount",
+        "foreignCount"
+      ]
+    },
+    "fields": {
+      "title": "text",
+      "name": "text",
+      "stepCount": "number",
+      "foreignCount": "number"
+    },
+    "filters": [
+      "workflow.name"
+    ]
+  },
+  {
+    "name": "single-record",
+    "version": "1.3.0",
+    "type": "Workflow",
+    "map": {
+      "item": "Workflow",
+      "label": "title",
+      "summary": "summary",
+      "content": "content",
+      "fields": [
+        "name",
+        "aliases",
+        "stepCount",
+        "foreignCount"
+      ]
+    },
+    "fields": {
+      "title": "text",
+      "summary": "text",
+      "content": "text",
+      "name": "text",
+      "aliases": "text",
+      "stepCount": "number",
+      "foreignCount": "number"
+    }
+  },
+  {
+    "name": "cards-in-columns",
+    "version": "1.4.0",
+    "type": "Step",
+    "map": {
+      "cards": "Step",
+      "column": "column",
+      "column-label": "columnLabel",
+      "title": "step",
+      "order": "position",
+      "description": "description",
+      "facts": [
+        "kindWord",
+        "gate",
+        "botSeat",
+        "call"
+      ],
+      "lane": "workflow"
+    },
+    "fields": {
+      "column": "text",
+      "columnLabel": "text",
+      "step": "text",
+      "position": "number",
+      "description": "text",
+      "kindWord": "text",
+      "gate": "text",
+      "botSeat": "text",
+      "call": "text",
+      "actorType": "text",
+      "workflow": "text"
+    }
+  }
+]

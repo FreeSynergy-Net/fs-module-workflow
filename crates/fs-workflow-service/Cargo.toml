@@ -1,0 +1,38 @@
+[package]
+name = "fs-workflow-service"
+description = "The workflow module as a service of FreeSynergy: one process per person, serving the form source of the kinds workflows and steps (read only)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = ["freesynergy"]
+rust-version.workspace = true
+
+[lib]
+name = "fs_workflow_service"
+
+[[bin]]
+name = "fs-workflow-service"
+path = "src/main.rs"
+
+[dependencies]
+fs-workflow = { version = "0.0.1", path = "../fs-workflow", registry = "freesynergy" }
+fs-workflow-import-swf = { version = "0.0.1", path = "../fs-workflow-import-swf", registry = "freesynergy" }
+# Versions from the registry `freesynergy`, by a range `0.N`; until 0.7.0 is tagged the root `[patch.freesynergy]` (dev only) answers.
+fs-rpc = { version = "0.6.7", registry = "freesynergy" }
+fs-kernel-rights = { version = "0.6.6", registry = "freesynergy" }
+fs-kernel-service-kit = { version = "0.6.0", registry = "freesynergy" }
+fs-kernel-service-shell = { version = "0.6.7", registry = "freesynergy" }
+fs-interfaces = { version = "0.7", registry = "freesynergy" }
+fs-module = { version = "0.7", registry = "freesynergy" }
+fs-types = { version = "0.1", registry = "freesynergy" }
+serde_json = "1"
+capnp = "0.27"
+tokio = { version = "1", features = ["rt", "sync", "time"] }
+
+[dev-dependencies]
+tempfile = "3"
+# The conformance suite of the contract `module_v1` (tests/conformance.rs).
+fs-module = { version = "0.7", registry = "freesynergy", features = ["conformance"] }
+tokio = { version = "1", features = ["rt", "net", "sync", "time", "macros"] }

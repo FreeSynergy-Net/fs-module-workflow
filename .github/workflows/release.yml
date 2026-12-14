@@ -13,12 +13,12 @@ jobs:
     uses: FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@75d96558f59120bd64f752a2d91952bf788032cd
     with:
       kind: module
-      # NOTE: `fs-workflow-service` does not exist yet (WO-4); no tag is set before it does (CHECKLIST).
+      # The service exists (WO-4); no tag is set before fs-kernel-interfaces and fs-kernel-rpc 0.7.0 are tagged (CHECKLIST).
       # `name` is the HOST module name (RPM = fs-module-workflow), not the repo name; `binaries` is exactly the one service.
       name: workflow
       binaries: fs-workflow-service
       cargo-package: fs-workflow-service
-      # No second binary exists (the sample data is the flag `--sample` of the one service); a test variant would be listed here and never shipped.
+      # No second binary exists (the sample flows are the flag `--sample` of the one service); a test variant would be listed here and never shipped.
       macos: false
       windows-targets: "x86_64"
     secrets:

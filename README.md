@@ -2,18 +2,30 @@
 
 FreeSynergy workflow module: workflows and their steps as OBJECTS (kinds `workflows` and `steps`, both extending `Object`), read from Serverless Workflow files. Working version, only lightly tested, may change.
 
-**Status: skeleton.** Only the crate `fs-workflow` (kinds and value objects, no IO) exists. The importer (`fs-workflow-import-swf`) and the service (`fs-workflow-service`) follow, see `CHECKLIST.md`.
+**Status: read-only slice.** The kinds, the importer and the service exist; the service reads the flow files at its start and shows them (list, one workflow, the steps as cards in the columns person, AI, machine and other). Nothing is created, changed, run or triggered. See `CHECKLIST.md`.
 
 ## Crates
 
 - `fs-workflow`: the kinds `Workflow` and `Step`, their value objects (`WorkflowName`, `StepId`, `CallRef`, `Foreign` ...). No IO, no service.
-- `fs-workflow-import-swf` (later): the format package that reads Serverless Workflow YAML.
-- `fs-workflow-service` (later): the module as a service over fs-rpc, with its form source.
+- `fs-workflow-import-swf`: the format package that reads Serverless Workflow YAML and loses nothing.
+- `fs-workflow-service`: the module as a service over fs-rpc, with its form source (`rows@1.1.0`, `single-record@1.3.0`, `cards-in-columns@1.4.0`), no command.
+
+## Start
+
+```
+fs-workflow-service --sources /srv/FreeSynergy/fs-tool-release/workflows   # the real flow files
+fs-workflow-service --sample                                                # three small flows of the package
+fs-workflow-service --help
+```
+
+Without `--sources` the folder is the shipped default `data/default-sources.txt` (`/usr/share/freesynergy/workflows`); if it is missing the list is empty and the service says so on stderr.
 
 ## Known limits
 
 - The read slice only reads and shows; nothing is run and no expression is evaluated.
-- Rights (later): own user only, as for the person module; no group rights until the group module serves them.
+- Rights: own user only (`OwnerOnly`, as for the person module); no group rights until the group module serves them.
+- The owner is a stand-in id (`data/standin-owner.txt`) until the person module serves on 0.7 (the 0.6 person service cannot be linked into the 0.7 graph); the transport still admits only the OS user of the service.
+- The folder of the flow files is read once at start; changing a file needs a restart. The flow files are not shipped by the module package yet (CHECKLIST).
 - Developed against fs-kernel-interfaces and fs-kernel-rpc `next/0.7.0` through a dev-only `[patch.freesynergy]` block (see `Cargo.toml`); it goes away when 0.7.0 is tagged.
 
 ## About the AI help

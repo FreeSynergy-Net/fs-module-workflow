@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/fs-workflow", "crates/fs-workflow-import-swf"]
+members = ["crates/fs-workflow", "crates/fs-workflow-import-swf", "crates/fs-workflow-service"]
 
 [workspace.package]
 version = "0.0.1"
@@ -18,10 +18,11 @@ fs-actor-kinds = { path = "../fs-kernel-interfaces/crates/fs-actor-kinds" }
 fs-kernel-decision = { path = "../fs-kernel-interfaces/crates/fs-kernel-decision" }
 fs-kernel-registry = { path = "../fs-kernel-interfaces/crates/fs-kernel-registry" }
 fs-kernel-formats = { path = "../fs-kernel-interfaces/crates/fs-kernel-formats" }
-# The rpc crates are not in the graph of this crate; WO-4 (the service) switches these lines on (uncomment):
-# fs-rpc = { path = "../fs-kernel-rpc/crates/fs-rpc" }
-# fs-kernel-rights = { path = "../fs-kernel-rpc/crates/fs-kernel-rights" }
-# fs-kernel-service-kit = { path = "../fs-kernel-rpc/crates/fs-kernel-service-kit" }
-# fs-kernel-service-shell = { path = "../fs-kernel-rpc/crates/fs-kernel-service-shell" }
-# fs-trusted-path = { path = "../fs-kernel-rpc/crates/fs-trusted-path" }
-# fs-kernel-providers = { path = "../fs-kernel-rpc/crates/fs-kernel-providers" }
+fs-module = { path = "../fs-kernel-interfaces/crates/fs-module" }
+fs-fixture-kit = { path = "../fs-kernel-interfaces/crates/fs-fixture-kit" }
+# The rpc crates (WO-4, the service):
+fs-rpc = { path = "../fs-kernel-rpc/crates/fs-rpc" }
+fs-kernel-rights = { path = "../fs-kernel-rpc/crates/fs-kernel-rights" }
+fs-kernel-service-kit = { path = "../fs-kernel-rpc/crates/fs-kernel-service-kit" }
+fs-kernel-service-shell = { path = "../fs-kernel-rpc/crates/fs-kernel-service-shell" }
+fs-trusted-path = { path = "../fs-kernel-rpc/crates/fs-trusted-path" }

@@ -32,3 +32,8 @@ jobs:
         with:
           package: fs-workflow-import-swf
           version: "0.0.1"
+      - name: semver fs-workflow-service
+        uses: FreeSynergy-Net/fs-tool-release/actions/semver-baseline@75d96558f59120bd64f752a2d91952bf788032cd
+        with:
+          package: fs-workflow-service
+          version: "0.0.1"

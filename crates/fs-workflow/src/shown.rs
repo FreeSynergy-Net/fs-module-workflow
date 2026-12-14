@@ -12,3 +12,14 @@ pub enum Shown<T> {
     /// The text as the source wrote it.
     Imported(T),
 }
+
+impl<T: fs_types::BasicValue> Shown<T> {
+    /// The text a reader shows for it: the name of the text object, or the imported text as it stands (tell, do not ask the variant).
+    #[must_use]
+    pub fn text(&self) -> String {
+        match self {
+            Self::Named(name) => name.to_string(),
+            Self::Imported(text) => text.canonical(),
+        }
+    }
+}

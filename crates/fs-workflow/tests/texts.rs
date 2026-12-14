@@ -1,4 +1,5 @@
-//! The words of the module: `texts/en.mf2` and `texts/de.mf2` pair up and cover exactly the own labels of `catalog/commands.json`.
+//! The words of the module: `texts/en.mf2` and `texts/de.mf2` pair up and cover exactly the own labels of `catalog/commands.json`
+//! and the words of the forms (the column labels of the cards).
 //!
 //! Pattern: Coverage test – the labels come from the generated catalog (the one source), the words are the sources of `pack-texts`;
 //! a missing word or a word without a label is red. The base labels `object.*` belong to fs-types and are left out.
@@ -35,6 +36,14 @@ fn labels() -> BTreeSet<String> {
     out
 }
 
+/// The words of the forms the service draws (the columns of the cards): not labels of a kind, but the service says them.
+fn form_words() -> BTreeSet<String> {
+    ["", ".person", ".ai", ".machine", ".other"]
+        .iter()
+        .map(|c| format!("step.column{c}"))
+        .collect()
+}
+
 #[test]
 fn the_two_languages_pair_up() {
     let sources = [
@@ -52,7 +61,8 @@ fn the_two_languages_pair_up() {
 
 #[test]
 fn the_words_are_exactly_the_labels_of_the_catalog() {
-    let (en, de, labels) = (ids(EN), ids(DE), labels());
+    let (en, de, mut labels) = (ids(EN), ids(DE), labels());
+    labels.extend(form_words());
     assert_eq!(en, labels, "en.mf2 against the labels of commands.json");
     assert_eq!(de, labels, "de.mf2 against the labels of commands.json");
 }
