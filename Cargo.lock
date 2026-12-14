@@ -1017,6 +1017,7 @@ dependencies = [
  "fs-kernel-formats",
  "fs-types",
  "fs-workflow",
+ "libc",
  "serde_json",
  "serde_norway",
  "swf-core",

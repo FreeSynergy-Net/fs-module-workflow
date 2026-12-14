@@ -21,6 +21,34 @@ mod unix {
         .expect("a fixture")
     }
 
+    /// Red proof (T1): the alias table goes through the same bounded reader: a link and an oversized file are refused into
+    /// `report.failed` with a reason and the import goes on without aliases.
+    #[test]
+    fn a_bad_alias_table_is_refused_and_the_import_goes_on() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("good.yaml"), fixture("bugfix.yaml")).unwrap();
+        let tables = tempfile::tempdir().unwrap();
+        let link = tables.path().join("link.tsv");
+        std::os::unix::fs::symlink("/dev/zero", &link).unwrap();
+        let big = tables.path().join("big.tsv");
+        std::fs::write(
+            &big,
+            vec![b'#'; usize::try_from(FILE_LIMIT_BYTES).unwrap() + 1],
+        )
+        .unwrap();
+        for tsv in [link, big] {
+            let imported = import_dir(dir.path(), Some(&tsv)).expect("folder");
+            assert_eq!(imported.report.imported, 1, "{tsv:?}");
+            assert_eq!(imported.report.aliases, 0);
+            let name = tsv.file_name().unwrap().to_string_lossy().into_owned();
+            assert!(
+                imported.report.failed.iter().any(|(n, _)| *n == name),
+                "{:?}",
+                imported.report.failed
+            );
+        }
+    }
+
     /// Red proof (M1): a file over the limit, a link and a pipe named `*.yaml` are refused into `report.failed` with a reason, the good
     /// file is still imported and nothing hangs.
     #[test]
