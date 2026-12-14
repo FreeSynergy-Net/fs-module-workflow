@@ -1,0 +1,25 @@
+# Woerter des Workflow-Moduls (Unicode MessageFormat 2). Ein Eintrag je Bezeichnung der Arten in catalog/commands.json.
+# Quelle der Wahrheit; `fs-release pack-texts` packt sie. Die Bezeichnungen `object.*` der Basisart gehoeren fs-types.
+workflow = Arbeitsablauf
+workflow.name = Name
+workflow.title = Titel
+workflow.summary = Zusammenfassung
+workflow.aliases = Alte Namen
+workflow.steps = Schritte
+workflow.foreign-count = Teile ohne Objekt
+workflow.body = Koerper (reserviert)
+step = Schritt
+step.id = Schritt
+step.workflow = Arbeitsablauf
+step.position = Stelle
+step.kind-word = Art des Schritts
+step.actor = Gemacht von
+step.actor.person = Person
+step.actor.ai = KI
+step.actor.machine = Maschine
+step.actor-type = Akteursart
+step.gate = Tor
+step.bot-seat = Bot-Platz
+step.summary = Zusammenfassung
+step.call = Aufruf
+step.foreign = Teile ohne Objekt

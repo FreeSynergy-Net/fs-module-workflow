@@ -1,0 +1,25 @@
+[package]
+name = "fs-workflow"
+description = "The workflow module of FreeSynergy: the kinds Workflow and Step and their checked words, as values (no IO, no service)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = ["freesynergy"]
+rust-version.workspace = true
+
+[lib]
+name = "fs_workflow"
+
+[dependencies]
+# Versions from the registry `freesynergy`, taken by a range `0.N`; until 0.7.0 is tagged the root `[patch.freesynergy]` (dev only) answers.
+fs-types = { version = "0.1", registry = "freesynergy" }
+fs-interfaces = { version = "0.7", registry = "freesynergy" }
+fs-actor-kinds = { version = "0.7", registry = "freesynergy" }
+fs-kernel-formats = { version = "0.7", registry = "freesynergy" }
+
+[dev-dependencies]
+serde_json = "1"
+# The pairing check of the texts (en/de, same variables).
+fs-components-mf2 = { version = "0.4", registry = "freesynergy", features = ["compile"] }

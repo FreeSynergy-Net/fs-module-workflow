@@ -1,0 +1,6 @@
+# The reasons a part is kept as Foreign instead of as an object (data: the importer may say others, this is the shipped set).
+comment
+expression
+off-spec
+not-in-model
+no-command-yet

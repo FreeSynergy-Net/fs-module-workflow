@@ -1,0 +1,58 @@
+//! The words of the module: `texts/en.mf2` and `texts/de.mf2` pair up and cover exactly the own labels of `catalog/commands.json`.
+//!
+//! Pattern: Coverage test – the labels come from the generated catalog (the one source), the words are the sources of `pack-texts`;
+//! a missing word or a word without a label is red. The base labels `object.*` belong to fs-types and are left out.
+
+use std::collections::BTreeSet;
+
+use fs_components_mf2::{Source, check_pairs};
+
+const EN: &str = include_str!("../../../texts/en.mf2");
+const DE: &str = include_str!("../../../texts/de.mf2");
+const CATALOG: &str = include_str!("../../../catalog/commands.json");
+
+fn ids(text: &str) -> BTreeSet<String> {
+    text.lines()
+        .filter(|l| !l.starts_with(['#', ' ', '\t']) && !l.trim().is_empty())
+        .filter_map(|l| l.split_once(" = ").map(|(id, _)| id.to_owned()))
+        .collect()
+}
+
+fn labels() -> BTreeSet<String> {
+    let v: serde_json::Value = serde_json::from_str(CATALOG).unwrap();
+    let mut out = BTreeSet::new();
+    for k in v["kinds"].as_array().unwrap() {
+        out.extend(k["label"].as_str().map(str::to_owned));
+        for f in k["fields"].as_array().unwrap() {
+            let label = f["label"].as_str().unwrap();
+            for c in f["choices"].as_array().into_iter().flatten() {
+                out.insert(format!("{label}.{}", c.as_str().unwrap()));
+            }
+            out.insert(label.to_owned());
+        }
+    }
+    out.retain(|l| !l.starts_with("object."));
+    out
+}
+
+#[test]
+fn the_two_languages_pair_up() {
+    let sources = [
+        Source {
+            language: "en",
+            text: EN,
+        },
+        Source {
+            language: "de",
+            text: DE,
+        },
+    ];
+    assert_eq!(check_pairs(&sources), Vec::<String>::new());
+}
+
+#[test]
+fn the_words_are_exactly_the_labels_of_the_catalog() {
+    let (en, de, labels) = (ids(EN), ids(DE), labels());
+    assert_eq!(en, labels, "en.mf2 against the labels of commands.json");
+    assert_eq!(de, labels, "de.mf2 against the labels of commands.json");
+}

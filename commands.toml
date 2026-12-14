@@ -1,0 +1,46 @@
+# Source of catalog/commands.json (`fs-blueprint commands`, never edited by hand). Read slice WO-2: two kinds, no command of its own;
+# reading is the form source over `records.read` (capability keys `workflow.list` and `workflow.get` come with the contract, WO-6).
+# `extends` names KINDS (`Object`, upper camel), not keys. The base `Object` brings `id`, `published`, `updated`, so a step names its own id `step`.
+module = "workflow"
+contract = "workflow"
+contract_version = "0.0.1"
+scope = "own-contract"
+form_source_level = 1
+commands = []
+
+[[kinds]]
+kind = "workflows"
+object = "Workflow"
+names = "title"
+extends = ["Object"]
+sets = [{ set = "records.read", version = 1 }]
+# `body` is RESERVED (OX-2 is not designed): always empty, never read.
+field = [
+  { name = "name", basic = "key", required = true, label = "workflow.name" },
+  { name = "title", basic = "text", required = true, label = "workflow.title" },
+  { name = "summary", basic = "multilineText", label = "workflow.summary" },
+  { name = "aliases", basic = "key", multiple = true, label = "workflow.aliases" },
+  { name = "steps", basic = "reference", target = "Step", multiple = true, label = "workflow.steps" },
+  { name = "foreignCount", basic = "integer", read_only = true, label = "workflow.foreign-count" },
+  { name = "body", basic = "text", read_only = true, label = "workflow.body" },
+]
+
+[[kinds]]
+kind = "steps"
+object = "Step"
+names = "step"
+extends = ["Object"]
+sets = [{ set = "records.read", version = 1 }]
+field = [
+  { name = "step", basic = "text", required = true, label = "step.id" },
+  { name = "workflow", basic = "reference", target = "Workflow", required = true, label = "step.workflow" },
+  { name = "position", basic = "integer", read_only = true, label = "step.position" },
+  { name = "kindWord", basic = "key", label = "step.kind-word" },
+  { name = "actor", basic = "choice", choices = ["person", "ai", "machine"], label = "step.actor" },
+  { name = "actorType", basic = "key", label = "step.actor-type" },
+  { name = "gate", basic = "key", label = "step.gate" },
+  { name = "botSeat", basic = "key", label = "step.bot-seat" },
+  { name = "summary", basic = "multilineText", label = "step.summary" },
+  { name = "call", basic = "text", label = "step.call" },
+  { name = "foreign", basic = "multilineText", multiple = true, label = "step.foreign" },
+]

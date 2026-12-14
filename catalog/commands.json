@@ -1,0 +1,193 @@
+{
+  "commands": [],
+  "contract": "workflow",
+  "contract_version": "0.0.1",
+  "form_source_level": 1,
+  "generated": "by `fs-blueprint commands` from commands.toml: do not edit",
+  "kinds": [
+    {
+      "extends": [
+        "Object"
+      ],
+      "fields": [
+        {
+          "basic": "objectId",
+          "label": "object.id",
+          "name": "id",
+          "read_only": true,
+          "required": true
+        },
+        {
+          "basic": "dateTime",
+          "label": "object.published",
+          "name": "published",
+          "read_only": true
+        },
+        {
+          "basic": "dateTime",
+          "label": "object.updated",
+          "name": "updated",
+          "read_only": true
+        },
+        {
+          "basic": "key",
+          "label": "workflow.name",
+          "name": "name",
+          "required": true
+        },
+        {
+          "basic": "text",
+          "label": "workflow.title",
+          "name": "title",
+          "required": true
+        },
+        {
+          "basic": "multilineText",
+          "label": "workflow.summary",
+          "name": "summary"
+        },
+        {
+          "basic": "key",
+          "label": "workflow.aliases",
+          "multiple": true,
+          "name": "aliases"
+        },
+        {
+          "basic": "reference",
+          "label": "workflow.steps",
+          "multiple": true,
+          "name": "steps",
+          "target": "Step"
+        },
+        {
+          "basic": "integer",
+          "label": "workflow.foreign-count",
+          "name": "foreignCount",
+          "read_only": true
+        },
+        {
+          "basic": "text",
+          "label": "workflow.body",
+          "name": "body",
+          "read_only": true
+        }
+      ],
+      "kind": "workflows",
+      "label": "workflow",
+      "names": "title",
+      "object": "Workflow",
+      "sets": [
+        {
+          "set": "records.read",
+          "version": 1
+        }
+      ],
+      "standard": "workflow"
+    },
+    {
+      "extends": [
+        "Object"
+      ],
+      "fields": [
+        {
+          "basic": "objectId",
+          "label": "object.id",
+          "name": "id",
+          "read_only": true,
+          "required": true
+        },
+        {
+          "basic": "dateTime",
+          "label": "object.published",
+          "name": "published",
+          "read_only": true
+        },
+        {
+          "basic": "dateTime",
+          "label": "object.updated",
+          "name": "updated",
+          "read_only": true
+        },
+        {
+          "basic": "text",
+          "label": "step.id",
+          "name": "step",
+          "required": true
+        },
+        {
+          "basic": "reference",
+          "label": "step.workflow",
+          "name": "workflow",
+          "required": true,
+          "target": "Workflow"
+        },
+        {
+          "basic": "integer",
+          "label": "step.position",
+          "name": "position",
+          "read_only": true
+        },
+        {
+          "basic": "key",
+          "label": "step.kind-word",
+          "name": "kindWord"
+        },
+        {
+          "basic": "choice",
+          "choices": [
+            "person",
+            "ai",
+            "machine"
+          ],
+          "label": "step.actor",
+          "name": "actor"
+        },
+        {
+          "basic": "key",
+          "label": "step.actor-type",
+          "name": "actorType"
+        },
+        {
+          "basic": "key",
+          "label": "step.gate",
+          "name": "gate"
+        },
+        {
+          "basic": "key",
+          "label": "step.bot-seat",
+          "name": "botSeat"
+        },
+        {
+          "basic": "multilineText",
+          "label": "step.summary",
+          "name": "summary"
+        },
+        {
+          "basic": "text",
+          "label": "step.call",
+          "name": "call"
+        },
+        {
+          "basic": "multilineText",
+          "label": "step.foreign",
+          "multiple": true,
+          "name": "foreign"
+        }
+      ],
+      "kind": "steps",
+      "label": "step",
+      "names": "step",
+      "object": "Step",
+      "sets": [
+        {
+          "set": "records.read",
+          "version": 1
+        }
+      ],
+      "standard": "workflow"
+    }
+  ],
+  "module": "workflow",
+  "scope": "own-contract",
+  "version": "0.0.1"
+}
