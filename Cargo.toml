@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/fs-workflow"]
+members = ["crates/fs-workflow", "crates/fs-workflow-import-swf"]
 
 [workspace.package]
 version = "0.0.1"

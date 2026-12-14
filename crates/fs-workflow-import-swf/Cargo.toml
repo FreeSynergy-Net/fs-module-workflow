@@ -1,0 +1,27 @@
+[package]
+name = "fs-workflow-import-swf"
+description = "Format package of the workflow module: reads Serverless Workflow YAML files into workflows and steps, loses nothing (what has no object stays a foreign part)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = ["freesynergy"]
+rust-version.workspace = true
+
+[lib]
+name = "fs_workflow_import_swf"
+
+[dependencies]
+fs-workflow = { version = "0.0.1", path = "../fs-workflow", registry = "freesynergy" }
+fs-types = { version = "0.1", registry = "freesynergy" }
+fs-interfaces = { version = "0.7", registry = "freesynergy" }
+fs-kernel-formats = { version = "0.7", registry = "freesynergy" }
+# The file reader: ordered values, every key kept. Same crate and major as fs-release (`0.9`), pinned exactly.
+serde_norway = "=0.9.42"
+serde_json = "1"
+# Only the CHECK (parse + validate + what it drops). Alpha: ALWAYS pinned with `=` (crates.io sorts `alpha9` above `alpha14` as text).
+swf-core = "=1.0.0-alpha14"
+
+[dev-dependencies]
+fs-interfaces = { version = "0.7", registry = "freesynergy", features = ["conformance"] }
