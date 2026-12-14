@@ -54,7 +54,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ee2b2e91eb5db869ce567ad25f44ac14e1e3d1017d9866214b4314c108909860"
 dependencies = [
  "cfg-if",
- "getrandom 0.3.4",
  "getrandom 0.4.4",
  "once_cell",
  "serde",
@@ -751,6 +750,7 @@ dependencies = [
 [[package]]
 name = "fs-actor-kinds"
 version = "0.7.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=7d8a5caec10e9368e4685199c503eb3b0782c8c6#7d8a5caec10e9368e4685199c503eb3b0782c8c6"
 dependencies = [
  "fs-kernel-decision",
  "fs-kernel-registry",
@@ -783,6 +783,7 @@ checksum = "c909c7b143cc35ee4b0ea06e97e8ad8adc646566f77bd29aa78713f7b7ad3986"
 [[package]]
 name = "fs-fixture-kit"
 version = "0.7.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=7d8a5caec10e9368e4685199c503eb3b0782c8c6#7d8a5caec10e9368e4685199c503eb3b0782c8c6"
 dependencies = [
  "async-trait",
 ]
@@ -790,6 +791,7 @@ dependencies = [
 [[package]]
 name = "fs-interfaces"
 version = "0.7.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=7d8a5caec10e9368e4685199c503eb3b0782c8c6#7d8a5caec10e9368e4685199c503eb3b0782c8c6"
 dependencies = [
  "capnp",
  "fs-fixture-kit",
@@ -820,6 +822,7 @@ dependencies = [
 [[package]]
 name = "fs-kernel-decision"
 version = "0.7.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=7d8a5caec10e9368e4685199c503eb3b0782c8c6#7d8a5caec10e9368e4685199c503eb3b0782c8c6"
 dependencies = [
  "fs-kernel-registry",
  "fs-types",
@@ -828,6 +831,7 @@ dependencies = [
 [[package]]
 name = "fs-kernel-formats"
 version = "0.7.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=7d8a5caec10e9368e4685199c503eb3b0782c8c6#7d8a5caec10e9368e4685199c503eb3b0782c8c6"
 dependencies = [
  "fs-kernel-registry",
  "fs-types",
@@ -836,10 +840,12 @@ dependencies = [
 [[package]]
 name = "fs-kernel-registry"
 version = "0.7.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=7d8a5caec10e9368e4685199c503eb3b0782c8c6#7d8a5caec10e9368e4685199c503eb3b0782c8c6"
 
 [[package]]
 name = "fs-kernel-rights"
 version = "0.6.7"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-rpc?rev=fb42d7bf305b408ce164634fe1019706f9c1a856#fb42d7bf305b408ce164634fe1019706f9c1a856"
 dependencies = [
  "fs-interfaces",
  "fs-types",
@@ -848,6 +854,7 @@ dependencies = [
 [[package]]
 name = "fs-kernel-service-kit"
 version = "0.6.7"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-rpc?rev=fb42d7bf305b408ce164634fe1019706f9c1a856#fb42d7bf305b408ce164634fe1019706f9c1a856"
 dependencies = [
  "capnp",
  "fs-interfaces",
@@ -861,6 +868,7 @@ dependencies = [
 [[package]]
 name = "fs-kernel-service-shell"
 version = "0.6.7"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-rpc?rev=fb42d7bf305b408ce164634fe1019706f9c1a856#fb42d7bf305b408ce164634fe1019706f9c1a856"
 dependencies = [
  "fs-interfaces",
  "fs-rpc",
@@ -899,6 +907,7 @@ dependencies = [
 [[package]]
 name = "fs-module"
 version = "0.7.0"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=7d8a5caec10e9368e4685199c503eb3b0782c8c6#7d8a5caec10e9368e4685199c503eb3b0782c8c6"
 dependencies = [
  "capnp",
  "capnp-rpc",
@@ -947,6 +956,7 @@ dependencies = [
 [[package]]
 name = "fs-rpc"
 version = "0.6.7"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-rpc?rev=fb42d7bf305b408ce164634fe1019706f9c1a856#fb42d7bf305b408ce164634fe1019706f9c1a856"
 dependencies = [
  "capnp",
  "capnp-rpc",
@@ -971,6 +981,7 @@ dependencies = [
 [[package]]
 name = "fs-trusted-path"
 version = "0.6.7"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-rpc?rev=fb42d7bf305b408ce164634fe1019706f9c1a856#fb42d7bf305b408ce164634fe1019706f9c1a856"
 dependencies = [
  "rustix 1.1.6",
  "same-file",
@@ -3062,7 +3073,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.3.4",
+ "getrandom 0.4.4",
  "once_cell",
  "rustix 1.1.6",
  "windows-sys 0.61.2",
