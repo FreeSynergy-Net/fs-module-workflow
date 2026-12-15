@@ -24,3 +24,4 @@ What is left to complete THIS repo (see the rules of the central checklist; an i
 - [ ] Cards show the nested tasks as the raw text of their top-level step (description after the summary); decide with the edit slice whether they become cards.
 - [ ] Texts: the shared names `common.*` do not exist yet in any repo; the words `step.column.*` are own until the shared set exists (define once, refer everywhere).
 - [ ] The service reads the files once at start; a re-read (reload command or a watch) comes with the store (D5).
+- [ ] After CN-1 (fs-kernel-connection base): workflow objects get the trigger kind `platform-command` (a bot command in a LINKED conversation starts a workflow; fed by the converse ability of the message provider; no own contract; PLAN-cooperation-platforms Revision 9). Changes: this repo.
