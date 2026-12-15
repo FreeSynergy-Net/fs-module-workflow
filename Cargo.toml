@@ -8,7 +8,7 @@ authors = ["FreeSynergy <support@freesynergy.net>"]
 repository = "https://github.com/FreeSynergy-Net/fs-module-workflow"
 edition = "2024"
 license = "MIT OR Apache-2.0"
-rust-version = "1.89"
+rust-version = "1.95"
 
 # DEV-ONLY (CLAUDE.md 4b): fs-kernel-interfaces and fs-kernel-rpc `next/0.7.0` are not tagged yet, so the crates resolve to the git heads
 # pinned by `rev` (the heads of `next/0.7.0` on 14.12.2026; the same way as fs-kernel-rpc pins interfaces). This block goes away (and the
