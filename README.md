@@ -26,7 +26,7 @@ Without `--sources` the folder is the shipped default `data/default-sources.txt`
 - Rights: own user only (`OwnerOnly`, as for the person module); no group rights until the group module serves them.
 - The owner is a stand-in id (`data/standin-owner.txt`) until the person module serves on 0.7 (the 0.6 person service cannot be linked into the 0.7 graph); the transport still admits only the OS user of the service.
 - The folder of the flow files is read once at start; changing a file needs a restart. The flow files are not shipped by the module package yet (CHECKLIST).
-- Developed against fs-kernel-interfaces and fs-kernel-rpc `next/0.7.0` through a dev-only `[patch.freesynergy]` block (see `Cargo.toml`); it goes away when 0.7.0 is tagged.
+- Built on the released line (fs-interfaces 0.7, fs-rpc 0.9) from the registry `freesynergy`; no patch block.
 
 ## About the AI help
 

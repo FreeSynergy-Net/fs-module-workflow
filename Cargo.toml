@@ -9,21 +9,3 @@ repository = "https://github.com/FreeSynergy-Net/fs-module-workflow"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.89"
-
-# DEV-ONLY (CLAUDE.md 4b): fs-kernel-interfaces and fs-kernel-rpc `next/0.7.0` are not tagged yet, so the crates resolve to the git heads
-# pinned by `rev` (the heads of `next/0.7.0` on 14.12.2026; the same way as fs-kernel-rpc pins interfaces). This block goes away (and the
-# pins become the tags) when 0.7.0 is tagged; see CHECKLIST.md.
-[patch.freesynergy]
-fs-interfaces = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "7d8a5caec10e9368e4685199c503eb3b0782c8c6" }
-fs-actor-kinds = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "7d8a5caec10e9368e4685199c503eb3b0782c8c6" }
-fs-kernel-decision = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "7d8a5caec10e9368e4685199c503eb3b0782c8c6" }
-fs-kernel-registry = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "7d8a5caec10e9368e4685199c503eb3b0782c8c6" }
-fs-kernel-formats = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "7d8a5caec10e9368e4685199c503eb3b0782c8c6" }
-fs-module = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "7d8a5caec10e9368e4685199c503eb3b0782c8c6" }
-fs-fixture-kit = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "7d8a5caec10e9368e4685199c503eb3b0782c8c6" }
-# The rpc crates (the service):
-fs-rpc = { git = "https://github.com/FreeSynergy-Net/fs-kernel-rpc", rev = "fb42d7bf305b408ce164634fe1019706f9c1a856" }
-fs-kernel-rights = { git = "https://github.com/FreeSynergy-Net/fs-kernel-rpc", rev = "fb42d7bf305b408ce164634fe1019706f9c1a856" }
-fs-kernel-service-kit = { git = "https://github.com/FreeSynergy-Net/fs-kernel-rpc", rev = "fb42d7bf305b408ce164634fe1019706f9c1a856" }
-fs-kernel-service-shell = { git = "https://github.com/FreeSynergy-Net/fs-kernel-rpc", rev = "fb42d7bf305b408ce164634fe1019706f9c1a856" }
-fs-trusted-path = { git = "https://github.com/FreeSynergy-Net/fs-kernel-rpc", rev = "fb42d7bf305b408ce164634fe1019706f9c1a856" }

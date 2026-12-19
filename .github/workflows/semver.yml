@@ -19,21 +19,21 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@75d96558f59120bd64f752a2d91952bf788032cd
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@55aca0ac5ca2bdeceb3e219f901a34a1d4de233f
         with:
           cache-key: semver
       - name: semver fs-workflow
-        uses: FreeSynergy-Net/fs-tool-release/actions/semver-baseline@75d96558f59120bd64f752a2d91952bf788032cd
+        uses: FreeSynergy-Net/fs-tool-release/actions/semver-baseline@55aca0ac5ca2bdeceb3e219f901a34a1d4de233f
         with:
           package: fs-workflow
           version: "0.0.1"
       - name: semver fs-workflow-import-swf
-        uses: FreeSynergy-Net/fs-tool-release/actions/semver-baseline@75d96558f59120bd64f752a2d91952bf788032cd
+        uses: FreeSynergy-Net/fs-tool-release/actions/semver-baseline@55aca0ac5ca2bdeceb3e219f901a34a1d4de233f
         with:
           package: fs-workflow-import-swf
           version: "0.0.1"
       - name: semver fs-workflow-service
-        uses: FreeSynergy-Net/fs-tool-release/actions/semver-baseline@75d96558f59120bd64f752a2d91952bf788032cd
+        uses: FreeSynergy-Net/fs-tool-release/actions/semver-baseline@55aca0ac5ca2bdeceb3e219f901a34a1d4de233f
         with:
           package: fs-workflow-service
           version: "0.0.1"
