@@ -2,6 +2,13 @@
 
 Version = tag.
 
+## 0.0.2 - 20.12.2026
+
+Working version, only lightly tested, may change. Read only; not yet tried in a window.
+
+- The default flows folder is no longer the Unix path in the data: `data/default-sources.txt` now names the folder BELOW the system share place (`workflows`), and the place comes from `fs-trusted-path` (`system_share_dir`, the one place table of the system): Unix `/usr/share/freesynergy/workflows`, Windows `<ProgramFiles>\FreeSynergy\workflows` (where the flow-files set installs them). Before this the service on Windows looked for a Unix path and the list stayed empty. Where the system tells no place the list is empty (nothing is read from the working folder). `--sources DIR` is unchanged.
+- New dependency `fs-trusted-path` 0.9 (registry).
+
 ## 0.0.1 - 19.12.2026
 
 Working version, only lightly tested, may change. Read only (the commands `workflow.list` and `workflow.get`); not yet tried in a window.

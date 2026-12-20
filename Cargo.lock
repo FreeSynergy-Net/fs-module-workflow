@@ -1078,7 +1078,7 @@ dependencies = [
 
 [[package]]
 name = "fs-workflow"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "fs-actor-kinds",
  "fs-components-mf2",
@@ -1090,7 +1090,7 @@ dependencies = [
 
 [[package]]
 name = "fs-workflow-import-swf"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "fs-interfaces",
  "fs-kernel-formats",
@@ -1105,7 +1105,7 @@ dependencies = [
 
 [[package]]
 name = "fs-workflow-service"
-version = "0.0.1"
+version = "0.0.2"
 dependencies = [
  "capnp",
  "fs-interfaces",
@@ -1114,6 +1114,7 @@ dependencies = [
  "fs-kernel-service-shell",
  "fs-module",
  "fs-rpc",
+ "fs-trusted-path",
  "fs-types",
  "fs-workflow",
  "fs-workflow-import-swf",

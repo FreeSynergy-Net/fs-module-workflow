@@ -1,1 +1,1 @@
-/usr/share/freesynergy/workflows
+workflows

@@ -3,7 +3,7 @@ resolver = "2"
 members = ["crates/fs-workflow", "crates/fs-workflow-import-swf", "crates/fs-workflow-service"]
 
 [workspace.package]
-version = "0.0.1"
+version = "0.0.2"
 authors = ["FreeSynergy <support@freesynergy.net>"]
 repository = "https://github.com/FreeSynergy-Net/fs-module-workflow"
 edition = "2024"

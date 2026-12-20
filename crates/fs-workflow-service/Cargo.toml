@@ -17,11 +17,12 @@ name = "fs-workflow-service"
 path = "src/main.rs"
 
 [dependencies]
-fs-workflow = { version = "0.0.1", path = "../fs-workflow", registry = "freesynergy" }
-fs-workflow-import-swf = { version = "0.0.1", path = "../fs-workflow-import-swf", registry = "freesynergy" }
+fs-workflow = { version = "0.0.2", path = "../fs-workflow", registry = "freesynergy" }
+fs-workflow-import-swf = { version = "0.0.2", path = "../fs-workflow-import-swf", registry = "freesynergy" }
 # Versions from the registry `freesynergy`, by a range `0.N`; until 0.7.0 is tagged the root `[patch.freesynergy]` (dev only) answers.
 fs-rpc = { version = "0.9.2", registry = "freesynergy" }
 fs-kernel-rights = { version = "0.9.2", registry = "freesynergy" }
+fs-trusted-path = { version = "0.9", registry = "freesynergy" }
 fs-kernel-service-kit = { version = "0.9.2", registry = "freesynergy" }
 fs-kernel-service-shell = { version = "0.9.2", registry = "freesynergy" }
 fs-interfaces = { version = "0.7", registry = "freesynergy" }

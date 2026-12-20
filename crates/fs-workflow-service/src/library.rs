@@ -1,7 +1,8 @@
 //! What the service holds: the workflows read from the flow files at its start, and the report of that reading.
 //!
 //! Pattern: Repository (read only, in memory) over the Facade `import_dir` of the format package. The folder is DATA: the
-//! shipped default is `data/default-sources.txt`; `--sources` is the outer-edge dev word. Nothing is written back.
+//! shipped default is `data/default-sources.txt`, a folder below the system share place (the one place table of `fs-trusted-path`:
+//! Unix `/usr/share/freesynergy`, Windows `<ProgramFiles>\FreeSynergy`); `--sources` is the outer-edge dev word. Nothing is written back.
 
 use std::io;
 use std::path::{Path, PathBuf};
@@ -10,7 +11,7 @@ use fs_types::CheckedName as _;
 use fs_workflow::Workflow;
 use fs_workflow_import_swf::{FileReport, ImportReport, import_dir};
 
-/// The default folder, shipped as data (a package puts the flow files there).
+/// The default folder, shipped as data: its name below the system share place (a package puts the flow files there).
 const DEFAULT: &str = include_str!("../data/default-sources.txt");
 /// The alias table that sits beside the flows (`<fs-tool-release>/data/`) or inside the folder.
 const ALIASES: &str = "workflow-aliases.tsv";
@@ -32,11 +33,17 @@ impl Sources {
         }
     }
 
-    /// The shipped default folder.
+    /// The shipped default folder, below the system share place of this system. Where the system tells no place (Windows without
+    /// a shell answer) the folder is empty, never one relative to the working folder: the list is empty and the service says so.
     #[must_use]
     pub fn shipped() -> Self {
+        Self::shipped_in(fs_trusted_path::system_share_dir())
+    }
+
+    /// [`Self::shipped`] for a given share place (the tests run the Windows form under Linux, too).
+    pub(crate) fn shipped_in(share: Option<PathBuf>) -> Self {
         Self {
-            dir: PathBuf::from(DEFAULT.trim()),
+            dir: share.map(|s| s.join(DEFAULT.trim())).unwrap_or_default(),
             named: false,
         }
     }
@@ -121,6 +128,30 @@ impl Library {
 #[cfg(test)]
 mod tests {
     use super::{Library, Sources};
+    use std::path::PathBuf;
+
+    /// The default is the data name below the share place of each system: Unix and Windows from the same data.
+    #[test]
+    fn the_shipped_folder_is_below_the_share_place_of_the_system() {
+        let unix = Sources::shipped_in(Some(PathBuf::from("/usr/share/freesynergy")));
+        assert_eq!(
+            unix.dir(),
+            PathBuf::from("/usr/share/freesynergy/workflows")
+        );
+        let anchor = PathBuf::from(r"C:\Program Files\FreeSynergy");
+        let windows = Sources::shipped_in(Some(anchor.clone()));
+        assert_eq!(windows.dir(), anchor.join("workflows"));
+        assert!(windows.dir().starts_with(&anchor));
+        assert!(!windows.named);
+    }
+
+    /// No place from the system: an empty folder name, so nothing is read from the working folder and the list is empty.
+    #[test]
+    fn without_a_share_place_the_list_is_empty() {
+        let none = Sources::shipped_in(None);
+        assert!(none.dir().as_os_str().is_empty());
+        assert_eq!(Library::load_or_empty(&none).unwrap().workflows().len(), 0);
+    }
 
     /// An installation without flow files serves an empty list; a folder somebody named that is missing is an error.
     #[test]

@@ -18,7 +18,7 @@ fs-workflow-service --sample                                                # th
 fs-workflow-service --help
 ```
 
-Without `--sources` the folder is the shipped default `data/default-sources.txt` (`/usr/share/freesynergy/workflows`); if it is missing the list is empty and the service says so on stderr.
+Without `--sources` the folder is the shipped default `data/default-sources.txt` (the folder `workflows` below the system share place: `/usr/share/freesynergy/workflows` on Linux, `<ProgramFiles>\FreeSynergy\workflows` on Windows); if it is missing the list is empty and the service says so on stderr.
 
 ## Known limits
 
