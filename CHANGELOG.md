@@ -2,6 +2,14 @@
 
 Version = tag.
 
+## 0.0.3 - 20.12.2026
+
+Working version, only lightly tested, may change. Read only; not yet tried in a window.
+
+0.0.2 was tagged but its release run failed (catalog/commands.json not regenerated): first released version is 0.0.3.
+
+- `catalog/commands.json` regenerated with `fs-blueprint commands` for the new version (no code change against 0.0.2).
+
 ## 0.0.2 - 20.12.2026
 
 Working version, only lightly tested, may change. Read only; not yet tried in a window.
