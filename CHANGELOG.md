@@ -4,6 +4,7 @@ Version = tag.
 
 ## Unreleased
 
+- Slice S2: `TaskStep::read` reads arguments, `do` members, `switch` cases and `then` from the foreign data of a step (the standard crate `fs-workflow` is unchanged; a part outside the closed shapes is refused as `UnknownTask::BadPart`); call targets `CommandTarget` (module command over the caller's link, kind and activity from the command's declaration) and `OperatorTarget` (asks a decision) for the namespaces of `data/call-namespaces.txt` (`fs`, `forms`, `notification`, `operator`); the four action workflows as data files in `workflows/` (bound on `Object`); `ActionBinding::read`. Kind fixes in `commands.toml`: `rights = "owner-only"`, the field `steps` is `owned`, joined sets `records` + `records.trash`, help texts are text-object names; `catalog/commands.json` regenerated (still version 0.0.3: the bump comes with the release). Written with the help of Claude Sonnet 5.5 (Anthropic).
 - Slice WR-1c: the interface crate `fs-workflow-run` (traits `Task`, `CallTarget`, `WorkflowSource`, `Importer`; registries; result objects) with `todo!()` bodies for the trait review; plan in `docs/RUNNER-PLAN.md`. Written with the help of Claude Sonnet 5.5 (Anthropic).
 - Slice S1: the interpreter for `call`, `do`, `switch` over any `Dispatch`, `TaskRegistry::check`, `Runner::run_plan`, `Open` waits; the conformance kit with fakes.
 
