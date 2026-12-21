@@ -5,10 +5,7 @@
       "activity": "View",
       "capability": "workflow.get",
       "help": {
-        "text": {
-          "de": "Liest einen Workflow nach seinem Namen: den Titel, die Zusammenfassung, die alten Namen und die Zahl der Schritte. Nur lesen, für den Eigentümer.",
-          "en": "Read one workflow by its name: the title, the summary, the old names and the number of steps. Read only, for the owner."
-        },
+        "text": "workflow.help.get",
         "topic": "workflow-get"
       },
       "label": "workflow.cmd.get",
@@ -21,10 +18,7 @@
       "activity": "View",
       "capability": "workflow.list",
       "help": {
-        "text": {
-          "de": "Listet die Workflows, in der Reihenfolge ihrer Dateien. Nur lesen, für den Eigentümer.",
-          "en": "List the workflows, in the order of their files. Read only, for the owner."
-        },
+        "text": "workflow.help.list",
         "topic": "workflow-list"
       },
       "label": "workflow.cmd.list",
@@ -118,9 +112,16 @@
       "label": "workflow",
       "names": "title",
       "object": "Workflow",
+      "owned": [
+        "steps"
+      ],
       "sets": [
         {
-          "set": "records.read",
+          "set": "records",
+          "version": 1
+        },
+        {
+          "set": "records.trash",
           "version": 1
         }
       ],
@@ -230,6 +231,7 @@
     }
   ],
   "module": "workflow",
+  "rights": "owner-only",
   "scope": "own-contract",
   "version": "0.0.3"
 }

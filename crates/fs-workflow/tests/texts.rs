@@ -24,6 +24,8 @@ fn labels() -> BTreeSet<String> {
     let mut out = BTreeSet::new();
     for c in v["commands"].as_array().unwrap() {
         out.extend(c["label"].as_str().map(str::to_owned));
+        // the help of a command is the NAME of a text object, never the text itself
+        out.extend(c["help"]["text"].as_str().map(str::to_owned));
         for p in c["params"].as_array().unwrap() {
             out.extend(
                 ["label", "hint"]

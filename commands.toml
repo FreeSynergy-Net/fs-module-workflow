@@ -1,4 +1,4 @@
-# Source of catalog/commands.json (`fs-blueprint commands`, never edited by hand). Read slice: two kinds and the two READ commands
+# Source of catalog/commands.json (`fs-blueprint commands`, never edited by hand). Two kinds and the two READ commands
 # `workflow.list` and `workflow.get` (the function words `list` and `get` of the set `records.read`): the door answers them over the
 # form source of the service (rows / single-record), the module has no handler of its own for them. No create, update, delete, run, trigger.
 # The capability keys are not yet on `capabilities.txt` of fs-interfaces (contract card WO-6, CHECKLIST).
@@ -8,6 +8,8 @@ contract = "workflow"
 contract_version = "0.0.1"
 scope = "own-contract"
 form_source_level = 1
+# The rights rule of the whole package: only the owner reads or writes (the rule itself is data of the door; the sheet only names it).
+rights = "owner-only"
 
 # The reads of the workflows; the door answers them, no handler of the module (function set `records.read`).
 [[commands]]
@@ -17,7 +19,7 @@ activity = "View"
 reads = "get"
 access = "read"
 label = "workflow.cmd.get"
-help = { topic = "workflow-get", text = { en = "Read one workflow by its name: the title, the summary, the old names and the number of steps. Read only, for the owner.", de = "Liest einen Workflow nach seinem Namen: den Titel, die Zusammenfassung, die alten Namen und die Zahl der Schritte. Nur lesen, für den Eigentümer." } }
+help = { topic = "workflow-get", text = "workflow.help.get" }
 params = []
 
 [[commands]]
@@ -27,7 +29,7 @@ activity = "View"
 reads = "list"
 access = "read"
 label = "workflow.cmd.list"
-help = { topic = "workflow-list", text = { en = "List the workflows, in the order of their files. Read only, for the owner.", de = "Listet die Workflows, in der Reihenfolge ihrer Dateien. Nur lesen, für den Eigentümer." } }
+help = { topic = "workflow-list", text = "workflow.help.list" }
 
 [[commands.params]]
 path = "limit"
@@ -42,14 +44,15 @@ kind = "workflows"
 object = "Workflow"
 names = "title"
 extends = ["Object"]
-sets = [{ set = "records.read", version = 1 }]
+# The kind joins the write words and the trash: create, update, delete (into the trash), restore, purge, plus the reads they include.
+sets = [{ set = "records", version = 1 }, { set = "records.trash", version = 1 }]
 # `body` is RESERVED (OX-2 is not designed): always empty, never read.
 field = [
   { name = "name", basic = "key", required = true, label = "workflow.name" },
   { name = "title", basic = "text", required = true, label = "workflow.title" },
   { name = "summary", basic = "multilineText", label = "workflow.summary" },
   { name = "aliases", basic = "key", multiple = true, label = "workflow.aliases" },
-  { name = "steps", basic = "reference", target = "Step", multiple = true, label = "workflow.steps" },
+  { name = "steps", basic = "reference", target = "Step", multiple = true, owned = true, label = "workflow.steps" },
   { name = "foreignCount", basic = "integer", read_only = true, label = "workflow.foreign-count" },
   { name = "body", basic = "text", read_only = true, label = "workflow.body" },
 ]

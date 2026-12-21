@@ -37,3 +37,5 @@ workflow.title.object-update-direct = Ein Objekt ändern
 workflow.title.object-delete-confirmed = Ein Objekt nach Rückfrage löschen
 workflow.title.object-restore-direct = Ein Objekt wiederherstellen
 workflow.confirm.delete = Dieses Objekt löschen?
+workflow.help.get = Liest einen Workflow nach seinem Namen: den Titel, die Zusammenfassung, die alten Namen und die Zahl der Schritte. Nur lesen, für den Eigentümer.
+workflow.help.list = Listet die Workflows, in der Reihenfolge ihrer Dateien. Nur lesen, für den Eigentümer.
