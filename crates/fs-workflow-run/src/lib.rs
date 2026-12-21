@@ -26,6 +26,7 @@ mod outcome;
 mod run;
 mod runner;
 mod source;
+mod step_source;
 mod switch_task;
 mod task;
 mod task_registry;

@@ -41,6 +41,13 @@ pub enum UnknownTask {
         /// The answer no case is for.
         answer: Answer,
     },
+    /// A part of the step (`with`, `do`, `switch`, `then`) does not read as its closed shape: refused, never guessed.
+    BadPart {
+        /// The step.
+        step: StepId,
+        /// The part.
+        part: &'static str,
+    },
     /// A step names a step that is not in the plan.
     Dangling {
         /// The step that names.
@@ -60,6 +67,7 @@ impl UnknownTask {
             | Self::DecisionUncovered { step, .. }
             | Self::NoObject { step, .. }
             | Self::NoTarget { step, .. }
+            | Self::BadPart { step, .. }
             | Self::Dangling { step, .. } => step,
         }
     }

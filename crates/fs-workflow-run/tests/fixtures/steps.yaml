@@ -1,0 +1,37 @@
+# steps: a sample of every part `TaskStep::read` takes from the foreign data of a step.
+document:
+  dsl: 1.0.3
+  namespace: freesynergy.net
+  name: steps
+  version: 0.0.1
+  title: Sample of arguments, a do body, switch cases and flow directives
+do:
+  - ask:
+      call: confirm:0.0.1@operator
+      with:
+        text: common.delete
+        count: 2
+        strict: true
+  - route:
+      switch:
+        - yes:
+            when: '${ $context.ask.answer == "yes" }'
+            then: group
+        - no:
+            when: '${ $context.ask.answer == "no" }'
+            then: end
+        - open:
+            when: '${ $context.ask.answer == "open" }'
+            then: exit
+  - group:
+      do:
+        - first:
+            call: object.delete:0.0.1@fs
+        - second:
+            call: object.update:0.0.1@fs
+      then: end
+  - first:
+      call: object.delete:0.0.1@fs
+  - second:
+      call: object.update:0.0.1@fs
+      then: continue

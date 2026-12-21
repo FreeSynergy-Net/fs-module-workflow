@@ -1,0 +1,156 @@
+//! Pattern: Adapter (over the foreign part of a step) – reads the parts of a task that `fs_workflow::Step` has no field for: the
+//! arguments (`with`), the members of a `do`, the cases of a `switch` and the flow directive `then`.
+//!
+//! `fs_workflow::Step` is a released standard crate and keeps exactly these parts inside its `foreign` data: the raw task as YAML
+//! (`{id: {call: ..., with: ..., do: ...}}`, format `application/yaml`). This module reads that text, and nothing else; it never
+//! changes the standard crate. Fail closed: a part that does not read as one of the closed shapes below is refused, never guessed.
+//!
+//! * `with`: a mapping of scalars; a value that is a runtime expression (`${ ... }`) is refused (references are a later slice).
+//! * `do`: a list of `{id: task}`; the members are the ids, in order (the importer of S3 makes them steps of the flat plan).
+//! * `switch`: a list of `{name: {when: '${ $context.<step>.answer == "yes" }', then: <target>}}`; only that one test is read.
+//! * `then`: `continue`, `end` / `exit`, or the id of a step.
+
+use fs_kernel_decision::Answer;
+use fs_types::{BasicValue as _, CheckedName};
+use fs_workflow::{Step, StepId};
+use serde_norway::{Mapping, Value as Yaml};
+
+use fs_interfaces::module::Value;
+
+use crate::{Case, Next};
+
+/// What the standard step cannot carry, read from its raw task.
+#[derive(Debug, Default)]
+pub struct Parts {
+    /// `with`, by field name.
+    pub with: Vec<Value>,
+    /// The ids of the members of a `do`.
+    pub body: Vec<StepId>,
+    /// The branches of a `switch`.
+    pub cases: Vec<Case>,
+    /// The flow directive.
+    pub then: Option<Next>,
+}
+
+/// The raw task of `step`: the first foreign part that is a one-key mapping under the id of the step.
+fn raw_task(step: &Step) -> Option<Mapping> {
+    step.foreign.iter().find_map(|part| {
+        let Yaml::Mapping(one) = serde_norway::from_str(&part.source().canonical()).ok()? else {
+            return None;
+        };
+        match one.get(step.id().as_str())? {
+            Yaml::Mapping(task) => Some(task.clone()),
+            _ => None,
+        }
+    })
+}
+
+/// Reads the parts of `step`; a step with no raw task has none.
+///
+/// # Errors
+/// The name of the part that does not read as its closed shape.
+pub fn read(step: &Step) -> Result<Parts, &'static str> {
+    let Some(task) = raw_task(step) else {
+        return Ok(Parts::default());
+    };
+    Ok(Parts {
+        with: task.get("with").map(with).transpose()?.unwrap_or_default(),
+        body: task.get("do").map(body).transpose()?.unwrap_or_default(),
+        cases: task
+            .get("switch")
+            .map(cases)
+            .transpose()?
+            .unwrap_or_default(),
+        then: task.get("then").map(flow).transpose()?,
+    })
+}
+
+fn with(value: &Yaml) -> Result<Vec<Value>, &'static str> {
+    let Yaml::Mapping(map) = value else {
+        return Err("with");
+    };
+    map.iter()
+        .map(|(key, value)| {
+            let path = key.as_str().ok_or("with")?;
+            let text = match value {
+                Yaml::String(text) if text.trim_start().starts_with("${") => return Err("with"),
+                Yaml::String(text) => text.clone(),
+                Yaml::Bool(flag) => flag.to_string(),
+                Yaml::Number(number) => number.to_string(),
+                _ => return Err("with"),
+            };
+            Ok(Value::new(path, &text))
+        })
+        .collect()
+}
+
+fn body(value: &Yaml) -> Result<Vec<StepId>, &'static str> {
+    let Yaml::Sequence(list) = value else {
+        return Err("do");
+    };
+    list.iter()
+        .map(|entry| {
+            let Yaml::Mapping(one) = entry else {
+                return Err("do");
+            };
+            let mut keys = one.keys();
+            match (keys.next().and_then(Yaml::as_str), keys.next()) {
+                (Some(id), None) => StepId::parse(id).map_err(|_| "do"),
+                _ => Err("do"),
+            }
+        })
+        .collect()
+}
+
+fn cases(value: &Yaml) -> Result<Vec<Case>, &'static str> {
+    let Yaml::Sequence(list) = value else {
+        return Err("switch");
+    };
+    list.iter().map(case).collect()
+}
+
+fn case(entry: &Yaml) -> Result<Case, &'static str> {
+    let Yaml::Mapping(one) = entry else {
+        return Err("switch");
+    };
+    let mut values = one.values();
+    let (Some(Yaml::Mapping(body)), None) = (values.next(), values.next()) else {
+        return Err("switch");
+    };
+    let when = body.get("when").and_then(Yaml::as_str).ok_or("switch")?;
+    let (of, on) = answer_test(when).ok_or("switch")?;
+    let then = body.get("then").ok_or("switch").and_then(flow)?;
+    Ok(Case { of, on, then })
+}
+
+/// `${ $context.<step>.answer == "yes" }`: the one test a `switch` makes.
+fn answer_test(when: &str) -> Option<(StepId, Answer)> {
+    let inner = when.trim().strip_prefix("${")?.strip_suffix('}')?.trim();
+    let (left, right) = inner.split_once("==")?;
+    let step = left
+        .trim()
+        .strip_prefix("$context.")?
+        .strip_suffix(".answer")?;
+    Some((
+        StepId::parse(step).ok()?,
+        answer(right.trim().trim_matches('"'))?,
+    ))
+}
+
+/// The three words of an answer (a closed set of three, read in this one place).
+fn answer(word: &str) -> Option<Answer> {
+    match word {
+        "yes" => Some(Answer::Yes),
+        "no" => Some(Answer::No),
+        "open" => Some(Answer::Open),
+        _ => None,
+    }
+}
+
+fn flow(value: &Yaml) -> Result<Next, &'static str> {
+    match value.as_str().ok_or("then")? {
+        "continue" => Ok(Next::Continue),
+        "end" | "exit" => Ok(Next::End),
+        id => StepId::parse(id).map(Next::Goto).map_err(|_| "then"),
+    }
+}

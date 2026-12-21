@@ -107,23 +107,29 @@ impl TaskStep {
         self
     }
 
-    /// Reads the step of a workflow record. Arguments, bodies and cases are not fields of the kind yet (slice S2).
+    /// Reads the step of a workflow record. The parts the standard `Step` has no field for (arguments, `do` members, `switch` cases,
+    /// `then`) are read from its raw task, kept as foreign data (`step_source`).
     ///
     /// # Errors
-    /// [`UnknownTask::Foreign`] when the step has no known task key: its source is kept, never run.
+    /// [`UnknownTask::Foreign`] when the step has no known task key: its source is kept, never run. [`UnknownTask::BadPart`] when a
+    /// part does not read as its closed shape.
     pub fn read(step: &fs_workflow::Step) -> Result<Self, UnknownTask> {
         let key = step
             .kind_word
             .clone()
             .ok_or_else(|| UnknownTask::Foreign(step.id().clone()))?;
+        let parts = crate::step_source::read(step).map_err(|part| UnknownTask::BadPart {
+            step: step.id().clone(),
+            part,
+        })?;
         Ok(Self {
             id: step.id().clone(),
             key,
             call: step.call.clone(),
-            with: Vec::new(),
-            body: Vec::new(),
-            cases: Vec::new(),
-            then: None,
+            with: parts.with,
+            body: parts.body,
+            cases: parts.cases,
+            then: parts.then,
         })
     }
 }

@@ -1111,6 +1111,8 @@ dependencies = [
  "fs-kernel-decision",
  "fs-types",
  "fs-workflow",
+ "fs-workflow-import-swf",
+ "serde_norway",
 ]
 
 [[package]]
