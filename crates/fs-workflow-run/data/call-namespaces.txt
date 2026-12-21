@@ -1,0 +1,8 @@
+# The namespaces a `call` may name (`function:version@namespace`): one line `<namespace> <sort>`.
+# command  = the call is a module command sent over the caller's link (the command's own declaration gives kind and activity).
+# operator = the call asks a decision of an operator; its answer is yes, no or open, so a `switch` must read it (checked before the run).
+# The composition root registers one call target per line; a namespace that is not listed here has no target and the plan is refused.
+fs command
+forms command
+notification command
+operator operator

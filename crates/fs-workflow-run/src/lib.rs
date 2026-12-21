@@ -19,9 +19,12 @@
 
 mod call_target;
 mod call_task;
+mod command_target;
 mod decision_guard;
 mod do_task;
 mod importer;
+mod namespaces;
+mod operator_target;
 mod outcome;
 mod run;
 mod runner;
@@ -37,8 +40,11 @@ pub mod kit;
 
 pub use call_target::{CallTarget, CallTargets, Called, Calling};
 pub use call_task::CallTask;
+pub use command_target::CommandTarget;
 pub use do_task::DoTask;
 pub use importer::{Imported, Importer, ShippedLayer};
+pub use namespaces::{Namespace, Sort, namespaces};
+pub use operator_target::OperatorTarget;
 pub use outcome::{RunOutcome, RunReport, StepTrace};
 pub use run::{Answers, Run};
 pub use runner::Runner;
