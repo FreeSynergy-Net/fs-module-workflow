@@ -1,0 +1,33 @@
+document:
+  dsl: 1.0.3
+  namespace: freesynergy.net
+  name: object-delete-confirmed
+  version: 0.0.1
+  title: workflow.title.object-delete-confirmed
+  metadata:
+    freesynergy.net:for: Object
+    freesynergy.net:word: delete
+do:
+  - confirm:
+      call: confirm:0.0.1@operator
+      with:
+        text: workflow.confirm.delete
+      metadata:
+        freesynergy.net:actor: person
+  - route:
+      switch:
+        - yes:
+            when: '${ $context.confirm.answer == "yes" }'
+            then: delete
+        - no:
+            when: '${ $context.confirm.answer == "no" }'
+            then: end
+        - open:
+            when: '${ $context.confirm.answer == "open" }'
+            then: end
+      metadata:
+        freesynergy.net:actor: machine
+  - delete:
+      call: delete:0.0.1@fs
+      metadata:
+        freesynergy.net:actor: machine

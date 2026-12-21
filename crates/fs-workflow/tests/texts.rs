@@ -54,6 +54,23 @@ fn form_words() -> BTreeSet<String> {
         .collect()
 }
 
+/// The words the shipped data workflows (`workflows/*.yaml`) say: the `title` of each and the `text` of every `with`, each a text name.
+fn workflow_words() -> BTreeSet<String> {
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../workflows");
+    let mut out = BTreeSet::new();
+    for file in std::fs::read_dir(dir).unwrap().filter_map(Result::ok) {
+        for line in std::fs::read_to_string(file.path()).unwrap().lines() {
+            let line = line.trim();
+            out.extend(
+                ["title: ", "text: "]
+                    .iter()
+                    .filter_map(|k| line.strip_prefix(k).map(str::to_owned)),
+            );
+        }
+    }
+    out
+}
+
 #[test]
 fn the_two_languages_pair_up() {
     let sources = [
@@ -73,6 +90,7 @@ fn the_two_languages_pair_up() {
 fn the_words_are_exactly_the_labels_of_the_catalog() {
     let (en, de, mut labels) = (ids(EN), ids(DE), labels());
     labels.extend(form_words());
+    labels.extend(workflow_words());
     assert_eq!(en, labels, "en.mf2 against the labels of commands.json");
     assert_eq!(de, labels, "de.mf2 against the labels of commands.json");
 }

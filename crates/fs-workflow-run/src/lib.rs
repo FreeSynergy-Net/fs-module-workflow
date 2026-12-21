@@ -17,6 +17,7 @@
 #![deny(missing_docs)]
 #![warn(clippy::pedantic)]
 
+mod binding;
 mod call_target;
 mod call_task;
 mod command_target;
