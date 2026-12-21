@@ -6,6 +6,7 @@ What is left to complete THIS repo (see the rules of the central checklist; an i
 
 - [ ] WR-1c: interface slice of the runner crate `fs-workflow-run` (traits `Task`, `CallTarget`, `WorkflowSource`, `Importer`, registries, result objects; bodies `todo!()`): reviewed by both advisors before any body. Interface commit 21.12.2026 on `unreviewed/wf-1c-runner-interface`; plan in `docs/RUNNER-PLAN.md`.
 - [x] WR-S1: interpreter for `call`, `do`, `switch` with a fake link, kit rows, budget stop. Done 21.12.2026 (two mutants killed by hand: `Open` continues -> row `run.open-is-never-yes`; `do` ignores a refusal -> row `do.runs-in-order`).
+- [x] WR-S1b: a decision call without a following `switch` on yes/no/open is refused at plan time (`check.decision-needs-switch`; mutant: rule removed -> row fails). Done 21.12.2026.
 - [ ] Resumable runs: a run that `Waiting` on `Open` can be resumed when the operator answers (persistent runs, object-layer step 5).
 - [ ] WR-S3 test: nested `do` / `switch` bodies of a file become flat step ids deterministically (same file = same ids).
 - [ ] WR-S2: the four data workflows (`object.create.direct`, `object.update.direct`, `object.delete.confirmed`, `object.restore.direct`, bound on `Object`) and the kind fixes: `owned = true` on `steps`, `rights = "owner-only"`, joined sets `records` + `records.trash`, help texts as text-object names, `foreignCount` read-only, `body` reserved.

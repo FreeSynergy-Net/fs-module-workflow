@@ -26,6 +26,7 @@ fn rows_hold() {
     call_refusal_stops_run(&registry);
     switch_routes_by_answer(&registry);
     do_runs_in_order(&registry);
+    decision_needs_switch(&registry);
 }
 
 #[test]

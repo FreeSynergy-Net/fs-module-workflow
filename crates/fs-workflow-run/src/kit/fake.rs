@@ -82,6 +82,10 @@ impl Keyed for AskTarget {
 }
 
 impl CallTarget for AskTarget {
+    fn asks_decision(&self) -> bool {
+        true
+    }
+
     fn call<'a>(
         &'a self,
         _call: &'a CallRef,

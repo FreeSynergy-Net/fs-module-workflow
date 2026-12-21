@@ -25,6 +25,8 @@ The caller-link port is `fs_interfaces::object::Dispatch` itself (nothing new). 
 5. Workflow records use the profile shape with OWN WINS over shipped (inherit / own / empty; empty = shipped), the shipped parent refreshed per version; NOT `ProfileSubject::shipped` (that is the permit floor rule). The own layer is written by a person only; runs never write profiles; rights and floors stay in the door.
 6. No `Runner::bound`: the workflow name comes from `offers()` (resolved once).
 
+7. (S1b) A decision call must be followed at once by a `switch` with a branch for yes, no AND open (explicit): `TaskRegistry::check` refuses the plan otherwise (`UnknownTask::DecisionNotSwitched` / `DecisionUncovered`); a target says it asks a decision (`CallTarget::asks_decision`). Kit row `check.decision-needs-switch`.
+
 ## Slices
 
 - **S1 interpreter, fake link: DONE 21.12.2026** (`call`, `do`, `switch`, `TaskRegistry::check`, `Runner::run_plan`, budget counter `steps`, `Open` -> `Waiting`; kit rows with bodies; the fakes are in `kit::fake`).

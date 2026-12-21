@@ -74,6 +74,12 @@ pub trait CallTarget: Keyed {
         with: &'a [Value],
         link: &'a dyn Dispatch,
     ) -> Calling<'a>;
+
+    /// Whether this target ASKS a decision (an operator): its answer can be `No` or `Open`, so `TaskRegistry::check` demands a
+    /// `switch` that reads it before any other step. A module command is not a decision (the default).
+    fn asks_decision(&self) -> bool {
+        false
+    }
 }
 
 /// Pattern: Registry – the call targets by namespace (ONE target per namespace).
@@ -102,6 +108,14 @@ impl CallTargets {
     #[must_use]
     pub fn has(&self, call: &CallRef) -> bool {
         self.targets.get(call.namespace()).is_some()
+    }
+
+    /// Whether the call goes to a target that asks a decision.
+    #[must_use]
+    pub fn decides(&self, call: &CallRef) -> bool {
+        self.targets
+            .get(call.namespace())
+            .is_some_and(<dyn CallTarget>::asks_decision)
     }
 
     /// The target of a call.

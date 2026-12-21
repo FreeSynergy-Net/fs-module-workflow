@@ -4,6 +4,8 @@ use fs_interfaces::object::{Refused, Registry};
 use fs_types::CheckedName;
 use fs_workflow::{CallRef, StepId, StepKindWord};
 
+use fs_kernel_decision::Answer;
+
 use crate::{CallTargets, CallTask, DoTask, Next, Plan, SwitchTask, Task};
 
 /// Why a plan cannot be run. Found by [`TaskRegistry::check`] BEFORE the first step.
@@ -26,6 +28,19 @@ pub enum UnknownTask {
         /// The call.
         call: CallRef,
     },
+    /// A decision call is not followed at once by a `switch` that reads its answer (or its flow `then` jumps past it): a `No` or an
+    /// `Open` could fall through into the next command.
+    DecisionNotSwitched {
+        /// The decision call.
+        step: StepId,
+    },
+    /// The `switch` after a decision call has no case for this answer.
+    DecisionUncovered {
+        /// The decision call.
+        step: StepId,
+        /// The answer no case is for.
+        answer: Answer,
+    },
     /// A step names a step that is not in the plan.
     Dangling {
         /// The step that names.
@@ -41,6 +56,8 @@ impl UnknownTask {
     pub fn step(&self) -> &StepId {
         match self {
             Self::Foreign(step)
+            | Self::DecisionNotSwitched { step }
+            | Self::DecisionUncovered { step, .. }
             | Self::NoObject { step, .. }
             | Self::NoTarget { step, .. }
             | Self::Dangling { step, .. } => step,
@@ -133,6 +150,6 @@ impl TaskRegistry {
                 }
             }
         }
-        Ok(())
+        crate::decision_guard::check(plan, targets)
     }
 }

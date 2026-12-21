@@ -7,6 +7,7 @@ pub mod exec;
 pub mod fake;
 mod rows;
 mod rows_flow;
+mod rows_guard;
 
 pub use rows::{
     every_standard_key_has_object, import_keeps_own_layer, registry_fails_closed,
@@ -15,3 +16,4 @@ pub use rows::{
 pub use rows_flow::{
     call_refusal_stops_run, do_runs_in_order, open_is_never_yes, switch_routes_by_answer,
 };
+pub use rows_guard::decision_needs_switch;
