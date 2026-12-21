@@ -1,20 +1,62 @@
-//! Pattern: Port (Repository) – where the host keeps the layered workflow records, and the read side the runner uses over it.
+//! Pattern: Adapter – the generic ports of the host (`RecordShelf`, `ShippedShelf` of `fs-object-host`, over `Fields`) seen as the
+//! workflow records of this module; and the read side the runner uses over them.
 
+#![allow(clippy::result_large_err)] // `Refusal` is the one refusal type of the contract
+
+use fs_interfaces::module::Refusal;
+use fs_interfaces::object::KindName;
+use fs_object_host::{RecordName, RecordShelf};
+use fs_types::CheckedName as _;
 use fs_workflow::{Workflow, WorkflowName};
-use fs_workflow_run::{Reading, Stored, WorkflowRecord, WorkflowSource};
+use fs_workflow_run::{Reading, WorkflowRecord, WorkflowSource};
 
-/// Pattern: Port – the records of kind `workflow` with BOTH layers (shipped parent, own layer), by name. This is what the host has
-/// to offer in process; today it keeps flat field records only. No rights here: the callers ([`crate::LinkStore`], the install
-/// path) ask the writer role before they `put`.
-pub trait RecordShelf {
-    /// The record of `name`, both layers.
-    fn get<'a>(&'a self, name: &'a WorkflowName) -> Stored<'a, Option<WorkflowRecord>>;
+use crate::codec::record_of;
 
-    /// Keeps `record` under `name`.
-    fn put<'a>(&'a self, name: &'a WorkflowName, record: WorkflowRecord) -> Stored<'a, ()>;
+/// The kind of the records this module keeps (the object of the kind sheet).
+pub(crate) fn kind() -> KindName {
+    KindName::parse("Workflow").expect("a fixed, valid kind name")
+}
 
-    /// The names of all records, in a stable order (what a list shows).
-    fn names(&self) -> Stored<'_, Vec<WorkflowName>>;
+/// A workflow name as the host's record name.
+pub(crate) fn record_name(name: &WorkflowName) -> Result<RecordName, Refusal> {
+    RecordName::parse(name.as_str())
+}
+
+/// Pattern: Adapter – the records of kind `workflow` by [`WorkflowName`], read through the host's shelf port.
+pub struct WorkflowShelf<'a> {
+    shelf: &'a dyn RecordShelf,
+}
+
+impl<'a> WorkflowShelf<'a> {
+    /// The workflow records on `shelf`.
+    #[must_use]
+    pub fn over(shelf: &'a dyn RecordShelf) -> Self {
+        Self { shelf }
+    }
+
+    /// The record of `name` (both layers); `None` when nothing is shipped under it.
+    ///
+    /// # Errors
+    /// The shelf's refusal, or `bad-arguments` for a stored value that does not read back.
+    pub async fn get(&self, name: &WorkflowName) -> Result<Option<WorkflowRecord>, Refusal> {
+        let host_name = record_name(name)?;
+        match self.shelf.get(&kind(), &host_name).await? {
+            Some(layered) => record_of(name, &layered),
+            None => Ok(None),
+        }
+    }
+
+    /// The names of all records, in the host's stable order (names that are no workflow name are left out).
+    ///
+    /// # Errors
+    /// The shelf's refusal.
+    pub async fn names(&self) -> Result<Vec<WorkflowName>, Refusal> {
+        let listed = self.shelf.names(&kind()).await?;
+        Ok(listed
+            .iter()
+            .filter_map(|n| WorkflowName::parse(n.as_str()).ok())
+            .collect())
+    }
 }
 
 /// Pattern: Adapter – a [`WorkflowSource`] straight over a shelf: own wins over shipped, read only, no identity involved.
@@ -32,6 +74,9 @@ impl<'a> ShelfSource<'a> {
 
 impl WorkflowSource for ShelfSource<'_> {
     fn workflow<'a>(&'a self, name: &'a WorkflowName) -> Reading<'a, Option<Workflow>> {
-        Box::pin(async move { Ok(self.shelf.get(name).await?.map(|record| record.resolve())) })
+        Box::pin(async move {
+            let record = WorkflowShelf::over(self.shelf).get(name).await?;
+            Ok(record.map(|r| r.resolve()))
+        })
     }
 }

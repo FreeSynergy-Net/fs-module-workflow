@@ -19,7 +19,7 @@ fn install_imports_the_four_shipped_workflows_as_shipped_records() {
     added.sort();
     assert_eq!(added, FOUR);
     for of in FOUR {
-        let record = block_on(shelf.get(&name(of)))
+        let record = block_on(WorkflowShelf::over(&shelf).get(&name(of)))
             .expect("reads")
             .expect("kept");
         assert!(record.own.is_empty(), "{of}: no own layer after an install");
@@ -34,7 +34,9 @@ fn a_person_edit_lands_in_the_own_layer_and_wins() {
     block_on(OwnLayerWriter::over(&store).set(&name(FOUR[0]), own_title("My create")))
         .expect("a person writes");
     assert!(title_of(&shelf, FOUR[0]).contains("My create"));
-    let record = block_on(shelf.get(&name(FOUR[0]))).unwrap().unwrap();
+    let record = block_on(WorkflowShelf::over(&shelf).get(&name(FOUR[0])))
+        .unwrap()
+        .unwrap();
     assert!(!record.own.is_empty(), "the edit is in the own layer");
     assert!(
         !format!("{:?}", record.parent.workflow.title).contains("My create"),
@@ -79,7 +81,9 @@ fn a_refresh_keeps_the_own_layer() {
         title_of(&shelf, FOUR[0]).contains("Mine"),
         "own still wins after the refresh"
     );
-    let record = block_on(shelf.get(&name(FOUR[0]))).unwrap().unwrap();
+    let record = block_on(WorkflowShelf::over(&shelf).get(&name(FOUR[0])))
+        .unwrap()
+        .unwrap();
     assert!(
         record
             .parent
@@ -105,7 +109,9 @@ fn a_bot_or_ai_seat_cannot_write_either_layer() {
         block_on(StoreImporter::over(&store).import(&layers)).is_err(),
         "no shipped refresh over a bot link"
     );
-    let record = block_on(shelf.get(&name(FOUR[0]))).unwrap().unwrap();
+    let record = block_on(WorkflowShelf::over(&shelf).get(&name(FOUR[0])))
+        .unwrap()
+        .unwrap();
     assert!(record.own.is_empty());
 }
 
@@ -125,7 +131,9 @@ fn a_client_link_has_no_install_role_and_install_never_writes_own() {
         None,
     ))
     .expect("ok");
-    let record = block_on(shelf.get(&name(FOUR[1]))).unwrap().unwrap();
+    let record = block_on(WorkflowShelf::over(&shelf).get(&name(FOUR[1])))
+        .unwrap()
+        .unwrap();
     assert!(!record.own.is_empty());
 }
 
@@ -133,7 +141,7 @@ fn a_client_link_has_no_install_role_and_install_never_writes_own() {
 fn the_shelf_lists_the_installed_names_in_a_stable_order() {
     let shelf = FakeShelf::default();
     installed(&shelf);
-    let listed: Vec<String> = block_on(shelf.names())
+    let listed: Vec<String> = block_on(WorkflowShelf::over(&shelf).names())
         .expect("lists")
         .iter()
         .map(|n| n.as_str().to_owned())

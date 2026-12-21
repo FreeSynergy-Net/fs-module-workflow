@@ -4,7 +4,9 @@ use fs_interfaces::object::{Budget, Dispatch};
 use fs_workflow::WorkflowName;
 use fs_workflow_run::{CallTargets, RunReport, Runner, Subject, TaskRegistry};
 
-use crate::{RecordShelf, ShelfSource};
+use fs_object_host::RecordShelf;
+
+use crate::ShelfSource;
 
 /// Pattern: Facade – reads the record of the name from the shelf (own wins) and runs it through the runner. It holds no rights and
 /// takes no identity: the caller's link carries it, and the door behind the link judges every command (the host's default audience

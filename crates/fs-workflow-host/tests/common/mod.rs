@@ -10,7 +10,7 @@ pub use fs_types::{BasicValue as _, CheckedName, PersonArt, PersonRef, Reference
 pub use fs_workflow::{Shown, WorkflowName};
 pub use fs_workflow_host::fake::{FakeDoor, FakeShelf, host_declaration};
 pub use fs_workflow_host::{
-    HostRunner, LinkStore, PackageSource, RecordShelf, ShelfSource, Subject, install_package,
+    HostRunner, LinkStore, PackageSource, ShelfSource, Subject, WorkflowShelf, install_package,
 };
 pub use fs_workflow_run::kit::exec::block_on;
 pub use fs_workflow_run::kit::fake::AskTarget;

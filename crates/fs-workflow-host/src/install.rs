@@ -15,7 +15,10 @@ use fs_workflow_run::{
     shipped_from_dir,
 };
 
-use crate::RecordShelf;
+use fs_object_host::{RecordShelf, ShippedShelf};
+
+use crate::codec::shipped_fields;
+use crate::shelf::{WorkflowShelf, kind, record_name};
 
 /// Pattern: Value Object – the folder of the workflow files the INSTALLED package ships (the package source dir the install hook
 /// was started for). Not a path a client picks: the host's install hook makes it from the package it unpacked.
@@ -60,9 +63,11 @@ impl WriterRole for InstallIdentity {
     }
 }
 
-/// The store of the install path: the shelf under the install role. Private and never returned.
+/// The store of the install path: the SHIPPED layer of the shelf under the install role. Private and never returned; it is the only
+/// holder of the [`ShippedShelf`] port in this crate.
 struct InstallStore<'a> {
     shelf: &'a dyn RecordShelf,
+    shipped: &'a dyn ShippedShelf,
     seat: Context,
 }
 
@@ -76,11 +81,16 @@ impl LayerStore for InstallStore<'_> {
     }
 
     fn record<'a>(&'a self, name: &'a WorkflowName) -> Stored<'a, Option<WorkflowRecord>> {
-        self.shelf.get(name)
+        Box::pin(async move { WorkflowShelf::over(self.shelf).get(name).await })
     }
 
     fn keep<'a>(&'a self, name: &'a WorkflowName, record: WorkflowRecord) -> Stored<'a, ()> {
-        self.shelf.put(name, record)
+        Box::pin(async move {
+            let fields = shipped_fields(&record.parent);
+            self.shipped
+                .put_shipped(&kind(), &record_name(name)?, fields)
+                .await
+        })
     }
 }
 
@@ -89,18 +99,22 @@ impl LayerStore for InstallStore<'_> {
 /// for the store; the role is fixed inside and does not depend on it).
 ///
 /// # Errors
-/// `not-found`: the package folder cannot be read. `forbidden`: the shelf refused (cannot happen for the install role). A file that
+/// `not-found`: the package folder cannot be read. `forbidden`: the shelf refused (cannot happen for the install role). The shelf's own refusals come through. A file that
 /// does not read is named in [`Installed::report`] and the rest goes on.
 #[allow(clippy::result_large_err)] // `Refusal` is the kernel's refusal value, as everywhere in the contract
-pub async fn install_package(
-    shelf: &dyn RecordShelf,
+pub async fn install_package<S: RecordShelf + ShippedShelf>(
+    shelf: &S,
     seat: Context,
     package: &PackageSource,
     aliases: Option<&Path>,
 ) -> Result<Installed, Refusal> {
     let files = shipped_from_dir(package.dir(), aliases)
         .map_err(|_| Refusal::saying(&kinds::NOT_FOUND, "the package folder cannot be read"))?;
-    let store = InstallStore { shelf, seat };
+    let store = InstallStore {
+        shelf,
+        shipped: shelf,
+        seat,
+    };
     let imported = StoreImporter::over(&store).import(&files.layers).await?;
     Ok(Installed {
         imported,

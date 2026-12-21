@@ -1,14 +1,18 @@
-//! Pattern: Adapter + Guard – the [`LayerStore`] a client link gets: the shelf of the host, written under the identity of the link.
+//! Pattern: Adapter + Guard – the [`LayerStore`] a client link gets: the OWN layer of the host's shelf, written under the identity of the link.
+
+#![allow(clippy::result_large_err)] // `Refusal` is the one refusal type of the contract
 
 use fs_interfaces::module::Context;
+use fs_object_host::{RecordShelf, ShelfFuture};
 use fs_workflow::WorkflowName;
 use fs_workflow_run::{LayerStore, Stored, WorkflowRecord};
 
-use crate::RecordShelf;
+use crate::codec::own_fields;
+use crate::shelf::{WorkflowShelf, kind, record_name};
 
 /// Pattern: Adapter – a [`LayerStore`] over a [`RecordShelf`], reached over a client link. The role is the link's own identity
-/// (`LayerStore::writer` default): a person writes both layers, a bot or an AI seat neither. There is NO constructor that takes a
-/// role: the install role exists only inside the install path.
+/// (`LayerStore::writer` default): a person writes both layers, a bot or an AI seat neither. It holds the read-and-own port only
+/// (no `ShippedShelf`), so by its type it cannot write the shipped layer; there is NO constructor that takes a role.
 pub struct LinkStore<'a> {
     shelf: &'a dyn RecordShelf,
     who: Context,
@@ -28,10 +32,17 @@ impl LayerStore for LinkStore<'_> {
     }
 
     fn record<'a>(&'a self, name: &'a WorkflowName) -> Stored<'a, Option<WorkflowRecord>> {
-        self.shelf.get(name)
+        Box::pin(async move { WorkflowShelf::over(self.shelf).get(name).await })
     }
 
     fn keep<'a>(&'a self, name: &'a WorkflowName, record: WorkflowRecord) -> Stored<'a, ()> {
-        self.shelf.put(name, record)
+        let put: ShelfFuture<'a, ()> = match record_name(name) {
+            Ok(host_name) => {
+                let fields = own_fields(&record.own);
+                Box::pin(async move { self.shelf.put_own(&kind(), &host_name, fields).await })
+            }
+            Err(refusal) => Box::pin(async move { Err(refusal) }),
+        };
+        put
     }
 }
