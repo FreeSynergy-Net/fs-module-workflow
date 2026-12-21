@@ -1,6 +1,7 @@
 //! Pattern: Composite (an ordered list of steps under one named root; the read slice builds it, nothing edits it yet).
 
-use crate::{Body, Foreign, Shown, Step, WorkflowName, WorkflowProblem};
+use crate::{Body, Foreign, Shown, Step, WorkflowProblem};
+use fs_kernel_types::WorkflowName;
 use fs_types::{MultilineText, Text};
 
 /// Pattern: Composite – a workflow as the read slice shows it: the fields of the kind `workflows`. The steps keep the order of

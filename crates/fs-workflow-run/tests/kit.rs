@@ -36,7 +36,7 @@ fn a_loop_stops_at_the_step_budget() {
     let steps = vec![
         TaskStep::call(id("a"), call("object.create:1.0.0@fs"), vec![]).then(Next::Goto(id("a"))),
     ];
-    let plan = Plan::new(fs_workflow::WorkflowName::parse("loop").unwrap(), steps);
+    let plan = Plan::new(fs_types::WorkflowName::parse("loop").unwrap(), steps);
     let targets = targets();
     let report = block_on(
         Runner::new(
@@ -57,7 +57,7 @@ fn no_budget_allows_nothing() {
     let registry = TaskRegistry::standard();
     let link = FakeLink::default();
     let plan = Plan::new(
-        fs_workflow::WorkflowName::parse("none").unwrap(),
+        fs_types::WorkflowName::parse("none").unwrap(),
         vec![TaskStep::call(id("a"), call("o.c:1.0.0@fs"), vec![])],
     );
     let targets = targets();

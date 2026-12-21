@@ -2,7 +2,7 @@
 
 use fs_interfaces::module::{Refusal, kinds};
 use fs_interfaces::object::{Budget, Dispatch, Trail};
-use fs_workflow::WorkflowName;
+use fs_types::WorkflowName;
 
 use crate::{
     CallTargets, Plan, Run, RunOutcome, RunReport, TaskOutcome, TaskRegistry, UnknownTask,

@@ -1,29 +1,10 @@
-//! Pattern: Value Object under the Layer Supertype `CheckedName` – the name of a workflow (`ff-and-tag`), checked once.
-
-use crate::words::lower_words;
-use fs_types::{CheckedName, TypeProblem};
+//! Pattern: Adapter (deprecated alias) – `WorkflowName` moved to `fs-kernel-types`; this name stays one release as the same type.
 
 /// The longest name of a workflow, in bytes.
-pub const WORKFLOW_NAME_MAX: usize = 64;
+#[deprecated(since = "0.0.4", note = "use fs_kernel_types::WORKFLOW_NAME_MAX")]
+pub const WORKFLOW_NAME_MAX: usize = fs_kernel_types::WORKFLOW_NAME_MAX;
 
-/// Pattern: Value Object – the name of a workflow: lower-case words joined by `-`, the first a letter, at most
-/// [`WORKFLOW_NAME_MAX`] bytes. It is the KEY, not the title a person reads. An alias (an old name) is the same type.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct WorkflowName(String);
-
-impl CheckedName for WorkflowName {
-    fn parse(text: &str) -> Result<Self, TypeProblem> {
-        lower_words(text, WORKFLOW_NAME_MAX)?;
-        Ok(Self(text.to_owned()))
-    }
-
-    fn as_str(&self) -> &str {
-        &self.0
-    }
-}
-
-impl std::fmt::Display for WorkflowName {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.0)
-    }
-}
+/// Pattern: Adapter – the name of a workflow. The same type as `fs_kernel_types::WorkflowName`; it takes every name the old
+/// type took (hyphenated words) and the dotted form too.
+#[deprecated(since = "0.0.4", note = "use fs_kernel_types::WorkflowName")]
+pub type WorkflowName = fs_kernel_types::WorkflowName;

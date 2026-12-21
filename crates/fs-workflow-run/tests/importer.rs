@@ -5,8 +5,8 @@
 use std::path::Path;
 
 use fs_interfaces::module::{Actor, Caller, Context};
+use fs_types::WorkflowName;
 use fs_types::{BasicValue as _, CheckedName, PersonArt, PersonRef, Reference};
-use fs_workflow::WorkflowName;
 use fs_workflow_run::kit::exec::block_on;
 use fs_workflow_run::kit::*;
 use fs_workflow_run::kit::{InstallerSeat, MemoryStore};

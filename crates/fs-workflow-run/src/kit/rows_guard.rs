@@ -4,7 +4,7 @@
 
 use fs_kernel_decision::Answer;
 use fs_types::CheckedName;
-use fs_workflow::WorkflowName;
+use fs_types::WorkflowName;
 
 use super::fake::{FakeLink, id, targets};
 use super::rows_flow::{ask, fs, go, guard};

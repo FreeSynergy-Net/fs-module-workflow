@@ -5,8 +5,9 @@
 //! (`ProfileSet`, settings-only, heavy), and `ProfileSubject::shipped` is the permit-floor rule (SHIPPED WINS). This type is the
 //! smallest piece that is missing: one parent, one own layer, own wins. It holds no rights and never writes anywhere.
 
+use fs_types::WorkflowName;
 use fs_types::{CheckedName, MultilineText, Text, TypeProblem};
-use fs_workflow::{Shown, Step, Workflow, WorkflowName};
+use fs_workflow::{Shown, Step, Workflow};
 
 /// The longest shipped version, in bytes.
 pub const SHIPPED_VERSION_MAX: usize = 64;

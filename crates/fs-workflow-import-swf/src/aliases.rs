@@ -1,6 +1,6 @@
 //! Pattern: Value Object – the alias table `workflow-aliases.tsv`: old name, tab, new name; `#` lines are comments.
 
-use fs_workflow::WorkflowName;
+use fs_types::WorkflowName;
 
 /// The rows of the table that read, and the lines that do not.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

@@ -5,7 +5,8 @@ use std::collections::BTreeMap;
 use fs_interfaces::module::{Applied, Refusal, kinds};
 use fs_interfaces::object::{Budget, STEPS, Trail};
 use fs_kernel_decision::Answer;
-use fs_workflow::{StepId, WorkflowName};
+use fs_types::WorkflowName;
+use fs_workflow::StepId;
 
 use crate::StepTrace;
 

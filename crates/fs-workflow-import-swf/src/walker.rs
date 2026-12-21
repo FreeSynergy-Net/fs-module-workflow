@@ -4,8 +4,9 @@
 use std::fmt;
 
 use fs_types::MultilineText;
+use fs_types::WorkflowName;
 use fs_types::{BasicValue, CheckedName, Text};
-use fs_workflow::{Shown, Workflow, WorkflowName};
+use fs_workflow::{Shown, Workflow};
 use serde_norway::{Mapping, Value};
 
 use crate::FileReport;

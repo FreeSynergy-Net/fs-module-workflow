@@ -35,4 +35,5 @@ pub use step_actor::StepActor;
 pub use step_id::{STEP_ID_MAX, StepId};
 pub use step_kind_word::StepKindWord;
 pub use workflow::Workflow;
+#[allow(deprecated)]
 pub use workflow_name::{WORKFLOW_NAME_MAX, WorkflowName};

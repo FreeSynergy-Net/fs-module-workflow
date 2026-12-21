@@ -3,7 +3,8 @@
 use fs_interfaces::module::Value;
 use fs_kernel_decision::Answer;
 use fs_types::CheckedName;
-use fs_workflow::{CallRef, StepId, StepKindWord, Workflow, WorkflowName};
+use fs_types::WorkflowName;
+use fs_workflow::{CallRef, StepId, StepKindWord, Workflow};
 
 use crate::UnknownTask;
 

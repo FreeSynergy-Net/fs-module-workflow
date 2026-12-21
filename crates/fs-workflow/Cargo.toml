@@ -15,6 +15,8 @@ name = "fs_workflow"
 [dependencies]
 # Versions from the registry `freesynergy`, taken by a range `0.N`; until 0.7.0 is tagged the root `[patch.freesynergy]` (dev only) answers.
 fs-types = { version = "0.1", registry = "freesynergy" }
+# The moved `WorkflowName` (0.1.20 and later); `fs-workflow::WorkflowName` is a deprecated alias of it.
+fs-kernel-types = { version = "0.1.20", registry = "freesynergy" }
 fs-interfaces = { version = "0.7", registry = "freesynergy" }
 fs-actor-kinds = { version = "0.7", registry = "freesynergy" }
 fs-kernel-formats = { version = "0.7", registry = "freesynergy" }

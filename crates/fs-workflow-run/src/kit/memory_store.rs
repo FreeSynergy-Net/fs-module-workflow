@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use fs_interfaces::module::Context;
 use fs_types::CheckedName;
-use fs_workflow::WorkflowName;
+use fs_types::WorkflowName;
 
 use crate::{LayerStore, Stored, WorkflowRecord, WriterRole};
 

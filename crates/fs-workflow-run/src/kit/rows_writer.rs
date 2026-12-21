@@ -4,8 +4,9 @@
 //! Each row takes a store reached under the identity it is about; the importer is built over it here (the same door as in
 //! production).
 
+use fs_types::WorkflowName;
 use fs_types::{BasicValue as _, CheckedName, Text};
-use fs_workflow::{Shown, Workflow, WorkflowName};
+use fs_workflow::{Shown, Workflow};
 
 use super::exec::block_on;
 use crate::{

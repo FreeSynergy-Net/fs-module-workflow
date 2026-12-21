@@ -1,8 +1,9 @@
 //! Pattern: Conformance Kit (table of rows) – the rows about the importer (profile shape): the shipped parent is refreshed, the own
 //! layer is never touched, empty = shipped, and only a person starts an import.
 
+use fs_types::WorkflowName;
 use fs_types::{BasicValue as _, CheckedName, Text};
-use fs_workflow::{Shown, Workflow, WorkflowName};
+use fs_workflow::{Shown, Workflow};
 
 use super::exec::block_on;
 use crate::{

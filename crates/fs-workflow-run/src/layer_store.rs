@@ -10,7 +10,7 @@ use std::future::Future;
 use std::pin::Pin;
 
 use fs_interfaces::module::{Context, Refusal};
-use fs_workflow::WorkflowName;
+use fs_types::WorkflowName;
 
 use crate::{OwnLayer, WorkflowRecord, WriterRole};
 

@@ -4,7 +4,8 @@
 
 use fs_interfaces::object::{Budget, STEPS};
 use fs_types::CheckedName;
-use fs_workflow::{StepKindWord, WorkflowName};
+use fs_types::WorkflowName;
+use fs_workflow::StepKindWord;
 
 use super::exec::block_on;
 use super::fake::{FakeLink, NoSource, call, id, targets};

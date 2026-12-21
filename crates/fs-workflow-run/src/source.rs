@@ -5,8 +5,9 @@ use std::pin::Pin;
 
 use fs_interfaces::module::Refusal;
 use fs_interfaces::object::KindName;
+use fs_types::WorkflowName;
 use fs_types::contract_name::CommandWord;
-use fs_workflow::{Workflow, WorkflowName};
+use fs_workflow::Workflow;
 
 /// Pattern: Value Object – a binding (data on the workflow object, CUT-object-layer §5a): this workflow is the action `word` for objects
 /// of `kind` and everything that extends it. The roots sit on `Object` (`object.create.direct` ...). The runner does NOT walk bindings:

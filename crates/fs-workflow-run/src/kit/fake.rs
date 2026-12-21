@@ -6,7 +6,8 @@ use fs_interfaces::module::{Applied, Page, PageQuery, Refusal, Value, kinds};
 use fs_interfaces::object::{Command, CommandKey, Dispatch, Keyed, KindName, Node, Reply, TreeAsk};
 use fs_kernel_decision::Answer;
 use fs_types::CheckedName;
-use fs_workflow::{CallRef, StepId, Workflow, WorkflowName};
+use fs_types::WorkflowName;
+use fs_workflow::{CallRef, StepId, Workflow};
 
 use crate::{CallTarget, CallTargets, Called, Calling, Reading, WorkflowSource};
 

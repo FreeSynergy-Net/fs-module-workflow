@@ -5,7 +5,7 @@ use std::cell::RefCell;
 use fs_interfaces::module::{Applied, CommandFacts, Declaration, Page, PageQuery, Refusal, kinds};
 use fs_interfaces::object::{Command, CommandKey, Dispatch, Keyed, KindName, Node, Reply, TreeAsk};
 use fs_types::CheckedName;
-use fs_workflow::WorkflowName;
+use fs_types::WorkflowName;
 use fs_workflow_run::kit::exec::block_on;
 use fs_workflow_run::kit::fake::{AskTarget, call, id};
 use fs_workflow_run::{
