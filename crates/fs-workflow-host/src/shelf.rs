@@ -12,6 +12,9 @@ pub trait RecordShelf {
 
     /// Keeps `record` under `name`.
     fn put<'a>(&'a self, name: &'a WorkflowName, record: WorkflowRecord) -> Stored<'a, ()>;
+
+    /// The names of all records, in a stable order (what a list shows).
+    fn names(&self) -> Stored<'_, Vec<WorkflowName>>;
 }
 
 /// Pattern: Adapter – a [`WorkflowSource`] straight over a shelf: own wins over shipped, read only, no identity involved.

@@ -46,6 +46,17 @@ impl RecordShelf for FakeShelf {
             Ok(())
         })
     }
+
+    fn names(&self) -> Stored<'_, Vec<WorkflowName>> {
+        Box::pin(async move {
+            let mut names: Vec<String> = self.records.borrow().keys().cloned().collect();
+            names.sort();
+            Ok(names
+                .iter()
+                .filter_map(|n| WorkflowName::parse(n).ok())
+                .collect())
+        })
+    }
 }
 
 /// The generated words of the kind `Workflow` as the host declares them TODAY: every one for people in person only (the host's

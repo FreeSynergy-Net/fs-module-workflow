@@ -128,3 +128,17 @@ fn a_client_link_has_no_install_role_and_install_never_writes_own() {
     let record = block_on(shelf.get(&name(FOUR[1]))).unwrap().unwrap();
     assert!(!record.own.is_empty());
 }
+
+#[test]
+fn the_shelf_lists_the_installed_names_in_a_stable_order() {
+    let shelf = FakeShelf::default();
+    installed(&shelf);
+    let listed: Vec<String> = block_on(shelf.names())
+        .expect("lists")
+        .iter()
+        .map(|n| n.as_str().to_owned())
+        .collect();
+    let mut expected: Vec<String> = FOUR.iter().map(|n| (*n).to_owned()).collect();
+    expected.sort();
+    assert_eq!(listed, expected);
+}
