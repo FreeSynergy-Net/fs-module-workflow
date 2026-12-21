@@ -25,6 +25,18 @@ const FOUR: [(&str, &str); 4] = [
     ("object-delete-confirmed", "delete"),
     ("object-restore-direct", "restore"),
 ];
+/// The five shared words of the second wave (CUT-object-layer section 15), all direct.
+const SECOND_WAVE: [(&str, &str); 5] = [
+    ("object-clone-direct", "clone"),
+    ("object-link-direct", "link"),
+    ("object-unlink-direct", "unlink"),
+    ("object-archive-direct", "archive"),
+    ("object-unarchive-direct", "unarchive"),
+];
+
+fn all() -> impl Iterator<Item = (&'static str, &'static str)> {
+    FOUR.into_iter().chain(SECOND_WAVE)
+}
 
 fn load(name: &str) -> Workflow {
     let text =
@@ -63,6 +75,11 @@ fn targets(answer: Answer) -> CallTargets {
             fact("update", "Update"),
             fact("delete", "Delete"),
             fact("restore", "Add"),
+            fact("clone", "Create"),
+            fact("link", "Add"),
+            fact("unlink", "Remove"),
+            fact("archive", "Update"),
+            fact("unarchive", "Update"),
         ])
         .expect("a declaration")
     };
@@ -84,7 +101,7 @@ fn targets(answer: Answer) -> CallTargets {
 
 #[test]
 fn each_is_bound_on_object_with_its_word() {
-    for (name, word) in FOUR {
+    for (name, word) in all() {
         let binding = ActionBinding::read(&load(name)).expect("a binding");
         assert_eq!(binding.kind.as_str(), "Object", "{name}");
         assert_eq!(binding.word.as_str(), word, "{name}");
@@ -94,7 +111,7 @@ fn each_is_bound_on_object_with_its_word() {
 
 #[test]
 fn each_passes_the_plan_check_with_only_the_three_task_keys() {
-    for (name, _) in FOUR {
+    for (name, _) in all() {
         let plan = Plan::read(&load(name)).expect("a plan");
         for step in &plan.steps {
             assert!(
@@ -133,7 +150,7 @@ fn run(name: &str, answer: Answer) -> (RunOutcome, Vec<String>) {
 
 #[test]
 fn the_direct_workflows_send_their_command() {
-    for (name, word) in [FOUR[0], FOUR[1], FOUR[3]] {
+    for (name, word) in [FOUR[0], FOUR[1], FOUR[3]].into_iter().chain(SECOND_WAVE) {
         let (outcome, sent) = run(name, Answer::Yes);
         assert!(matches!(outcome, RunOutcome::Finished), "{name}");
         assert_eq!(sent, [format!("workflow.{word}")]);
