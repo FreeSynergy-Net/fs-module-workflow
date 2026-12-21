@@ -7,11 +7,12 @@ use fs_interfaces::module::Context;
 use fs_types::CheckedName;
 use fs_workflow::WorkflowName;
 
-use crate::{LayerStore, Stored, WorkflowRecord};
+use crate::{LayerStore, Stored, WorkflowRecord, WriterRole};
 
 /// Pattern: Fake – records in memory, the identity of the link as given (never minted here).
 pub struct MemoryStore {
     who: Context,
+    role: Option<Box<dyn WriterRole>>,
     records: RefCell<BTreeMap<String, WorkflowRecord>>,
 }
 
@@ -22,14 +23,32 @@ impl MemoryStore {
     pub fn acting_as(who: Context) -> Self {
         Self {
             who,
+            role: None,
             records: RefCell::default(),
         }
+    }
+}
+
+impl MemoryStore {
+    /// The same store, reached under `role` (an install identity, say) instead of the identity of the link. As the host would
+    /// do: the receiving end stamps it, the caller never picks it.
+    #[must_use]
+    pub fn under(mut self, role: impl WriterRole + 'static) -> Self {
+        self.role = Some(Box::new(role));
+        self
     }
 }
 
 impl LayerStore for MemoryStore {
     fn who(&self) -> &Context {
         &self.who
+    }
+
+    fn writer(&self) -> &dyn WriterRole {
+        match &self.role {
+            Some(role) => role.as_ref(),
+            None => &self.who,
+        }
     }
 
     fn record<'a>(&'a self, name: &'a WorkflowName) -> Stored<'a, Option<WorkflowRecord>> {

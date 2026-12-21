@@ -2,17 +2,17 @@
 //! person's own layer is written.
 //!
 //! Rights stay in the door: the port takes the caller's identity from the link ([`LayerStore::who`], stamped by the receiving end,
-//! never an argument) and EVERY write asks `refuse_profile_write` first, so a run, a bot or an AI seat is refused before anything
-//! changes. A run never writes a profile; the importer is started by a person or by the package install only.
+//! never an argument) and EVERY write asks the [`WriterRole`] of that link first, so a run, a bot or an AI seat is refused before
+//! anything changes. A run never writes a profile; the importer is started by a person or by the package install identity only, and
+//! only a person writes the own layer.
 
 use std::future::Future;
 use std::pin::Pin;
 
 use fs_interfaces::module::{Context, Refusal};
-use fs_interfaces::object::refuse_profile_write;
 use fs_workflow::WorkflowName;
 
-use crate::{OwnLayer, WorkflowRecord};
+use crate::{OwnLayer, WorkflowRecord, WriterRole};
 
 /// What a store call brings: a boxed local future.
 pub type Stored<'a, T> = Pin<Box<dyn Future<Output = Result<T, Refusal>> + 'a>>;
@@ -22,10 +22,17 @@ pub trait LayerStore {
     /// The identity of the link this store was reached over (stamped by the receiving end).
     fn who(&self) -> &Context;
 
+    /// What the identity of the link may do to a record. The default is the link's own identity ([`Self::who`]: a person may do
+    /// both, nobody else either). A host that serves the package install under its own install identity overrides this with
+    /// the role of that identity (it may refresh the shipped layer only); a link never picks its own role.
+    fn writer(&self) -> &dyn WriterRole {
+        self.who()
+    }
+
     /// The record of `name`, both layers.
     fn record<'a>(&'a self, name: &'a WorkflowName) -> Stored<'a, Option<WorkflowRecord>>;
 
-    /// Keeps `record` under `name` (the caller has asked [`refuse_profile_write`] before).
+    /// Keeps `record` under `name` (the caller has asked the [`WriterRole`] before).
     fn keep<'a>(&'a self, name: &'a WorkflowName, record: WorkflowRecord) -> Stored<'a, ()>;
 }
 
@@ -47,7 +54,7 @@ impl<'a> OwnLayerWriter<'a> {
     /// `forbidden` when the link is not a person in person; `not-found` when there is no shipped record of that name.
     #[allow(clippy::result_large_err)] // `Refusal` is the kernel's refusal value, as everywhere in the contract
     pub async fn set(&self, name: &WorkflowName, own: OwnLayer) -> Result<(), Refusal> {
-        refuse_profile_write(self.store.who())?;
+        self.store.writer().may_write_own()?;
         let Some(mut record) = self.store.record(name).await? else {
             return Err(Refusal::saying(
                 &fs_interfaces::module::kinds::NOT_FOUND,
