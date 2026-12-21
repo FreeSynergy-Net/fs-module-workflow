@@ -10,8 +10,9 @@
 use fs_interfaces::module::{Refusal, kinds};
 use fs_object_host::{Layer, LayeredRecord};
 use fs_record_words::Fields;
+use fs_types::WorkflowName;
 use fs_types::{CheckedName as _, MultilineText, Text};
-use fs_workflow::{Shown, Workflow, WorkflowName};
+use fs_workflow::{Shown, Workflow};
 use fs_workflow_run::{OwnLayer, ShippedLayer, ShippedVersion, WorkflowRecord};
 
 use crate::wire::{ShownWire, foreign_from_wire, foreign_to_wire, step_from_wire, step_to_wire};

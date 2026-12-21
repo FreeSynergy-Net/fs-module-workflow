@@ -1054,9 +1054,6 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-types"
-version = "0.1.20"
-source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "fdf714b27d581762d4731e8c119c01a1f2a0a150972f6924bdf28193d87e969f"
 version = "0.1.21"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
 checksum = "bd2a720c5014090ce6d4a120d760a058ccf664cf6102358181eb18ce7d6b5550"
@@ -1340,10 +1337,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "fs-types"
-version = "0.1.20"
-source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "0f1407e6de652b3378a05de946da4ac8c90953487cac04c77c6548c3cd558fe1"
 name = "fs-trusted-path"
 version = "0.12.0"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"

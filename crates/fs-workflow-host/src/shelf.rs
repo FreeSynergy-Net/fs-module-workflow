@@ -7,7 +7,8 @@ use fs_interfaces::module::Refusal;
 use fs_interfaces::object::KindName;
 use fs_object_host::{RecordName, RecordShelf};
 use fs_types::CheckedName as _;
-use fs_workflow::{Workflow, WorkflowName};
+use fs_types::WorkflowName;
+use fs_workflow::Workflow;
 use fs_workflow_run::{Reading, WorkflowRecord, WorkflowSource};
 
 use crate::codec::record_of;

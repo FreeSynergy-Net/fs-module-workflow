@@ -4,7 +4,7 @@
 
 use fs_interfaces::module::Context;
 use fs_object_host::{RecordShelf, ShelfFuture};
-use fs_workflow::WorkflowName;
+use fs_types::WorkflowName;
 use fs_workflow_run::{LayerStore, Stored, WorkflowRecord};
 
 use crate::codec::own_fields;

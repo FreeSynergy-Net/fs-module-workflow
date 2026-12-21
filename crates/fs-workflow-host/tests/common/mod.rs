@@ -6,8 +6,9 @@ pub use std::path::{Path, PathBuf};
 
 pub use fs_interfaces::module::{Actor, Caller, Context};
 pub use fs_interfaces::object::{Budget, STEPS};
+pub use fs_types::WorkflowName;
 pub use fs_types::{BasicValue as _, CheckedName, PersonArt, PersonRef, Reference, Text};
-pub use fs_workflow::{Shown, WorkflowName};
+pub use fs_workflow::Shown;
 pub use fs_workflow_host::fake::{FakeDoor, FakeShelf, host_declaration};
 pub use fs_workflow_host::{
     HostRunner, LinkStore, PackageSource, ShelfSource, Subject, WorkflowShelf, install_package,

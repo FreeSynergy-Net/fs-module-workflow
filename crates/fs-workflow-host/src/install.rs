@@ -8,7 +8,7 @@
 use std::path::{Path, PathBuf};
 
 use fs_interfaces::module::{Context, Refusal, kinds};
-use fs_workflow::WorkflowName;
+use fs_types::WorkflowName;
 use fs_workflow_import_swf::ImportReport;
 use fs_workflow_run::{
     Imported, Importer, LayerStore, StoreImporter, Stored, WorkflowRecord, WriterRole,
