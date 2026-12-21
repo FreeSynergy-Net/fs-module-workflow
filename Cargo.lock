@@ -1100,6 +1100,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-workflow-host"
+version = "0.0.3"
+dependencies = [
+ "fs-interfaces",
+ "fs-types",
+ "fs-workflow",
+ "fs-workflow-host",
+ "fs-workflow-import-swf",
+ "fs-workflow-run",
+]
+
+[[package]]
 name = "fs-workflow-import-swf"
 version = "0.0.3"
 dependencies = [

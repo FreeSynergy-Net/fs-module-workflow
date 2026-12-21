@@ -8,7 +8,7 @@ use fs_kernel_decision::Answer;
 use fs_types::WorkflowName;
 use fs_workflow::StepId;
 
-use crate::StepTrace;
+use crate::{StepTrace, Subject};
 
 /// The answers of the steps that ran, by step id (what a `switch` reads).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -50,6 +50,8 @@ pub struct Run {
     pub budget: Budget,
     /// The workflows above this run.
     pub trail: Trail,
+    /// What the run is about; merged into the arguments of every `call` step.
+    pub input: Subject,
     entered: u64,
     reached: Option<StepId>,
 }
@@ -64,9 +66,16 @@ impl Run {
             trace: Vec::new(),
             budget,
             trail,
+            input: Subject::none(),
             entered: 0,
             reached: None,
         }
+    }
+
+    /// The same run about `input` (the typed subject).
+    pub fn about(mut self, input: Subject) -> Self {
+        self.input = input;
+        self
     }
 
     /// The last step that was entered (where a refusal happened).

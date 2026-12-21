@@ -30,7 +30,8 @@ impl Task for CallTask {
                 Ok(target) => target,
                 Err(why) => return TaskOutcome::Refused(Box::new(why)),
             };
-            match target.call(call, &step.with, world.link).await {
+            let with = run.input.merged_with(&step.with);
+            match target.call(call, &with, world.link).await {
                 Err(why) => TaskOutcome::Refused(Box::new(why)),
                 Ok(called) => {
                     run.answers.note(step.id.clone(), called.answer);

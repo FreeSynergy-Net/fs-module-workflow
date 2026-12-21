@@ -1,0 +1,109 @@
+//! Pattern: Facade over the importer – the package install hook: the shipped layers of a package's own files, refreshed under the
+//! install identity.
+//!
+//! Two conditions of the advisors live here: (a) the store that carries the install role is built INSIDE [`install_package`], is
+//! private to this file and is never returned, stored or handed to a callback, so it cannot be reached over a client link; (b) the
+//! shipped layers are read from the package's own folder by this function and from nowhere else (it takes no layers).
+
+use std::path::{Path, PathBuf};
+
+use fs_interfaces::module::{Context, Refusal, kinds};
+use fs_workflow::WorkflowName;
+use fs_workflow_import_swf::ImportReport;
+use fs_workflow_run::{
+    Imported, Importer, LayerStore, StoreImporter, Stored, WorkflowRecord, WriterRole,
+    shipped_from_dir,
+};
+
+use crate::RecordShelf;
+
+/// Pattern: Value Object – the folder of the workflow files the INSTALLED package ships (the package source dir the install hook
+/// was started for). Not a path a client picks: the host's install hook makes it from the package it unpacked.
+#[derive(Clone, Debug)]
+pub struct PackageSource(PathBuf);
+
+impl PackageSource {
+    /// The own folder of the installed package, `dir`.
+    #[must_use]
+    pub fn installed_at(dir: impl Into<PathBuf>) -> Self {
+        Self(dir.into())
+    }
+
+    fn dir(&self) -> &Path {
+        &self.0
+    }
+}
+
+/// What an install did.
+#[derive(Debug)]
+pub struct Installed {
+    /// Per shipped file: added, refreshed or unchanged.
+    pub imported: Vec<Imported>,
+    /// Counts and lines of the reading (what was refused stays named there).
+    pub report: ImportReport,
+}
+
+/// The role of the package install: may refresh the SHIPPED layer, never writes the OWN layer. Private: nothing outside this file
+/// can name it, so nothing outside can claim it.
+struct InstallIdentity;
+
+impl WriterRole for InstallIdentity {
+    fn may_refresh_shipped(&self) -> Result<(), Refusal> {
+        Ok(())
+    }
+
+    fn may_write_own(&self) -> Result<(), Refusal> {
+        Err(Refusal::saying(
+            &kinds::FORBIDDEN,
+            "the install identity refreshes the shipped layer only, never the own layer of a person",
+        ))
+    }
+}
+
+/// The store of the install path: the shelf under the install role. Private and never returned.
+struct InstallStore<'a> {
+    shelf: &'a dyn RecordShelf,
+    seat: Context,
+}
+
+impl LayerStore for InstallStore<'_> {
+    fn who(&self) -> &Context {
+        &self.seat
+    }
+
+    fn writer(&self) -> &dyn WriterRole {
+        &InstallIdentity
+    }
+
+    fn record<'a>(&'a self, name: &'a WorkflowName) -> Stored<'a, Option<WorkflowRecord>> {
+        self.shelf.get(name)
+    }
+
+    fn keep<'a>(&'a self, name: &'a WorkflowName, record: WorkflowRecord) -> Stored<'a, ()> {
+        self.shelf.put(name, record)
+    }
+}
+
+/// Imports the workflow files of `package` as shipped records: a new name is added, a changed file refreshes the shipped parent
+/// only, an unchanged one stays; a person's own layer is never touched. `seat` is the host's own seat of the install hook (a label
+/// for the store; the role is fixed inside and does not depend on it).
+///
+/// # Errors
+/// `not-found`: the package folder cannot be read. `forbidden`: the shelf refused (cannot happen for the install role). A file that
+/// does not read is named in [`Installed::report`] and the rest goes on.
+#[allow(clippy::result_large_err)] // `Refusal` is the kernel's refusal value, as everywhere in the contract
+pub async fn install_package(
+    shelf: &dyn RecordShelf,
+    seat: Context,
+    package: &PackageSource,
+    aliases: Option<&Path>,
+) -> Result<Installed, Refusal> {
+    let files = shipped_from_dir(package.dir(), aliases)
+        .map_err(|_| Refusal::saying(&kinds::NOT_FOUND, "the package folder cannot be read"))?;
+    let store = InstallStore { shelf, seat };
+    let imported = StoreImporter::over(&store).import(&files.layers).await?;
+    Ok(Installed {
+        imported,
+        report: files.report,
+    })
+}

@@ -5,10 +5,7 @@ use fs_interfaces::module::{Declaration, Refusal, Value, kinds};
 use fs_interfaces::object::{Command, Dispatch, Keyed};
 use fs_workflow::CallRef;
 
-use crate::{CallTarget, Called, Calling};
-
-/// The argument that names the record the command is about: the identity the base kind `Object` brings (every kind extends it).
-const RECORD: &str = "id";
+use crate::{CallTarget, Called, Calling, RECORD_FIELD};
 
 /// Pattern: Strategy – one namespace whose calls are module commands. It holds the declaration of the module that owns the
 /// commands of this namespace (the namespaces `fs`, `forms` and `notification` are three of these, each over its own module's declaration).
@@ -69,7 +66,7 @@ impl CallTarget for CommandTarget {
             })?;
             let mut command = Command::new(facts.kind.clone(), &facts.activity, &facts.key);
             for value in with {
-                if value.path == RECORD {
+                if value.path == RECORD_FIELD {
                     command = command.on(&value.text);
                 } else {
                     command.what.args.push(value.clone());

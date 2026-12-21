@@ -5,7 +5,7 @@ use fs_interfaces::object::{Budget, Dispatch, Trail};
 use fs_types::WorkflowName;
 
 use crate::{
-    CallTargets, Plan, Run, RunOutcome, RunReport, TaskOutcome, TaskRegistry, UnknownTask,
+    CallTargets, Plan, Run, RunOutcome, RunReport, Subject, TaskOutcome, TaskRegistry, UnknownTask,
     WorkflowSource, World,
 };
 
@@ -40,13 +40,18 @@ impl<'a> Runner<'a> {
 
     /// Runs the workflow `name`: reads its record, then [`Runner::run_plan`]. A missing or unreadable record is a refused run.
     pub async fn run(&self, name: &WorkflowName) -> RunReport {
+        self.run_with(name, Subject::none()).await
+    }
+
+    /// As [`Runner::run`], about `subject`: the record and fields the data workflow acts on.
+    pub async fn run_with(&self, name: &WorkflowName, subject: Subject) -> RunReport {
         let plan = match self.source.workflow(name).await {
             Ok(Some(workflow)) => Plan::read(&workflow).map_err(|unknown| not_runnable(&unknown)),
             Ok(None) => Err(Refusal::saying(&kinds::NOT_FOUND, "no such workflow")),
             Err(why) => Err(why),
         };
         match plan {
-            Ok(plan) => self.run_plan(&plan).await,
+            Ok(plan) => self.run_plan_with(&plan, subject).await,
             Err(why) => refused(
                 name.clone(),
                 None,
@@ -58,7 +63,13 @@ impl<'a> Runner<'a> {
 
     /// Runs a plan. A plan with a step the registries cannot run is refused BEFORE the first step.
     pub async fn run_plan(&self, plan: &Plan) -> RunReport {
-        let mut run = Run::begin(plan.name.clone(), self.budget.clone(), Trail::default());
+        self.run_plan_with(plan, Subject::none()).await
+    }
+
+    /// As [`Runner::run_plan`], about `subject`.
+    pub async fn run_plan_with(&self, plan: &Plan, subject: Subject) -> RunReport {
+        let mut run =
+            Run::begin(plan.name.clone(), self.budget.clone(), Trail::default()).about(subject);
         if let Err(unknown) = self.tasks.check(plan, self.targets) {
             let at = Some(unknown.step().clone());
             return refused(plan.name.clone(), at, not_runnable(&unknown), run);
