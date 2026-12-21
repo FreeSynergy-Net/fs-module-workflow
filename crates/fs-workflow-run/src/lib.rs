@@ -39,6 +39,7 @@ mod switch_task;
 mod task;
 mod task_registry;
 mod task_step;
+mod writer_role;
 
 #[cfg(feature = "conformance")]
 pub mod kit;
@@ -63,5 +64,6 @@ pub use switch_task::SwitchTask;
 pub use task::{Running, Task, TaskOutcome, World};
 pub use task_registry::{TaskRegistry, UnknownTask};
 pub use task_step::{Case, Next, Plan, TaskStep};
+pub use writer_role::WriterRole;
 
 pub use fs_kernel_decision::Answer;

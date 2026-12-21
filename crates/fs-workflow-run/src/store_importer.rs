@@ -1,12 +1,10 @@
-//! Pattern: Template Method over the profile shape – the importer body: refuse a non-person, then per shipped layer add, refresh the
+//! Pattern: Template Method over the profile shape – the importer body: refuse a writer that may not refresh, then per shipped layer add, refresh the
 //! parent only, or leave alone; the own layer is carried over untouched.
-
-use fs_interfaces::object::refuse_profile_write;
 
 use crate::{Imported, Importer, Importing, LayerStore, ShippedLayer, WorkflowRecord};
 
 /// Pattern: Template Method – the [`Importer`] over a [`LayerStore`]. Started by a person or by the package install: the identity
-/// of the store's link is asked FIRST (`refuse_profile_write`); a run, a bot or an AI seat gets a refusal and nothing is read or kept.
+/// of the store's link is asked FIRST (`WriterRole::may_refresh_shipped`: a person or the install identity); a run, a bot or an AI seat gets a refusal and nothing is read or kept.
 pub struct StoreImporter<'a> {
     store: &'a dyn LayerStore,
 }
@@ -22,7 +20,7 @@ impl<'a> StoreImporter<'a> {
 impl Importer for StoreImporter<'_> {
     fn import<'a>(&'a self, layers: &'a [ShippedLayer]) -> Importing<'a> {
         Box::pin(async move {
-            refuse_profile_write(self.store.who())?;
+            self.store.writer().may_refresh_shipped()?;
             let mut done = Vec::with_capacity(layers.len());
             for layer in layers {
                 let name = layer.workflow.name();

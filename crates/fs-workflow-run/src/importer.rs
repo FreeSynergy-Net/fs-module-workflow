@@ -2,7 +2,7 @@
 //!
 //! Precedence is OWN WINS over shipped (inherit / own / empty; empty = back to shipped); this is NOT the permit-profile floor rule
 //! ("shipped wins over stored" of `ProfileSubject::shipped`), so that subject is not reused for it; the profile BASE is. The own layer
-//! is written by a PERSON only (a human-only command); a run never writes a profile (`refuse_profile_write` stays). Rights and floors
+//! is written by a PERSON only (a human-only command); a run never writes a profile (the `WriterRole` door stays). Rights and floors
 //! stay in the door: an own workflow can choose a process, never widen a right.
 //!
 //! Nested `do` / `switch` bodies of a file become FLAT steps with ids made DETERMINISTICALLY from the path in the file (same file =
@@ -32,7 +32,7 @@ pub enum Imported {
 pub type Importing<'a> = Pin<Box<dyn Future<Output = Result<Vec<Imported>, Refusal>> + 'a>>;
 
 /// Pattern: Template Method + Port – the import step: stores the shipped layers of a checked reading (`fs-workflow-import-swf` reads
-/// the files) into the store. It is started by a person or the package install, never by a run (`refuse_profile_write` applies);
+/// the files) into the store. It is started by a person or the package install identity, never by a run (the `WriterRole` of the link decides);
 /// it never touches an own layer.
 pub trait Importer {
     /// Stores or refreshes the shipped layers.
