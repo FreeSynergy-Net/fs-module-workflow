@@ -60,7 +60,11 @@ fn form_words() -> BTreeSet<String> {
 fn workflow_words() -> BTreeSet<String> {
     let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../workflows");
     let mut out = BTreeSet::new();
-    for file in std::fs::read_dir(dir).unwrap().filter_map(Result::ok) {
+    for file in std::fs::read_dir(dir)
+        .unwrap()
+        .filter_map(Result::ok)
+        .filter(|f| f.path().extension().is_some_and(|e| e == "yaml") && f.path().is_file())
+    {
         for line in std::fs::read_to_string(file.path()).unwrap().lines() {
             let line = line.trim();
             out.extend(
