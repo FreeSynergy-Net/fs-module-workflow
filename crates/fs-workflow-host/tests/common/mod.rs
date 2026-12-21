@@ -22,6 +22,18 @@ pub use fs_workflow_run::{
 };
 
 pub const WORKFLOWS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../workflows");
+/// Every workflow the package ships (the four of life and the five of the second wave), sorted.
+pub const SHIPPED: [&str; 9] = [
+    "object-archive-direct",
+    "object-clone-direct",
+    "object-create-direct",
+    "object-delete-confirmed",
+    "object-link-direct",
+    "object-restore-direct",
+    "object-unarchive-direct",
+    "object-unlink-direct",
+    "object-update-direct",
+];
 pub const FOUR: [&str; 4] = [
     "object-create-direct",
     "object-delete-confirmed",
@@ -54,7 +66,7 @@ pub fn installed(shelf: &FakeShelf) {
     // The host's own seat of the install hook is no person: the role decides, not the label.
     let done =
         block_on(install_package(shelf, who(Actor::Bot), &package(), None)).expect("installs");
-    assert_eq!(done.imported.len(), 4);
+    assert_eq!(done.imported.len(), SHIPPED.len());
 }
 
 pub fn own_title(text: &str) -> OwnLayer {

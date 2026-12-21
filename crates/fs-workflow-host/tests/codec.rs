@@ -19,7 +19,7 @@ fn a_shipped_record_comes_back_equal_from_the_host_fields() {
     let shelf = FakeShelf::default();
     installed(&shelf);
     let files = shipped_from_dir(Path::new(WORKFLOWS), None).expect("reads");
-    assert_eq!(files.layers.len(), 4);
+    assert_eq!(files.layers.len(), SHIPPED.len());
     for layer in &files.layers {
         let record = block_on(WorkflowShelf::over(&shelf).get(layer.workflow.name()))
             .expect("reads")
@@ -61,7 +61,7 @@ fn an_own_steps_list_round_trips_and_wins_as_a_whole() {
         .take(1)
         .cloned()
         .collect();
-    assert!(!kept.is_empty());
+    assert_ne!(kept, [] as [fs_workflow::Step; 0]);
     let own = OwnLayer {
         steps: Some(kept.clone()),
         ..OwnLayer::empty()
@@ -94,7 +94,7 @@ fn an_own_empty_list_is_the_persons_empty_list_not_inherit() {
         .unwrap()
         .unwrap();
     assert_eq!(again.own.steps, Some(Vec::new()));
-    assert!(again.resolve().steps().is_empty());
+    assert_eq!(again.resolve().steps(), [] as [fs_workflow::Step; 0]);
 }
 
 #[test]

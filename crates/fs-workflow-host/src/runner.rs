@@ -6,7 +6,7 @@ use fs_workflow_run::{CallTargets, RunReport, Runner, Subject, TaskRegistry};
 
 use fs_object_host::RecordShelf;
 
-use crate::ShelfSource;
+use crate::{RunRequest, ShelfSource};
 
 /// Pattern: Facade – reads the record of the name from the shelf (own wins) and runs it through the runner. It holds no rights and
 /// takes no identity: the caller's link carries it, and the door behind the link judges every command (the host's default audience
@@ -47,5 +47,11 @@ impl<'a> HostRunner<'a> {
         Runner::new(self.tasks, self.targets, link, &source, self.budget.clone())
             .run_with(name, subject)
             .await
+    }
+
+    /// Starts what a `workflow.run` command asked (already read at the edge by [`RunRequest::read`]) on `link`.
+    pub async fn start_request(&self, link: &dyn Dispatch, request: RunRequest) -> RunReport {
+        let name = request.name().clone();
+        self.start(link, &name, request.into_subject()).await
     }
 }

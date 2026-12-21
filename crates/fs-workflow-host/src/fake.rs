@@ -126,6 +126,11 @@ pub fn host_declaration() -> Declaration {
         ("update", "Update"),
         ("delete", "Delete"),
         ("restore", "Update"),
+        ("clone", "Create"),
+        ("link", "Add"),
+        ("unlink", "Remove"),
+        ("archive", "Update"),
+        ("unarchive", "Update"),
     ];
     Declaration::of(
         words

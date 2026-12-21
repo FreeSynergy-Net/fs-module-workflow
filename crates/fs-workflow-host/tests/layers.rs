@@ -5,7 +5,7 @@ mod common;
 use common::*;
 
 #[test]
-fn install_imports_the_four_shipped_workflows_as_shipped_records() {
+fn install_imports_every_shipped_workflows_as_shipped_records() {
     let shelf = FakeShelf::default();
     let done = block_on(install_package(&shelf, who(Actor::Bot), &package(), None)).expect("ok");
     let mut added: Vec<_> = done
@@ -17,8 +17,8 @@ fn install_imports_the_four_shipped_workflows_as_shipped_records() {
         })
         .collect();
     added.sort();
-    assert_eq!(added, FOUR);
-    for of in FOUR {
+    assert_eq!(added, SHIPPED);
+    for of in SHIPPED {
         let record = block_on(WorkflowShelf::over(&shelf).get(&name(of)))
             .expect("reads")
             .expect("kept");
@@ -146,7 +146,7 @@ fn the_shelf_lists_the_installed_names_in_a_stable_order() {
         .iter()
         .map(|n| n.as_str().to_owned())
         .collect();
-    let mut expected: Vec<String> = FOUR.iter().map(|n| (*n).to_owned()).collect();
+    let mut expected: Vec<String> = SHIPPED.iter().map(|n| (*n).to_owned()).collect();
     expected.sort();
     assert_eq!(listed, expected);
 }

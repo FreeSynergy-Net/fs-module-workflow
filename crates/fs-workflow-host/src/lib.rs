@@ -19,6 +19,7 @@
 mod codec;
 mod install;
 mod link_store;
+mod run_request;
 mod runner;
 mod shelf;
 mod wire;
@@ -29,6 +30,7 @@ pub mod fake;
 pub use codec::{own_fields, shipped_fields};
 pub use install::{Installed, PackageSource, install_package};
 pub use link_store::LinkStore;
+pub use run_request::RunRequest;
 pub use runner::HostRunner;
 pub use shelf::{ShelfSource, WorkflowShelf};
 
