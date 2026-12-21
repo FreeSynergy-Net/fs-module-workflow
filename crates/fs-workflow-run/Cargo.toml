@@ -22,9 +22,9 @@ fs-workflow = { version = "0.0.3", path = "../fs-workflow", registry = "freesyne
 fs-types = { version = "0.1", registry = "freesynergy" }
 fs-interfaces = { version = "0.7", registry = "freesynergy" }
 fs-kernel-decision = { version = "0.7", registry = "freesynergy" }
+# The format package reads the shipped files (flat steps) into workflows.
+fs-workflow-import-swf = { version = "0.0.3", path = "../fs-workflow-import-swf", registry = "freesynergy" }
 # Reads the raw task a step keeps as a foreign part (same crate and pin as the format package).
 serde_norway = "=0.9.42"
 
-[dev-dependencies]
-# Real parsed workflow samples: the format package walks a file into a `Workflow`.
-fs-workflow-import-swf = { version = "0.0.3", path = "../fs-workflow-import-swf", registry = "freesynergy" }
+

@@ -62,8 +62,23 @@ impl Walker {
     /// # Errors
     /// [`WalkProblem`]: the file is refused as a whole (and named in the report); nothing is ever cut.
     pub fn walk(self, text: &str, file: &str) -> Result<Walked, WalkProblem> {
-        let value: Value =
-            serde_norway::from_str(text).map_err(|e| WalkProblem::NotWorkflow(e.to_string()))?;
+        Self::walk_value(&read_value(text)?, text, file)
+    }
+
+    /// [`Walker::walk`] with nested `do` bodies made FLAT first (ids by the rules of [`crate::flatten`]); what the walker keeps
+    /// of every step is the flat step, so a runner reads a plan of ids only.
+    ///
+    /// # Errors
+    /// As [`Walker::walk`]; a flat id used twice refuses the file as a whole.
+    pub fn walk_flat(self, text: &str, file: &str) -> Result<Walked, WalkProblem> {
+        let mut value = read_value(text)?;
+        if let Some(Value::Sequence(list)) = value.get_mut("do") {
+            *list = crate::flatten::flatten(list);
+        }
+        Self::walk_value(&value, text, file)
+    }
+
+    fn walk_value(value: &Value, text: &str, file: &str) -> Result<Walked, WalkProblem> {
         let top = value
             .as_mapping()
             .ok_or_else(|| WalkProblem::NotWorkflow("the top is no mapping".into()))?;
@@ -88,7 +103,7 @@ impl Walker {
         let mut workflow = Workflow::new(name, Shown::Imported(title));
         let mut left_out = Vec::new();
 
-        let check = serde_json::to_value(&value).map(|json| SwfCheck::file(&json));
+        let check = serde_json::to_value(value).map(|json| SwfCheck::file(&json));
         let parsed = check.as_ref().is_ok_and(|c| c.parsed);
         match &check {
             Ok(c) => {
@@ -142,6 +157,10 @@ impl Walker {
         };
         Ok(Walked { workflow, report })
     }
+}
+
+fn read_value(text: &str) -> Result<Value, WalkProblem> {
+    serde_norway::from_str(text).map_err(|e| WalkProblem::NotWorkflow(e.to_string()))
 }
 
 fn part_of(key: &str, body: &Value) -> Result<fs_workflow::Foreign, WalkProblem> {

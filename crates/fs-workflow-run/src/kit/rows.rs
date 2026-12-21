@@ -6,7 +6,7 @@ use fs_workflow::{StepKindWord, WorkflowName};
 
 use super::exec::block_on;
 use super::fake::{FakeLink, NoSource, call, id, targets};
-use crate::{Importer, Plan, RunOutcome, Runner, Task, TaskRegistry, TaskStep};
+use crate::{Plan, RunOutcome, Runner, Task, TaskRegistry, TaskStep};
 
 fn plan(steps: Vec<TaskStep>) -> Plan {
     Plan::new(WorkflowName::parse("kit-run").expect("a name"), steps)
@@ -139,13 +139,4 @@ pub fn run_holds_no_rights(registry: &TaskRegistry) {
         1,
         "row run.holds-no-rights: the run went on after the door refused"
     );
-}
-
-/// Row `import.keeps-own-layer`: a refresh replaces the shipped parent and never touches an own layer; empty own layer = shipped.
-///
-/// # Panics
-/// Always until slice S3 (the importer).
-pub fn import_keeps_own_layer(importer: &dyn Importer) {
-    let _ = importer;
-    todo!("WR-S3 kit: shipped refresh keeps the own layer; same file = same step ids")
 }

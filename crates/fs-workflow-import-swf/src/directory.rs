@@ -24,6 +24,19 @@ pub struct Imported {
 /// # Errors
 /// The `std::io::Error` of reading the folder itself.
 pub fn import_dir(dir: &Path, aliases_tsv: Option<&Path>) -> std::io::Result<Imported> {
+    import_dir_in(dir, aliases_tsv, false)
+}
+
+/// [`import_dir`] with nested `do` bodies made flat steps (deterministic ids, see [`crate::flatten`]): the reading the runner's
+/// importer uses.
+///
+/// # Errors
+/// The `std::io::Error` of reading the folder itself.
+pub fn import_dir_flat(dir: &Path, aliases_tsv: Option<&Path>) -> std::io::Result<Imported> {
+    import_dir_in(dir, aliases_tsv, true)
+}
+
+fn import_dir_in(dir: &Path, aliases_tsv: Option<&Path>, flat: bool) -> std::io::Result<Imported> {
     let mut files: Vec<_> = std::fs::read_dir(dir)?
         .filter_map(Result::ok)
         .map(|e| e.path())
@@ -38,7 +51,7 @@ pub fn import_dir(dir: &Path, aliases_tsv: Option<&Path>) -> std::io::Result<Imp
         if path.is_dir() {
             out.report.skipped.extend(yaml_names(path, &name));
         } else if path.extension().is_some_and(|e| e == "yaml") {
-            read_file(path, &name, &mut out);
+            read_file(path, &name, &mut out, flat);
         }
     }
     if let Some(tsv) = aliases_tsv {
@@ -116,11 +129,15 @@ fn open_plain(path: &Path) -> Result<std::fs::File, String> {
     std::fs::File::open(path).map_err(|e| e.to_string())
 }
 
-fn read_file(path: &Path, name: &str, out: &mut Imported) {
+fn read_file(path: &Path, name: &str, out: &mut Imported, flat: bool) {
     out.report.files += 1;
     match bounded_text(path) {
         Err(e) => out.report.failed.push((name.to_owned(), e)),
-        Ok(text) => match Walker.walk(&text, name) {
+        Ok(text) => match if flat {
+            Walker.walk_flat(&text, name)
+        } else {
+            Walker.walk(&text, name)
+        } {
             Err(e) => out.report.failed.push((name.to_owned(), e.to_string())),
             Ok(walked) => {
                 out.report.imported += 1;

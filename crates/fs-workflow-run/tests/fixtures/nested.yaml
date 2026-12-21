@@ -1,0 +1,46 @@
+# nested: nested `do` bodies (two levels) that the importer makes flat, with sibling references to rewrite.
+document:
+  dsl: 1.0.3
+  namespace: freesynergy.net
+  name: nested
+  version: 0.0.1
+  title: Sample of nested do bodies
+do:
+  - ask:
+      call: confirm:0.0.1@operator
+  - route:
+      switch:
+        - yes:
+            when: '${ $context.ask.answer == "yes" }'
+            then: work
+        - no:
+            when: '${ $context.ask.answer == "no" }'
+            then: end
+        - open:
+            when: '${ $context.ask.answer == "open" }'
+            then: exit
+  - work:
+      do:
+        - prepare:
+            call: object.update:0.0.1@fs
+        - inner:
+            do:
+              - check:
+                  call: object.update:0.0.1@fs
+              - finish:
+                  call: object.delete:0.0.1@fs
+                  then: end
+        - ask:
+            call: confirm:0.0.1@operator
+        - gate:
+            switch:
+              - yes:
+                  when: '${ $context.ask.answer == "yes" }'
+                  then: prepare
+              - no:
+                  when: '${ $context.ask.answer == "no" }'
+                  then: end
+              - open:
+                  when: '${ $context.ask.answer == "open" }'
+                  then: end
+      then: end

@@ -6,12 +6,15 @@
 //!   ([`SwfCheck`]): what it rejects or drops is named in the report, never trusted as the model (it drops the input of a `run` task).
 //! - [`import_dir`] reads a folder of flows plus the alias table and gives the workflows and an [`ImportReport`].
 //!
+//! - [`flatten`] / [`Walker::walk_flat`] make nested `do` bodies flat steps with deterministic ids (for the runner).
+//!
 //! Expressions (`${ ... }`) are kept as text and never evaluated.
 
 mod aliases;
 mod check;
 mod directory;
 mod expressions;
+mod flatten;
 mod foreign_part;
 mod header;
 mod made;
@@ -23,7 +26,8 @@ mod walker;
 
 pub use aliases::AliasTable;
 pub use check::{FileCheck, StepCheck, SwfCheck};
-pub use directory::{FILE_LIMIT_BYTES, Imported, import_dir};
+pub use directory::{FILE_LIMIT_BYTES, Imported, import_dir, import_dir_flat};
+pub use flatten::flatten;
 pub use made::{STEP_WORD, WORKFLOW_WORD};
 pub use report::{FileReport, ImportReport};
 pub use spec::{KIND, declaration, media_type, register};
