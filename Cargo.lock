@@ -1104,6 +1104,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-workflow-run"
+version = "0.0.3"
+dependencies = [
+ "fs-interfaces",
+ "fs-kernel-decision",
+ "fs-types",
+ "fs-workflow",
+]
+
+[[package]]
 name = "fs-workflow-service"
 version = "0.0.3"
 dependencies = [

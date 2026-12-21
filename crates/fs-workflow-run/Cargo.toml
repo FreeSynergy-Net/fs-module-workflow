@@ -1,0 +1,23 @@
+[package]
+name = "fs-workflow-run"
+description = "The client-side runner of the workflow module: runs a chosen workflow under the caller's own link by interpreting the Serverless Workflow task keys (interface slice, bodies are todo)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = ["freesynergy"]
+rust-version.workspace = true
+
+[lib]
+name = "fs_workflow_run"
+
+[features]
+# The conformance kit of the runner (signatures only in the interface slice).
+conformance = []
+
+[dependencies]
+fs-workflow = { version = "0.0.3", path = "../fs-workflow", registry = "freesynergy" }
+fs-types = { version = "0.1", registry = "freesynergy" }
+fs-interfaces = { version = "0.7", registry = "freesynergy" }
+fs-kernel-decision = { version = "0.7", registry = "freesynergy" }

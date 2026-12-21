@@ -4,6 +4,11 @@ What is left to complete THIS repo (see the rules of the central checklist; an i
 
 ## Open
 
+- [ ] WR-1c: interface slice of the runner crate `fs-workflow-run` (traits `Task`, `CallTarget`, `WorkflowSource`, `Importer`, registries, result objects; bodies `todo!()`): reviewed by both advisors before any body. Interface commit 21.12.2026 on `unreviewed/wf-1c-runner-interface`; plan in `docs/RUNNER-PLAN.md`.
+- [ ] WR-S1: interpreter for `call`, `do`, `switch` with a fake link, kit rows, budget stop (after the trait review).
+- [ ] WR-S2: the four data workflows (`object.create.direct`, `object.update.direct`, `object.delete.confirmed`, `object.restore.direct`, bound on `Object`) and the kind fixes: `owned = true` on `steps`, `rights = "owner-only"`, joined sets `records` + `records.trash`, help texts as text-object names, `foreignCount` read-only, `body` reserved.
+- [ ] WR-S3: importer in the profile shape (shipped record = parent, refreshed per version; own layer on top; empty = back to shipped).
+- [ ] WR-S4: end to end through `fs-kernel-object-host` (C5): create, edit, delete (confirmed), restore a workflow object.
 - [x] WO-3: crate `fs-workflow-import-swf`: thin walker over `serde_norway` (every step keeps its raw subtree as one `Foreign`), `impl Format for SwfYaml`, aliases from `workflow-aliases.tsv`, `ImportReport`, three handwritten fixtures; swf-core `=1.0.0-alpha14` only as the check; kit rows 1-5 on the fixtures. Done 14.12.2026 ( the generic `Format` kit runs on one fixture; kit rows 2-3 (export, byte-equal) are WO-5: the format reads only).
 - [ ] `run.input` is OFF-SPEC in OUR files: swf-core is right (SW DSL 1.0 puts the input inside `run.workflow.input`; our files write `input` beside `workflow`, about 55 tasks). Fix our files through `workflow-maintenance`; do NOT post an upstream issue. The importer names each drop in `left_out` (counting them per file for the proof is optional).
 - [ ] 4 off-spec files (`address-change`, `style-new`: `do` inside `for`; `coordinator-round`, `docs-cleanup`: `run.script` as a bare string) and the `run.input` spelling: fix through `workflow-maintenance` before the WO-8 switch, or they stay foreign (importer reports them as `off-spec` / `not-in-model`).
