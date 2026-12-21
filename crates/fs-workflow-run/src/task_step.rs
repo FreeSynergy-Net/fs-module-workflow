@@ -1,20 +1,25 @@
-//! Pattern: Value Object – one step of a workflow as the runner reads it: its task key and the parts that key needs.
+//! Pattern: Value Object – one step of a workflow as the runner reads it, and the flat plan of steps (nested bodies are step ids).
 
 use fs_interfaces::module::Value;
 use fs_kernel_decision::Answer;
-use fs_workflow::{CallRef, StepId, StepKindWord};
+use fs_types::CheckedName;
+use fs_workflow::{CallRef, StepId, StepKindWord, Workflow, WorkflowName};
 
-/// Pattern: Value Object (closed set of two) – where the run goes after a step: to a named step of the same workflow, or to its end.
+use crate::UnknownTask;
+
+/// Pattern: Value Object (closed set of three) – where the run goes after a step.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Next {
+    /// The next step of the flat plan that is not the body of a `do`.
+    Continue,
     /// Continue at this step.
     Goto(StepId),
     /// The workflow is finished.
     End,
 }
 
-/// One branch of a `switch`: when the named step answered `on`, go `then`. There is no expression language: the only thing a
-/// `switch` looks at is the [`Answer`] of an earlier step (`yes` / `no` / `open`).
+/// One branch of a `switch`: when the step `of` answered `on`, go `then`. There is no expression language: a `switch` looks only at
+/// the [`Answer`] of an earlier step (`yes` / `no` / `open`); a `ConditionSpec` may come later as an additive variant.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Case {
     /// The earlier step whose answer is read.
@@ -25,8 +30,7 @@ pub struct Case {
     pub then: Next,
 }
 
-/// Pattern: Value Object – a step in the shape the runner needs. Built from an `fs_workflow::Step` plus the parts that step keeps
-/// as `foreign` today (arguments, the ids of a `do`, the cases of a `switch`); slice S2 gives the kind `steps` those fields.
+/// Pattern: Value Object – a step in the shape the runner needs: the task key and the parts that key needs.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct TaskStep {
@@ -38,22 +42,141 @@ pub struct TaskStep {
     pub call: Option<CallRef>,
     /// `call`: the arguments, by field name.
     pub with: Vec<Value>,
-    /// `do`: the steps of the sequence, in order.
+    /// `do`: the steps of the sequence, in order (ids of steps of the same flat plan).
     pub body: Vec<StepId>,
-    /// `switch`: the branches, first match wins; no match ends the run as refused.
+    /// `switch`: the branches, first match wins.
     pub cases: Vec<Case>,
+    /// The flow directive `then`: replaces [`Next::Continue`] after this step.
+    pub then: Option<Next>,
 }
 
 impl TaskStep {
-    /// Reads the step of a workflow.
+    fn bare(id: StepId, key: &str) -> Self {
+        Self {
+            id,
+            key: StepKindWord::parse(key).expect("a task key of the standard"),
+            call: None,
+            with: Vec::new(),
+            body: Vec::new(),
+            cases: Vec::new(),
+            then: None,
+        }
+    }
+
+    /// A `call` step.
     ///
-    /// Must: take the task key (`Step::kind_word`), the call and the parts of the step that S2 stores as fields; a step with no
-    /// `kind_word` (a `Foreign` step) is refused here, so the run never starts on a part it cannot read.
+    /// # Panics
+    /// Never in a built crate: `call` is a task key of the standard list.
+    #[must_use]
+    pub fn call(id: StepId, call: CallRef, with: Vec<Value>) -> Self {
+        Self {
+            call: Some(call),
+            with,
+            ..Self::bare(id, "call")
+        }
+    }
+
+    /// A `do` step over the steps `body`.
+    ///
+    /// # Panics
+    /// Never in a built crate: `do` is a task key of the standard list.
+    #[must_use]
+    pub fn sequence(id: StepId, body: Vec<StepId>) -> Self {
+        Self {
+            body,
+            ..Self::bare(id, "do")
+        }
+    }
+
+    /// A `switch` step over `cases`.
+    ///
+    /// # Panics
+    /// Never in a built crate: `switch` is a task key of the standard list.
+    #[must_use]
+    pub fn switch(id: StepId, cases: Vec<Case>) -> Self {
+        Self {
+            cases,
+            ..Self::bare(id, "switch")
+        }
+    }
+
+    /// With the flow directive `then`.
+    #[must_use]
+    pub fn then(mut self, next: Next) -> Self {
+        self.then = Some(next);
+        self
+    }
+
+    /// Reads the step of a workflow record. Arguments, bodies and cases are not fields of the kind yet (slice S2).
     ///
     /// # Errors
-    /// [`UnknownTask::Foreign`](crate::UnknownTask) when the step has no known task key.
-    pub fn read(step: &fs_workflow::Step) -> Result<Self, crate::UnknownTask> {
-        let _ = step;
-        todo!("WR-S1: read the key, the call and the parts; a Foreign step is an UnknownTask")
+    /// [`UnknownTask::Foreign`] when the step has no known task key: its source is kept, never run.
+    pub fn read(step: &fs_workflow::Step) -> Result<Self, UnknownTask> {
+        let key = step
+            .kind_word
+            .clone()
+            .ok_or_else(|| UnknownTask::Foreign(step.id().clone()))?;
+        Ok(Self {
+            id: step.id().clone(),
+            key,
+            call: step.call.clone(),
+            with: Vec::new(),
+            body: Vec::new(),
+            cases: Vec::new(),
+            then: None,
+        })
+    }
+}
+
+/// Pattern: Value Object – a workflow as the runner reads it: the flat list of its steps, in order.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Plan {
+    /// The workflow.
+    pub name: WorkflowName,
+    /// The steps; a `do` names its members by id.
+    pub steps: Vec<TaskStep>,
+}
+
+impl Plan {
+    /// A plan of `steps`.
+    #[must_use]
+    pub fn new(name: WorkflowName, steps: Vec<TaskStep>) -> Self {
+        Self { name, steps }
+    }
+
+    /// Reads every step of a record.
+    ///
+    /// # Errors
+    /// The first step with no known key ([`UnknownTask::Foreign`]).
+    pub fn read(workflow: &Workflow) -> Result<Self, UnknownTask> {
+        let steps = workflow
+            .steps()
+            .iter()
+            .map(TaskStep::read)
+            .collect::<Result<_, _>>()?;
+        Ok(Self::new(workflow.name().clone(), steps))
+    }
+
+    /// The step with this id.
+    #[must_use]
+    pub fn get(&self, id: &StepId) -> Option<&TaskStep> {
+        self.steps.iter().find(|s| &s.id == id)
+    }
+
+    /// The place of the step with this id.
+    #[must_use]
+    pub fn index_of(&self, id: &StepId) -> Option<usize> {
+        self.steps.iter().position(|s| &s.id == id)
+    }
+
+    /// The first place at or after `from` whose step is not the body of a `do` (those run inside their `do`).
+    #[must_use]
+    pub fn top_from(&self, from: usize) -> Option<usize> {
+        (from..self.steps.len()).find(|&i| {
+            !self
+                .steps
+                .iter()
+                .any(|s| s.body.contains(&self.steps[i].id))
+        })
     }
 }

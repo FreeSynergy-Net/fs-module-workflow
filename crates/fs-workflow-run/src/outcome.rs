@@ -10,12 +10,13 @@ use fs_workflow::{StepId, StepKindWord, WorkflowName};
 pub enum RunOutcome {
     /// Every step ran to the end.
     Finished,
-    /// An operator said `Open`: nothing was done after that point; the run can be started again when it answers.
+    /// An operator said `Open`: the action was NOT done; the reason is kept. The run can be started again when it answers
+    /// (resumable runs are a later card, object-layer step 5).
     Waiting(Pending),
     /// A step was refused (by the door, an operator, or the limits of the run); the steps before it were applied.
     Refused {
-        /// The step.
-        at: StepId,
+        /// The step (none when the workflow could not be read or started).
+        at: Option<StepId>,
         /// Why.
         why: Box<Refusal>,
     },

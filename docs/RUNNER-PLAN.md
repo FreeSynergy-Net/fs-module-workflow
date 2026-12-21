@@ -16,13 +16,18 @@ Workflow: `module-extend`. Every slice is at most 60 minutes and has its own bra
 
 The caller-link port is `fs_interfaces::object::Dispatch` itself (nothing new). Operators are `CallTarget`s; `Open` is `Waiting`, never yes.
 
-## Slices after the trait review
+## Trait line of advisor 1 (applied 21.12.2026)
 
-- **S1 interpreter, fake link (60 min):** bodies of `TaskRegistry`, `TaskStep::read`, `Run::begin`, `Runner::run`, `CallTargets::of`; task objects `call`, `do`, `switch` (one file each); a fake `Dispatch` and fake operator; kit rows `task.key-is-standard`, `registry.fails-closed`, `run.open-is-never-yes`, `run.holds-no-rights`. Budget counter `steps` stops a run.
-- **S2 data workflows and kind fixes (60 min):** `object.create.direct`, `object.update.direct`, `object.delete.confirmed`, `object.restore.direct` as data on `Object` (`for`, `word`); in `commands.toml`: `owned = true` on `steps`, `rights = "owner-only"` at the top, joined sets `records` + `records.trash` on `workflows`, help texts as text-object names, `foreignCount` read-only, `body` reserved; the fields of `steps` that the runner needs (arguments, `do` body, `switch` cases) replace today's `foreign` parts for the four workflows.
-- **S3 importer, profile shape (60 min):** `Importer` over `fs-workflow-import-swf`: shipped record = parent, refreshed per version; own layer = the person's edit; empty = back to shipped; kit row `import.keeps-own-layer`.
-- **S4 host end to end (60 min):** the four workflows run through `fs-kernel-object-host` of C5 (`WorkflowSource` over the host link, `Runner::bound`, `Applied` back to the component); proof: create, edit, delete (confirmed), restore of a workflow object.
+1. Steps stay flat; the importer turns nested `do` / `switch` bodies into step ids DETERMINISTICALLY (same file = same ids), with a test (S3).
+2. One `CallTarget` per namespace; the namespaces are data (the keys the composition root registers from the catalog); an unknown namespace fails `TaskRegistry::check`, the run does not start.
+3. `switch` reads only an earlier `Answer`; a `ConditionSpec` may come later as an additive variant.
+4. `Open` = `RunOutcome::Waiting`, the action is NOT done, the `Pending` reason is kept. Resumable runs: card, bound to object-layer step 5 (persistent runs).
+5. Workflow records use the profile shape with OWN WINS over shipped (inherit / own / empty; empty = shipped), the shipped parent refreshed per version; NOT `ProfileSubject::shipped` (that is the permit floor rule). The own layer is written by a person only; runs never write profiles; rights and floors stay in the door.
+6. No `Runner::bound`: the workflow name comes from `offers()` (resolved once).
 
-## Open design questions
+## Slices
 
-See the report of the slice (advisor questions 1-6). Answers are written here before S1 starts.
+- **S1 interpreter, fake link: DONE 21.12.2026** (`call`, `do`, `switch`, `TaskRegistry::check`, `Runner::run_plan`, budget counter `steps`, `Open` -> `Waiting`; kit rows with bodies; the fakes are in `kit::fake`).
+- **S2 data workflows and kind fixes (60 min):** the four workflows as data on `Object`; in `commands.toml`: `owned = true` on `steps`, `rights = "owner-only"`, joined sets `records` + `records.trash`, help texts as text-object names, `foreignCount` read-only, `body` reserved; the fields of `steps` for arguments, `do` body, `switch` cases and `then` (`TaskStep::read` reads them); the module-command `CallTarget` (`fs`) that takes the kind from the command's declaration.
+- **S3 importer, profile shape, own wins (60 min):** bodies of `Importer`; deterministic ids of nested bodies with a test; kit row `import.keeps-own-layer`.
+- **S4 host end to end (60 min):** through `fs-kernel-object-host` of C5 (`WorkflowSource` over the host link; the name from `offers()`); proof: create, edit, delete (confirmed), restore of a workflow object.

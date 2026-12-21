@@ -3,11 +3,11 @@
 use std::future::Future;
 use std::pin::Pin;
 
-use fs_interfaces::module::Refusal;
+use fs_interfaces::module::{Refusal, kinds};
 use fs_interfaces::object::{Dispatch, Keyed};
 use fs_kernel_decision::Pending;
 
-use crate::{CallTargets, Next, Run, TaskRegistry, TaskStep};
+use crate::{CallTargets, Next, Plan, Run, StepTrace, TaskRegistry, TaskStep};
 
 /// What one step did.
 #[derive(Debug)]
@@ -21,20 +21,51 @@ pub enum TaskOutcome {
     Refused(Box<Refusal>),
 }
 
+impl TaskOutcome {
+    /// A step refused because its own parts do not fit its key.
+    pub fn bad(detail: &str) -> Self {
+        Self::Refused(Box::new(Refusal::saying(&kinds::BAD_ARGUMENTS, detail)))
+    }
+}
+
 /// A step that is running: a boxed local future (modules run in a `LocalSet`), like `fs_interfaces::object::Reply`.
 pub type Running<'a> = Pin<Box<dyn Future<Output = TaskOutcome> + 'a>>;
 
-/// Pattern: Parameter Object – what a task may reach: the caller's link, the call targets and the registry (for `do`, which runs
-/// other steps). Nothing here carries rights; a run never reaches further than its caller's own link.
+/// Pattern: Parameter Object – what a task may reach: the caller's link, the call targets, the registry (a `do` runs other steps) and
+/// the plan. Nothing here carries rights; a run never reaches further than its caller's own link.
 pub struct World<'a> {
     /// The caller's own link; the door behind it stamps the caller.
     pub link: &'a dyn Dispatch,
-    /// Where a `call` goes (module command, forms, notification, operator).
+    /// Where a `call` goes.
     pub targets: &'a CallTargets,
     /// All task objects.
     pub tasks: &'a TaskRegistry,
-    /// The steps of the workflow that runs, by id.
-    pub steps: &'a [TaskStep],
+    /// The workflow that runs.
+    pub plan: &'a Plan,
+}
+
+impl<'a> World<'a> {
+    /// Runs one step: counts it against the budget, finds its task by key, runs it, notes the trace, applies the flow directive `then`.
+    pub fn execute(&'a self, step: &'a TaskStep, run: &'a mut Run) -> Running<'a> {
+        Box::pin(async move {
+            if let Err(why) = run.enter(&step.id) {
+                return TaskOutcome::Refused(why);
+            }
+            let Some(task) = self.tasks.get(&step.key) else {
+                return TaskOutcome::bad("no object for this task key");
+            };
+            let outcome = task.run(step, &mut *run, self).await;
+            run.trace.push(StepTrace {
+                step: step.id.clone(),
+                key: step.key.clone(),
+                answer: run.answers.get(&step.id),
+            });
+            match (outcome, &step.then) {
+                (TaskOutcome::Next(Next::Continue), Some(then)) => TaskOutcome::Next(then.clone()),
+                (other, _) => other,
+            }
+        })
+    }
 }
 
 /// Pattern: Interpreter – ONE object per task key of Serverless Workflow 1.0.3 (`call`, `do`, `switch` ...); its [`Keyed::key`] IS the

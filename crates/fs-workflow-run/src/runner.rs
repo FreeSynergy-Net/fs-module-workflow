@@ -1,12 +1,16 @@
 //! Pattern: Facade over the Interpreter – the one object a component or a host starts a workflow through.
 
-use fs_interfaces::object::{Budget, Dispatch, KindName};
-use fs_types::contract_name::CommandWord;
+use fs_interfaces::module::{Refusal, kinds};
+use fs_interfaces::object::{Budget, Dispatch, Trail};
 use fs_workflow::WorkflowName;
 
-use crate::{ActionBinding, CallTargets, RunReport, TaskRegistry, WorkflowSource};
+use crate::{
+    CallTargets, Plan, Run, RunOutcome, RunReport, TaskOutcome, TaskRegistry, UnknownTask,
+    WorkflowSource, World,
+};
 
-/// Pattern: Facade – runs a chosen workflow under the caller's own link. It holds no rights: what it sends the door judges.
+/// Pattern: Facade – runs a chosen workflow under the caller's own link. It holds no rights: what it sends, the door judges.
+/// Which workflow runs for a word is not decided here: the name comes from `offers()` of the resolved kind.
 pub struct Runner<'a> {
     tasks: &'a TaskRegistry,
     targets: &'a CallTargets,
@@ -34,36 +38,85 @@ impl<'a> Runner<'a> {
         }
     }
 
-    /// Runs the workflow `name`. A workflow with a step the registry cannot run is refused BEFORE the first step.
+    /// Runs the workflow `name`: reads its record, then [`Runner::run_plan`]. A missing or unreadable record is a refused run.
     pub async fn run(&self, name: &WorkflowName) -> RunReport {
-        let _ = (
-            name,
-            self.tasks,
-            self.targets,
-            self.link,
-            self.source,
-            &self.budget,
-        );
-        todo!(
-            "WR-S1: read the workflow, TaskRegistry::check, Run::begin, step by step through the registered Task; stop at the budget"
-        )
+        let plan = match self.source.workflow(name).await {
+            Ok(Some(workflow)) => Plan::read(&workflow).map_err(|unknown| not_runnable(&unknown)),
+            Ok(None) => Err(Refusal::saying(&kinds::NOT_FOUND, "no such workflow")),
+            Err(why) => Err(why),
+        };
+        match plan {
+            Ok(plan) => self.run_plan(&plan).await,
+            Err(why) => refused(
+                name.clone(),
+                None,
+                why,
+                Run::begin(name.clone(), self.budget.clone(), Trail::default()),
+            ),
+        }
     }
 
-    /// The workflow bound to `word` for objects of `kind`: the nearest binding on `kind` or its ancestors (`ancestors` nearest first,
-    /// ending with `Object`), or the one the settings value `action.<word>` chose and that is eligible.
-    ///
-    /// `None` is never the answer for a kind that extends `Object`; a conflict of two parents is refused at kind resolution, not here.
-    #[must_use]
-    pub fn bound(
-        &self,
-        bindings: &[ActionBinding],
-        kind: &KindName,
-        ancestors: &[KindName],
-        word: &CommandWord,
-    ) -> Option<WorkflowName> {
-        let _ = (bindings, kind, ancestors, word);
-        todo!(
-            "WR-S4: first binding walking kind, then ancestors; the kind's resolved offers() is preferred when the host gives it"
-        )
+    /// Runs a plan. A plan with a step the registries cannot run is refused BEFORE the first step.
+    pub async fn run_plan(&self, plan: &Plan) -> RunReport {
+        let mut run = Run::begin(plan.name.clone(), self.budget.clone(), Trail::default());
+        if let Err(unknown) = self.tasks.check(plan, self.targets) {
+            let at = Some(unknown.step().clone());
+            return refused(plan.name.clone(), at, not_runnable(&unknown), run);
+        }
+        let world = World {
+            link: self.link,
+            targets: self.targets,
+            tasks: self.tasks,
+            plan,
+        };
+        let mut place = plan.top_from(0);
+        let outcome = loop {
+            let Some(i) = place else {
+                break RunOutcome::Finished;
+            };
+            let step = &plan.steps[i];
+            match world.execute(step, &mut run).await {
+                TaskOutcome::Next(crate::Next::Continue) => place = plan.top_from(i + 1),
+                TaskOutcome::Next(crate::Next::Goto(id)) => place = plan.index_of(&id),
+                TaskOutcome::Next(crate::Next::End) => break RunOutcome::Finished,
+                TaskOutcome::Waiting(pending) => break RunOutcome::Waiting(pending),
+                TaskOutcome::Refused(why) => {
+                    break RunOutcome::Refused {
+                        at: run.reached().cloned(),
+                        why,
+                    };
+                }
+            }
+        };
+        RunReport {
+            workflow: plan.name.clone(),
+            outcome,
+            trace: run.trace,
+            applied: run.applied,
+        }
+    }
+}
+
+fn not_runnable(_unknown: &UnknownTask) -> Refusal {
+    Refusal::saying(
+        &kinds::BAD_ARGUMENTS,
+        "the workflow has a step that cannot run",
+    )
+}
+
+fn refused(
+    workflow: WorkflowName,
+    at: Option<fs_workflow::StepId>,
+    why: Refusal,
+    run: Run,
+) -> RunReport {
+    RunReport {
+        workflow,
+        outcome: RunOutcome::Refused {
+            at,
+            why: Box::new(why),
+        },
+        trace: run.trace,
+        applied: run.applied,
     }
 }

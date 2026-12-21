@@ -1,7 +1,7 @@
 //! Pattern: Interpreter – the runner reads the Serverless Workflow task keys of a workflow and does what each key says, one object per key.
 //!
-//! Interface slice (WR-1c, order 1c of CUT-object-layer): types, traits and docs; every body that carries a rule is `todo!()`
-//! until the advisors have reviewed the traits (CLAUDE.md §7a.1). Nothing runs yet.
+//! Slice S1 of order 1c (CUT-object-layer): the interpreter for `call`, `do`, `switch` over any `Dispatch`; the importer (S3) is still
+//! `todo!()`. The trait line of advisor 1 is applied (flat steps, one target per namespace, own wins over shipped).
 //!
 //! * **Client side, no rights.** A [`Runner`] runs a chosen workflow under the CALLER'S OWN link (`fs_interfaces::object::Dispatch`),
 //!   so the receiving door stamps the caller. It holds no permit, picks no profile and cannot widen anything (§7a.3: rights stay in the door).
@@ -18,11 +18,14 @@
 #![warn(clippy::pedantic)]
 
 mod call_target;
+mod call_task;
+mod do_task;
 mod importer;
 mod outcome;
 mod run;
 mod runner;
 mod source;
+mod switch_task;
 mod task;
 mod task_registry;
 mod task_step;
@@ -31,13 +34,16 @@ mod task_step;
 pub mod kit;
 
 pub use call_target::{CallTarget, CallTargets, Called, Calling};
+pub use call_task::CallTask;
+pub use do_task::DoTask;
 pub use importer::{Imported, Importer, ShippedLayer};
 pub use outcome::{RunOutcome, RunReport, StepTrace};
 pub use run::{Answers, Run};
 pub use runner::Runner;
-pub use source::{ActionBinding, WorkflowSource};
+pub use source::{ActionBinding, Reading, WorkflowSource};
+pub use switch_task::SwitchTask;
 pub use task::{Running, Task, TaskOutcome, World};
 pub use task_registry::{TaskRegistry, UnknownTask};
-pub use task_step::{Case, Next, TaskStep};
+pub use task_step::{Case, Next, Plan, TaskStep};
 
 pub use fs_kernel_decision::Answer;

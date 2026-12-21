@@ -1,18 +1,51 @@
-//! Pattern: Registry – the task objects by task key; fail closed on a key nobody can run.
+//! Pattern: Registry – the task objects by task key; fail closed on a plan nobody can run.
 
 use fs_interfaces::object::{Refused, Registry};
-use fs_workflow::{StepKindWord, Workflow};
+use fs_types::CheckedName;
+use fs_workflow::{CallRef, StepId, StepKindWord};
 
-use crate::Task;
+use crate::{CallTargets, CallTask, DoTask, Next, Plan, SwitchTask, Task};
 
-/// Why a workflow cannot be run: a step whose key has no task object, or no known key at all.
+/// Why a plan cannot be run. Found by [`TaskRegistry::check`] BEFORE the first step.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum UnknownTask {
     /// The step has no known task key (it is a `Foreign` step): its source is kept but never run.
-    Foreign(fs_workflow::StepId),
+    Foreign(StepId),
     /// A known key of the standard that has no object yet.
-    NoObject(StepKindWord),
+    NoObject {
+        /// The step.
+        step: StepId,
+        /// Its key.
+        key: StepKindWord,
+    },
+    /// The namespace of the call has no [`CallTarget`](crate::CallTarget).
+    NoTarget {
+        /// The step.
+        step: StepId,
+        /// The call.
+        call: CallRef,
+    },
+    /// A step names a step that is not in the plan.
+    Dangling {
+        /// The step that names.
+        step: StepId,
+        /// The missing one.
+        missing: StepId,
+    },
+}
+
+impl UnknownTask {
+    /// The step that cannot run.
+    #[must_use]
+    pub fn step(&self) -> &StepId {
+        match self {
+            Self::Foreign(step)
+            | Self::NoObject { step, .. }
+            | Self::NoTarget { step, .. }
+            | Self::Dangling { step, .. } => step,
+        }
+    }
 }
 
 /// Pattern: Registry – key → task object, filled by the composition root. Built once, read by every run.
@@ -29,9 +62,20 @@ impl TaskRegistry {
     }
 
     /// The registry with the objects of this crate (`call`, `do`, `switch`).
+    ///
+    /// # Panics
+    /// Never in a built crate: the three keys are distinct.
     #[must_use]
     pub fn standard() -> Self {
-        todo!("WR-S1: register CallTask, DoTask, SwitchTask")
+        let mut registry = Self::new();
+        registry
+            .register(Box::new(CallTask))
+            .expect("distinct keys");
+        registry.register(Box::new(DoTask)).expect("distinct keys");
+        registry
+            .register(Box::new(SwitchTask))
+            .expect("distinct keys");
+        registry
     }
 
     /// Adds a task object under its key.
@@ -46,16 +90,49 @@ impl TaskRegistry {
     /// The object for a task key.
     #[must_use]
     pub fn get(&self, key: &StepKindWord) -> Option<&dyn Task> {
-        let _ = key;
-        todo!("WR-S1: look the key up")
+        self.tasks.get(key.as_str())
     }
 
-    /// Checks every step of `workflow` BEFORE the run starts: each has a known key and an object.
+    /// Checks every step of `plan` BEFORE the run starts: each key has an object, each call has a target for its namespace, each
+    /// step a step names exists.
     ///
     /// # Errors
     /// The first step that cannot run ([`UnknownTask`]); nothing was run.
-    pub fn check(&self, workflow: &Workflow) -> Result<(), UnknownTask> {
-        let _ = workflow;
-        todo!("WR-S1: refuse a workflow with a Foreign step or a key without an object")
+    pub fn check(&self, plan: &Plan, targets: &CallTargets) -> Result<(), UnknownTask> {
+        for step in &plan.steps {
+            if self.get(&step.key).is_none() {
+                return Err(UnknownTask::NoObject {
+                    step: step.id.clone(),
+                    key: step.key.clone(),
+                });
+            }
+            if let Some(call) = &step.call
+                && !targets.has(call)
+            {
+                return Err(UnknownTask::NoTarget {
+                    step: step.id.clone(),
+                    call: call.clone(),
+                });
+            }
+            let mut named: Vec<&StepId> = step
+                .body
+                .iter()
+                .chain(step.cases.iter().map(|c| &c.of))
+                .collect();
+            let nexts = step.cases.iter().map(|c| &c.then).chain(step.then.as_ref());
+            named.extend(nexts.filter_map(|n| match n {
+                Next::Goto(id) => Some(id),
+                _ => None,
+            }));
+            for id in named {
+                if plan.get(id).is_none() {
+                    return Err(UnknownTask::Dangling {
+                        step: step.id.clone(),
+                        missing: id.clone(),
+                    });
+                }
+            }
+        }
+        Ok(())
     }
 }

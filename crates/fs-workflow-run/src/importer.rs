@@ -1,4 +1,12 @@
 //! Pattern: Template Method over the PROFILE shape – the shipped record is the parent, a person's edit is the own layer.
+//!
+//! Precedence is OWN WINS over shipped (inherit / own / empty; empty = back to shipped); this is NOT the permit-profile floor rule
+//! ("shipped wins over stored" of `ProfileSubject::shipped`), so that subject is not reused for it; the profile BASE is. The own layer
+//! is written by a PERSON only (a human-only command); a run never writes a profile (`refuse_profile_write` stays). Rights and floors
+//! stay in the door: an own workflow can choose a process, never widen a right.
+//!
+//! Nested `do` / `switch` bodies of a file become FLAT steps with ids made DETERMINISTICALLY from the path in the file (same file =
+//! same ids, tested in S3).
 
 use std::future::Future;
 use std::pin::Pin;

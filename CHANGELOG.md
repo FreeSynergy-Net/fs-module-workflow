@@ -5,6 +5,7 @@ Version = tag.
 ## Unreleased
 
 - Slice WR-1c: the interface crate `fs-workflow-run` (traits `Task`, `CallTarget`, `WorkflowSource`, `Importer`; registries; result objects) with `todo!()` bodies for the trait review; plan in `docs/RUNNER-PLAN.md`. Written with the help of Claude Sonnet 5.5 (Anthropic).
+- Slice S1: the interpreter for `call`, `do`, `switch` over any `Dispatch`, `TaskRegistry::check`, `Runner::run_plan`, `Open` waits; the conformance kit with fakes.
 
 ## 0.0.3 - 20.12.2026
 

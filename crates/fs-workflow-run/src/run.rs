@@ -2,20 +2,28 @@
 
 use std::collections::BTreeMap;
 
-use fs_interfaces::module::Applied;
-use fs_interfaces::object::{Budget, Trail};
+use fs_interfaces::module::{Applied, Refusal, kinds};
+use fs_interfaces::object::{Budget, STEPS, Trail};
 use fs_kernel_decision::Answer;
-use fs_workflow::{StepId, Workflow};
+use fs_workflow::{StepId, WorkflowName};
+
+use crate::StepTrace;
 
 /// The answers of the steps that ran, by step id (what a `switch` reads).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Answers(BTreeMap<StepId, Answer>);
 
 impl Answers {
+    /// The answer of a step if it ran and asked.
+    #[must_use]
+    pub fn get(&self, step: &StepId) -> Option<Answer> {
+        self.0.get(step).copied()
+    }
+
     /// The answer of a step; a step that did not run answers `Open`, never `Yes`.
     #[must_use]
     pub fn of(&self, step: &StepId) -> Answer {
-        self.0.get(step).copied().unwrap_or(Answer::Open)
+        self.get(step).unwrap_or(Answer::Open)
     }
 
     /// Notes the answer of a step.
@@ -24,27 +32,61 @@ impl Answers {
     }
 }
 
-/// Pattern: Memento – one run of one workflow. The limits are a [`Budget`] (steps, seconds, depth: counters are data); the
-/// [`Trail`] guards workflows that call workflows.
+/// Pattern: Memento – one run of one workflow. The limits are a [`Budget`] (counter `steps`: a counter that is not listed allows
+/// nothing); the [`Trail`] guards workflows that call workflows.
 #[derive(Debug)]
 #[must_use]
 pub struct Run {
     /// Which workflow runs.
-    pub workflow: fs_workflow::WorkflowName,
+    pub workflow: WorkflowName,
     /// The answers so far.
     pub answers: Answers,
     /// What the door applied so far, in order (undo = reverting these units, which the host keeps).
     pub applied: Vec<Applied>,
+    /// The steps that ran, in the order they ended.
+    pub trace: Vec<StepTrace>,
     /// The limits of this run.
     pub budget: Budget,
     /// The workflows above this run.
     pub trail: Trail,
+    entered: u64,
+    reached: Option<StepId>,
 }
 
 impl Run {
     /// A run of `workflow` with `budget`, nothing done yet.
-    pub fn begin(workflow: &Workflow, budget: Budget, trail: Trail) -> Self {
-        let _ = (workflow, budget, trail);
-        todo!("WR-S1: name, empty answers, empty applied")
+    pub fn begin(workflow: WorkflowName, budget: Budget, trail: Trail) -> Self {
+        Self {
+            workflow,
+            answers: Answers::default(),
+            applied: Vec::new(),
+            trace: Vec::new(),
+            budget,
+            trail,
+            entered: 0,
+            reached: None,
+        }
+    }
+
+    /// The last step that was entered (where a refusal happened).
+    #[must_use]
+    pub fn reached(&self) -> Option<&StepId> {
+        self.reached.as_ref()
+    }
+
+    /// Enters a step: counts it, refuses when the budget of `steps` is used up.
+    ///
+    /// # Errors
+    /// `forbidden`: the run used its `steps`.
+    pub fn enter(&mut self, step: &StepId) -> Result<(), Box<Refusal>> {
+        self.reached = Some(step.clone());
+        self.entered += 1;
+        if self.entered > self.budget.limit(STEPS) {
+            return Err(Box::new(Refusal::saying(
+                &kinds::FORBIDDEN,
+                "the run used its steps",
+            )));
+        }
+        Ok(())
     }
 }
