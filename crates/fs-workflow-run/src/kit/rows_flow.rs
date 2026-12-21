@@ -1,4 +1,6 @@
 //! Kit rows about the flow: `call`, `do`, `switch`, and `Open`.
+//!
+//! Pattern: Conformance Kit (table of rows) – the rows about the flow: `call`, `do`, `switch`, and `Open`.
 
 use fs_interfaces::object::{Budget, STEPS};
 use fs_kernel_decision::Answer;

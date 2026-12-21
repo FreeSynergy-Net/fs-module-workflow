@@ -13,7 +13,10 @@ do:
       with:
         text: workflow.confirm.delete
       metadata:
-        freesynergy.net:actor: person
+        freesynergy.net:actor: human
+        freesynergy.net:actor-type: Person
+        freesynergy.net:gate: none
+        freesynergy.net:kind: subjective
   - route:
       switch:
         - yes:
@@ -27,7 +30,13 @@ do:
             then: end
       metadata:
         freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
   - delete:
       call: delete:0.0.1@fs
       metadata:
         freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective

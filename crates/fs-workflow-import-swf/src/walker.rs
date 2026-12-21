@@ -24,6 +24,8 @@ pub enum WalkProblem {
     Name,
     /// A `do` entry is not `{id: task}` or its id does not read, or an id is used twice.
     BadStep,
+    /// A raw step id holds a `.` (the dot only joins a flat id, so a raw one could collide with a nested step).
+    DottedId,
     /// A part could not be held as text (which part).
     Text(&'static str),
 }
@@ -35,6 +37,9 @@ impl fmt::Display for WalkProblem {
             Self::Name => f.write_str("document.name is missing or is not a workflow name"),
             Self::BadStep => f.write_str(
                 "a `do` entry is not `{id: task}`, its id does not read, or the id is used twice",
+            ),
+            Self::DottedId => f.write_str(
+                "a step id holds a `.` (the dot is only for the flat id of a nested step)",
             ),
             Self::Text(what) => write!(f, "{what} cannot be held as text"),
         }
@@ -69,10 +74,14 @@ impl Walker {
     /// of every step is the flat step, so a runner reads a plan of ids only.
     ///
     /// # Errors
-    /// As [`Walker::walk`]; a flat id used twice refuses the file as a whole.
+    /// As [`Walker::walk`]; a raw id with a `.` ([`WalkProblem::DottedId`]) or a flat id used twice ([`WalkProblem::BadStep`])
+    /// refuses the file as a whole.
     pub fn walk_flat(self, text: &str, file: &str) -> Result<Walked, WalkProblem> {
         let mut value = read_value(text)?;
         if let Some(Value::Sequence(list)) = value.get_mut("do") {
+            if crate::flatten::has_dotted_id(list) {
+                return Err(WalkProblem::DottedId);
+            }
             *list = crate::flatten::flatten(list);
         }
         Self::walk_value(&value, text, file)

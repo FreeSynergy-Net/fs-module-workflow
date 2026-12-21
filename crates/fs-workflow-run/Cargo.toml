@@ -13,8 +13,8 @@ rust-version.workspace = true
 name = "fs_workflow_run"
 
 [features]
-default = ["conformance"]
-# The conformance kit of the runner (signatures only in the interface slice).
+default = []
+# The conformance kit of the runner (fakes with a made-up person): opt-in, never in a normal build; the tests turn it on through the self dev-dependency.
 conformance = []
 
 [dependencies]
@@ -27,4 +27,5 @@ fs-workflow-import-swf = { version = "0.0.3", path = "../fs-workflow-import-swf"
 # Reads the raw task a step keeps as a foreign part (same crate and pin as the format package).
 serde_norway = "=0.9.42"
 
-
+[dev-dependencies]
+fs-workflow-run = { path = ".", features = ["conformance"] }

@@ -1,4 +1,6 @@
 //! Kit rows about the registry: keys, fail closed, rights.
+//!
+//! Pattern: Conformance Kit (table of rows) – the rows about the registry: keys, fail closed, rights.
 
 use fs_interfaces::object::{Budget, STEPS};
 use fs_types::CheckedName;

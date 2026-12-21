@@ -12,3 +12,6 @@ do:
       call: update:0.0.1@fs
       metadata:
         freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective

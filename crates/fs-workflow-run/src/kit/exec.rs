@@ -1,4 +1,6 @@
 //! A tiny executor for the kit: the fakes answer at once, so one poll with a no-op waker is enough.
+//!
+//! Pattern: Null Object (a no-op waker) – one poll is enough because every fake answers at once.
 
 use std::future::Future;
 use std::pin::pin;

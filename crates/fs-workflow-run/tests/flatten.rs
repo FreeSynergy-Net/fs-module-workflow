@@ -6,7 +6,7 @@ use fs_interfaces::object::{Budget, STEPS};
 use fs_kernel_decision::Answer;
 use fs_types::CheckedName;
 use fs_workflow::{StepId, Workflow};
-use fs_workflow_import_swf::Walker;
+use fs_workflow_import_swf::{WalkProblem, Walker};
 use fs_workflow_run::kit::exec::block_on;
 use fs_workflow_run::kit::fake::{FakeLink, NoSource, targets};
 use fs_workflow_run::{Next, Plan, RunOutcome, Runner, TaskRegistry};
@@ -124,4 +124,35 @@ fn a_flat_workflow_runs_through_its_nested_bodies() {
         *link.sent.borrow(),
         ["object.update", "object.update", "object.delete"]
     );
+}
+
+const HEAD: &str =
+    "document:\n  dsl: 1.0.3\n  namespace: freesynergy.net\n  name: clash\n  version: 0.0.1\ndo:\n";
+
+fn refused(body: &str) -> WalkProblem {
+    Walker
+        .walk_flat(&format!("{HEAD}{body}"), "clash.yaml")
+        .expect_err("refused")
+}
+
+#[test]
+fn a_raw_id_with_a_dot_is_refused_so_two_paths_cannot_meet() {
+    // `a` + `b.c` and `a.b` + `c` would both give `a.b.c`.
+    let top = "  - a.b:\n      do:\n        - c:\n            call: object.update:0.0.1@fs\n";
+    let nested = "  - a:\n      do:\n        - b.c:\n            call: object.update:0.0.1@fs\n";
+    assert_eq!(refused(top), WalkProblem::DottedId);
+    assert_eq!(refused(nested), WalkProblem::DottedId);
+    assert_eq!(
+        refused("  - a.b:\n      call: object.update:0.0.1@fs\n"),
+        WalkProblem::DottedId
+    );
+}
+
+#[test]
+fn a_flat_id_used_twice_is_refused() {
+    let twice =
+        "  - a:\n      call: object.update:0.0.1@fs\n  - a:\n      call: object.update:0.0.1@fs\n";
+    let nested = "  - a:\n      do:\n        - b:\n            call: object.update:0.0.1@fs\n        - b:\n            call: object.update:0.0.1@fs\n";
+    assert_eq!(refused(twice), WalkProblem::BadStep);
+    assert_eq!(refused(nested), WalkProblem::BadStep);
 }

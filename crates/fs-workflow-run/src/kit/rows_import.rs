@@ -1,5 +1,5 @@
-//! Kit rows about the importer (profile shape): the shipped parent is refreshed, the own layer is never touched, empty = shipped,
-//! and only a person starts an import.
+//! Pattern: Conformance Kit (table of rows) – the rows about the importer (profile shape): the shipped parent is refreshed, the own
+//! layer is never touched, empty = shipped, and only a person starts an import.
 
 use fs_types::{BasicValue as _, CheckedName, Text};
 use fs_workflow::{Shown, Workflow, WorkflowName};

@@ -21,6 +21,19 @@ pub fn flatten(list: &[Value]) -> Vec<Value> {
     out
 }
 
+/// Whether a raw id of this list or of a nested `do` holds a `.`: the dot only joins a flat id, so `a` + `b.c` and `a.b` + `c`
+/// would both give `a.b.c`. A walk of the flat form refuses such a file.
+#[must_use]
+pub fn has_dotted_id(list: &[Value]) -> bool {
+    list.iter().filter_map(one_entry).any(|(id, body)| {
+        id.contains('.')
+            || body
+                .get("do")
+                .and_then(Value::as_sequence)
+                .is_some_and(|nested| has_dotted_id(nested))
+    })
+}
+
 fn one_entry(entry: &Value) -> Option<(&str, &Value)> {
     let map = entry.as_mapping()?;
     let mut it = map.iter();
