@@ -26,3 +26,76 @@ What is left to complete THIS repo (see the rules of the central checklist; an i
 - [ ] Texts: the shared names `common.*` do not exist yet in any repo; the words `step.column.*` are own until the shared set exists (define once, refer everywhere).
 - [ ] The service reads the files once at start; a re-read (reload command or a watch) comes with the store (D5).
 - [ ] After CN-1 (fs-kernel-connection base): workflow objects get the trigger kind `platform-command` (a bot command in a LINKED conversation starts a workflow; fed by the converse ability of the message provider; no own contract; PLAN-cooperation-platforms Revision 9). Changes: this repo.
+- [ ] 21.12. Actor, seat and gate reuse released types · actor is the released actor-kind key; seat is a permit profile name (follow the ProfileKey rename, add no third name); gate is a shared named condition from a catalog; a gate name missing from the catalog is refused
+- [ ] 21.12. Argument and value reference are closed sets · an argument is a literal or a reference; a reference has four roots (workflow input, named value, loop item, run fact); anything else stays a foreign part
+- [ ] 21.12. Behaviour rules as workflow data · Deleting the "me" profile, the rule "there is always a me", the toast after a delete and the toast on missing or wrong input are workflow data, never code
+- [ ] 21.12. Binding between workflow steps: typed binding is the source, not the expression in the step's input · Lean: typed binding, same rule as conditions; old files translated on import; untranslatable rejected visibly (decision needed)
+- [ ] 21.12. Body of Workflow is reserved · Empty and never read; OX-2 not designed
+- [ ] 21.12. Bot-seat gap in workflow files · 1303 actors against 312 bot seats; the check in check_workflows.py:78 is an error after a configured date and a warning before it
+- [ ] 21.12. Branch for the workflow package kind · The branch for the workflow package kind was not verified on origin (repo not named in the log)
+- [ ] 21.12. Build the workflow objects on the existing workflow module code · extend the existing workflow, step, foreign-part and importer types instead of rebuilding them; two existing fields change shape (inside an unreleased module)
+- [ ] 21.12. Call names map to command keys through a data file · the mapping starts empty; 537 distinct call names are unmapped today, about 790 steps become foreign until mapped
+- [ ] 21.12. Cards show nested tasks as the raw text of their top-level step · Decide with the edit slice whether they become cards. (decision needed)
+- [ ] 21.12. Choice of workflow checker library · the importer pins swf-core =1.0.0-alpha14 from a personal repository (not the official organisation); extensibility beyond the used entry points is unverified; the cut says minimum Rust 1.89, the registry says 1.88 (decision needed)
+- [ ] 21.12. Column labels as text objects · Column::label hands out a raw string today
+- [ ] 21.12. Condition shapes mapped by a closed table in one place · the importer maps a closed set of expression shapes to existing combinators; eight new value-comparison leaf kinds (equals, differs, at-least, at-most, above, below, present, absent) are registered by the workflow module and move to the interfaces once a second module needs them
+- [ ] 21.12. Decide whether nested tasks become steps · Importer keeps nested tasks inside their top-level step's raw part; decide with the edit slice (decision needed)
+- [ ] 21.12. Declare create and step.add as commands · Import words only today; become declared commands with the edit slice (WO-9)
+- [ ] 21.12. Drafts may only narrow the permit · An AI draft can only narrow the permit profile; widening needs an in-person accept listed like other changes
+- [ ] 21.12. Effect kind "toast with action" · A workflow effect kind for a toast with an action is a card for the workflow module; until then the host toast offers one declared command
+- [ ] 21.12. Export code missing · no code exports SW YAML or TOML or does a round trip; the module only reads
+- [ ] 21.12. Fix off-spec run.input in our own workflow files · Our files write input beside workflow (about 55 tasks); the standard puts it inside run.workflow.input; fix through workflow-maintenance, not upstream
+- [ ] 21.12. Flow of each step is a closed set · continue, end, exit, go to a step; targets must be steps in the same scope; the step guard is separate from the gate; the choice kind has exactly one "otherwise" branch, last
+- [ ] 21.12. Foreign parts keep their place and block running · a foreign part stores the key path where it stood so export puts it back; a workflow with any foreign part is refused by run and listed by check
+- [ ] 21.12. Importer kit rows · round trip of every file, nothing dropped (every key in an object or a foreign part), export idiom, closed reference set, fail closed, extends resolution, trigger floors, gate names resolved, flow targets, condition shapes, shared output names, choice branches
+- [ ] 21.12. Interface pin not reconciled · the module pins the interfaces at git rev 7d8a5ca while the checkout read used 25fb5d9; not reconciled
+- [ ] 21.12. Machine actor kind · No released actor key for machine; StepActor::Machine matched in one place
+- [ ] 21.12. Maker for linked programs · Add with the first linked program
+- [ ] 21.12. Module tag gate for workflow · Module tag needs green CI on the head, package probe, one review of the diff, and the signature names the purpose package; program tag needs one opening with released starter and module
+- [ ] 21.12. Move the workflow module to the served interface and rpc versions first · one pin-only commit to the served 0.7.0 interfaces and rpc, then a rename-only commit to the new crate names; no new code against the old pin
+- [ ] 21.12. No primitive values in public signatures · steps, workflows, outputs, commands and references are typed names, never plain text
+- [ ] 21.12. Not tried on a real Windows machine: the default workflow folder resolved by fs-trusted-path · The Windows branch is tested as a pure function only; check with the flows package installed.
+- [ ] 21.12. One command set for people, MCP and AI · Create, get, list, update, delete, step add, move, set and remove, trigger set and remove, check, import, export, draft accept and diff; every write carries a revision
+- [ ] 21.12. Output names are not unique per step · 47 export names are written by two or more steps; references use the output name, and the check lists every writer of a value that feeds a destructive step
+- [ ] 21.12. Plain sets become the set kind; sets with a condition stay foreign · the escalation set (68 uses) becomes one shared escalation step instead of 68 copies
+- [ ] 21.12. Re-read flow files without restart · The service reads files once at start; reload or watch comes with the store (D5)
+- [ ] 21.12. Read Serverless Workflow YAML only as an import into workflow objects · The module imports YAML into workflow objects, which are the source of truth and editable by users and MCP with rights and revisions; YAML, TOML and similar stay export formats only
+- [ ] 21.12. Regenerate catalog/commands.json on every version bump · The release of v0.0.2 died because the version bump did not regenerate catalog/commands.json
+- [ ] 21.12. Replace the stand-in owner id · Use the installation source of the person module once it serves on 0.7; the stand-in must never reach a write
+- [ ] 21.12. Rights in the door and a run never widens · Rights checked once in the door; a run uses the runner's seat; human-only commands never run from a trigger or an AI seat
+- [ ] 21.12. Round-trip gate and import-all-73 run not run · the round trip of all 73 files and the import with an empty foreign report were not run; no build was allowed for the stock
+- [ ] 21.12. Run object, later, with full security review · One object per execution with permit, budget, trail and per-step outcome; only after the security review before any run
+- [ ] 21.12. Run order stays "do" order; data-dependency order not used · Lean: no for now; the editor sets order when wiring (decision needed)
+- [ ] 21.12. Serverless version kept only for the byte round trip · kept in the import profile, never a decision input; the object's own revision stays with the store
+- [ ] 21.12. Serverless Workflow check crate stays a check only, behind our adapter · pinned exactly, not forked; re-check the official SDK and the personal crate at each step; the official SDK has had no release since 2025
+- [ ] 21.12. Shared common texts · The common.* names do not exist in any repo; step.column.* words are own until the shared set exists
+- [ ] 21.12. Ship the flow files with the module · Package does not ship them; the default workflow source path is empty after install; decide on a generated data package (decision needed)
+- [ ] 21.12. Show where a destructive step's target comes from · The accept and import lists show whether the target of each writing or destructive step is a literal, an input or an earlier step's output; a change to a feeding value needs acceptance
+- [ ] 21.12. Step kinds behind one trait · Command, sequence, choice, each, parallel, attempt, wait, listen, emit, set, raise, workflow; a new kind is a new object
+- [ ] 21.12. Step stored as data, one maker object per step word · the command key comes from the command catalog; the Serverless call name leaves the object model and stays in the importer
+- [ ] 21.12. Suggestions as workflow trigger data · Check first whether the workflow runner can hold a trigger condition plus a proposed action; only if not, a small suggestion module; the person accepts, nothing is sent automatically
+- [ ] 21.12. Tag gates on the alias file · the alias file reads must be bounded, and the open must refuse links and block-on-open
+- [ ] 21.12. Tag interfaces and rpc 0.7.0, then drop the development patch · Pins become tags
+- [ ] 21.12. Text search for workflows · Declare workflow.search and set ReadForms::search once keys exist
+- [ ] 21.12. Toast effects and text mapping in the delete workflow · After every delete a toast with an undo offer; a save error shows a toast by data mapping of codes to texts, never a raw code (W2)
+- [ ] 21.12. Trigger kinds · Manual, after-command, activity match and schedule (recurrence of the calendar), one kind per source behind one trait
+- [ ] 21.12. Triggers bind their sender and carry a budget · An activity trigger must name its sender; every trigger carries a run budget; the workflow check refuses a trigger without either
+- [ ] 21.12. Untyped data between steps (context and jq expressions): export 498 times, input 61, output 16, fork 2, schema 1 · Typed ports are not in the spec; idea to make them typed
+- [ ] 21.12. Values are paths, not an expression language · Arguments are literals or closed paths parsed once at the edge; no embedded code in workflow data
+- [ ] 21.12. Values compared at run time, not stored · a stored condition names its reference and literal; the value to compare comes only at run time as a bound fact; reading run values is the later run step
+- [ ] 21.12. Verify the 73 flow files and the demo path · The flow files and the demo path were not verified on origin because the flows repo is empty; the flows repo is not named in the log
+- [ ] 21.12. WFO-1a to WFO-1d workflow kinds · queued, not started
+- [ ] 21.12. WFO-1a: trigger objects, including "object deleted" and "command refused" · Refusal event source added in fs-kernel-interfaces and fs-kernel-rpc (small additive change).
+- [ ] 21.12. WFO-1b: ask-choice step (new or existing), built on Answer and Choice · Step for the workflow module.
+- [ ] 21.12. Windows check job red on the workflows program · The Windows job of the workflows program is red because of a defect of a tool generator (card open; the generator repo is not named)
+- [ ] 21.12. WO-5: read all 73 flows, run/rules.yaml and chains through the importer; report the foreign list; round trip equal
+- [ ] 21.12. WO-6: contract read half, packaging lines (Repository data/rpm-repos.txt, Catalog packages.toml, workflow.sources in catalog/settings.toml), and release-environment-check before the first tag · Touches the interfaces and tool repositories too.
+- [ ] 21.12. Workflow calls with an input map become the workflow kind · 102 uses; the trail stays as the loop guard
+- [ ] 21.12. Workflow features deferred to cards · workflow search, nested tasks as their own steps, round trip, re-read or watch, stand-in owner, maker, shared words, machine actor key, edit slice and run view are all outside the first release
+- [ ] 21.12. Workflow objects cannot express these steps yet · Missing: trigger "command refused", step "ask choice", effect "toast with action", and the invariant "a profile describing me must exist"; partly there: trigger "object deleted" and a toast call without a workflow effect kind
+- [ ] 21.12. Workflow objects get the trigger kind platform-command (a bot command in a linked conversation starts a workflow) · Waits for the connection base CN-1; changes this repository only.
+- [ ] 21.12. Workflow objects: kinds and step templates · Workflow, step (command template), and shared named steps as objects extending the base; a step used by several workflows exists once
+- [ ] 21.12. Workflow record gets inputs, extends and triggers · a child stores only its differences (add, replace, remove by step id); resolution one level per call; cycles refused
+- [ ] 21.12. Workflow step can point to a lane · a step may reference one lane, several steps may share a lane, a lane needs no step
+- [ ] 21.12. Workflow types missing from the module · no step-kind registry, value reference, trigger or run type exists yet
+- [ ] 21.12. Workflow as a node graph: ports are a derived reading of commands, not a new workflow model; building blocks are module commands; format and transport are parameters; missing result type in the command description of modules; one form for all areas, effects in the media graph; display with the node editor · Idea accepted by user, build after calendar; cut check in the ideas folder
