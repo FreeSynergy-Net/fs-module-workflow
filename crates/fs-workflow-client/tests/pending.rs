@@ -24,6 +24,21 @@ fn children_spend_from_the_remaining_steps_of_the_parent() {
     unreachable!("{UNTIL}");
 }
 
+/// On the wire a run handle is an unguessable token the door made, bound to the connection and the person that started the run
+/// (the in-process counter of the fake is fine only in-process).
+#[test]
+#[ignore = "until the door adapter on the new interface line (workflow.run adapter)"]
+fn a_wire_handle_is_an_unguessable_token_bound_to_its_connection() {
+    unreachable!("{UNTIL}");
+}
+
+/// A poisoned book refuses cold and never panics (the fake's `expect` on the lock is for the fake only).
+#[test]
+#[ignore = "until the door adapter on the new interface line (workflow.run adapter)"]
+fn a_poisoned_book_refuses_and_never_panics() {
+    unreachable!("{UNTIL}");
+}
+
 /// The adapter over `Ports::start_run` passes every row of the kit.
 #[test]
 #[ignore = "until the door adapter on the new interface line (workflow.run adapter)"]
