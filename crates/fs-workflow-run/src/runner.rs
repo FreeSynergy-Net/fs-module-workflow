@@ -18,6 +18,7 @@ pub struct Runner<'a> {
     source: &'a dyn WorkflowSource,
     budget: Budget,
     initiator: Option<Initiator>,
+    store: Option<&'a dyn crate::RunStore>,
 }
 
 impl<'a> Runner<'a> {
@@ -37,6 +38,7 @@ impl<'a> Runner<'a> {
             source,
             budget,
             initiator: None,
+            store: None,
         }
     }
 
@@ -44,6 +46,13 @@ impl<'a> Runner<'a> {
     #[must_use]
     pub fn started_by(mut self, initiator: Initiator) -> Self {
         self.initiator = Some(initiator);
+        self
+    }
+
+    /// The same runner, keeping the history of every run in `store` (a record before and after each step, the state of the run).
+    #[must_use]
+    pub fn with_store(mut self, store: &'a dyn crate::RunStore) -> Self {
+        self.store = Some(store);
         self
     }
 
@@ -90,11 +99,19 @@ impl<'a> Runner<'a> {
             let at = Some(unknown.step().clone());
             return refused(plan.name.clone(), at, not_runnable(&unknown), run);
         }
+        let stored = match self.store {
+            Some(store) => match store.begin(&plan.name).await {
+                Ok(id) => Some((store, id)),
+                Err(why) => return refused(plan.name.clone(), None, why, run),
+            },
+            None => None,
+        };
         let world = World {
             link: self.link,
             targets: self.targets,
             tasks: self.tasks,
             plan,
+            store: stored.as_ref().map(|(store, id)| (*store, id)),
         };
         let mut place = plan.top_from(0);
         let outcome = loop {
@@ -114,6 +131,24 @@ impl<'a> Runner<'a> {
                     };
                 }
             }
+        };
+        // the end of the run is kept too: waiting / done / refused (a state that cannot be kept refuses the run, honestly)
+        let outcome = match (&stored, outcome) {
+            (Some((store, id)), outcome) => {
+                let state = match &outcome {
+                    RunOutcome::Finished => crate::RunState::Done,
+                    RunOutcome::Waiting(_) => crate::RunState::Waiting,
+                    RunOutcome::Refused { .. } => crate::RunState::Refused,
+                };
+                match store.move_to(id, state).await {
+                    Ok(()) => outcome,
+                    Err(why) => RunOutcome::Refused {
+                        at: run.reached().cloned(),
+                        why: Box::new(why),
+                    },
+                }
+            }
+            (None, outcome) => outcome,
         };
         RunReport {
             workflow: plan.name.clone(),

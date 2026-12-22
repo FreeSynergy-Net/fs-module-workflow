@@ -42,6 +42,8 @@ pub struct World<'a> {
     pub tasks: &'a TaskRegistry,
     /// The workflow that runs.
     pub plan: &'a Plan,
+    /// Where the history of this run is kept, with the id of this run; none = the history is not kept.
+    pub store: Option<(&'a dyn crate::RunStore, &'a crate::RunId)>,
 }
 
 impl<'a> World<'a> {
@@ -54,12 +56,37 @@ impl<'a> World<'a> {
             let Some(task) = self.tasks.get(&step.key) else {
                 return TaskOutcome::bad("no object for this task key");
             };
+            // the history is written BEFORE the step does anything (H9): a step whose start cannot be kept is not done
+            if let Some((store, id)) = self.store {
+                let started = crate::StepRecord {
+                    step: step.id.clone(),
+                    key: step.key.clone(),
+                    phase: crate::Phase::Started,
+                    answer: None,
+                    result: crate::StepResult::none(),
+                };
+                if let Err(why) = store.append(id, started).await {
+                    return TaskOutcome::Refused(Box::new(why));
+                }
+            }
             let outcome = task.run(step, &mut *run, self).await;
             run.trace.push(StepTrace {
                 step: step.id.clone(),
                 key: step.key.clone(),
                 answer: run.answers.get(&step.id),
             });
+            if let Some((store, id)) = self.store {
+                let finished = crate::StepRecord {
+                    step: step.id.clone(),
+                    key: step.key.clone(),
+                    phase: crate::Phase::Finished,
+                    answer: run.answers.get(&step.id),
+                    result: run.results().of(&step.id).cloned().unwrap_or_default(),
+                };
+                if let Err(why) = store.append(id, finished).await {
+                    return TaskOutcome::Refused(Box::new(why));
+                }
+            }
             match (outcome, &step.then) {
                 (TaskOutcome::Next(Next::Continue), Some(then)) => TaskOutcome::Next(then.clone()),
                 (other, _) => other,

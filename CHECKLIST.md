@@ -162,3 +162,5 @@ What is left to complete THIS repo (see the rules of the central checklist; an i
 - [ ] 22.12. Card (A4, `set`): when the TAINT card lands, a value copied by `set` keeps the taint of its source result.
 - [ ] 22.12. Card (A4, slice 2c): the new FORBIDDEN refusal text of the plan-time `test-terms` check joins K3 (text objects).
 - [ ] 22.12. Card (A2, host crate): the dependencies still use the pointer names `fs-types` and `fs-interfaces`; switch them with the move-6 rename of this repo (all crates, one commit, no pointer left).
+
+- [ ] 22.12. Run history (CUT-run-history): slice 2 DONE locally 22.12.2026 (C9, `run_store.rs`, `kit/memory_run_store.rs`, `tests/run_store.rs`). Open: slice 1 the kind sheets `workflow-run` + `run-step` (extends history-entry, host 0.4.2), slice 3 the host adapter (needs the host's record writes and the host's one SecretGuard), slice 4 resume (H4 current rights, H7 budget from the records, H8 workflow digest, H9 started-without-finished is never sent again, H10 lease, H11 profile read fresh) and the `wait` task.

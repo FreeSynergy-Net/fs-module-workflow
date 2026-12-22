@@ -9,6 +9,7 @@ use fs_interfaces::module::{Applied, Value};
 use fs_interfaces::object::{Budget, Dispatch, Keyed, STEPS};
 use fs_workflow::{CallRef, MetadataValue, Workflow};
 use fs_workflow_import_swf::Walker;
+use fs_workflow_run::kit::MemoryRunStore;
 use fs_workflow_run::kit::exec::block_on;
 use fs_workflow_run::kit::fake::{FakeLink, LinkTarget, NoSource};
 use fs_workflow_run::{
@@ -34,7 +35,7 @@ pub fn name(text: &str) -> FieldName {
 #[derive(Default)]
 pub struct Reporter(RefCell<Vec<(String, String)>>);
 
-pub struct Shared(Rc<Reporter>);
+pub struct Shared(Rc<Reporter>, Option<Rc<MemoryRunStore>>);
 
 impl Keyed for Shared {
     fn key(&self) -> &'static str {
@@ -48,6 +49,17 @@ impl CallTarget for Shared {
             .0
             .borrow_mut()
             .extend(w.iter().map(|v| (v.path.clone(), v.text.clone())));
+        if let Some(store) = &self.1 {
+            // how many records the store holds at the moment this command is sent
+            let held = store
+                .first()
+                .and_then(|id| store.get(&id))
+                .map_or(0, |h| h.steps.len());
+            self.0
+                .0
+                .borrow_mut()
+                .push(("stored".into(), held.to_string()));
+        }
         Box::pin(async {
             let result = StepResult::none()
                 .with(name("out"), MetadataValue::Text("hello".into()))
@@ -66,25 +78,72 @@ pub fn run_it(steps: &str, counters: &[(&str, u64)]) -> Run {
     run_with(steps, counters, 0).0
 }
 
+/// One run over the fixture, with options (a store, a look at the store when a command is sent).
+pub struct Setup<'a> {
+    steps: &'a str,
+    counters: &'a [(&'a str, u64)],
+    refuse_from: usize,
+    store: Option<Rc<MemoryRunStore>>,
+    peek: bool,
+}
+
+impl<'a> Setup<'a> {
+    pub fn new(steps: &'a str, counters: &'a [(&'a str, u64)]) -> Self {
+        Self {
+            steps,
+            counters,
+            refuse_from: 0,
+            store: None,
+            peek: false,
+        }
+    }
+
+    /// Keep the history in `store`.
+    pub fn store(mut self, store: Rc<MemoryRunStore>) -> Self {
+        self.store = Some(store);
+        self
+    }
+
+    /// The `rec` target notes how many records the store holds when its command is sent.
+    pub fn peek_store(mut self) -> Self {
+        self.peek = true;
+        self
+    }
+
+    pub fn run(self) -> Run {
+        self.run_sent().0
+    }
+
+    fn run_sent(self) -> (Run, Vec<String>) {
+        let plan = Plan::read(&parsed(self.steps)).expect("a plan");
+        let registry = TaskRegistry::standard();
+        let rec = Rc::new(Reporter::default());
+        let mut targets = CallTargets::new();
+        let peek = if self.peek { self.store.clone() } else { None };
+        targets
+            .register(Box::new(Shared(rec.clone(), peek)))
+            .expect("one");
+        targets.register(Box::new(LinkTarget)).expect("one");
+        let link = FakeLink::default();
+        link.refuse_from.set(self.refuse_from);
+        let mut all = vec![(STEPS, 10)];
+        all.extend(self.counters.iter().copied());
+        let runner = Runner::new(&registry, &targets, &link, &NoSource, Budget::of(all));
+        let runner = match &self.store {
+            Some(store) => runner.with_store(&**store),
+            None => runner,
+        };
+        let report = block_on(runner.run_plan(&plan));
+        let got = rec.0.borrow().clone();
+        let sent = link.sent.borrow().clone();
+        ((report.outcome, got), sent)
+    }
+}
+
 /// Runs with a link that refuses the n-th command (0 = never); returns the outcome, the arguments the `rec` target saw and the
 /// command keys that reached the link.
 pub fn run_with(steps: &str, counters: &[(&str, u64)], refuse_from: usize) -> (Run, Vec<String>) {
-    let plan = Plan::read(&parsed(steps)).expect("a plan");
-    let registry = TaskRegistry::standard();
-    let rec = Rc::new(Reporter::default());
-    let mut targets = CallTargets::new();
-    targets
-        .register(Box::new(Shared(rec.clone())))
-        .expect("one");
-    targets.register(Box::new(LinkTarget)).expect("one");
-    let link = FakeLink::default();
-    link.refuse_from.set(refuse_from);
-    let mut all = vec![(STEPS, 10)];
-    all.extend(counters.iter().copied());
-    let report = block_on(
-        Runner::new(&registry, &targets, &link, &NoSource, Budget::of(all)).run_plan(&plan),
-    );
-    let got = rec.0.borrow().clone();
-    let sent = link.sent.borrow().clone();
-    ((report.outcome, got), sent)
+    let mut setup = Setup::new(steps, counters);
+    setup.refuse_from = refuse_from;
+    setup.run_sent()
 }

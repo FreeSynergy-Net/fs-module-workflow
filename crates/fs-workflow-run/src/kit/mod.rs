@@ -6,6 +6,7 @@
 pub mod exec;
 pub mod fake;
 mod installer_seat;
+mod memory_run_store;
 mod memory_store;
 mod rows;
 mod rows_flow;
@@ -14,6 +15,7 @@ mod rows_import;
 mod rows_writer;
 
 pub use installer_seat::InstallerSeat;
+pub use memory_run_store::MemoryRunStore;
 pub use memory_store::MemoryStore;
 pub use rows::{
     every_standard_key_has_object, registry_fails_closed, run_holds_no_rights, task_key_is_standard,
