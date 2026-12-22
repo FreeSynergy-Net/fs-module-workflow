@@ -113,6 +113,9 @@ impl WorkflowRecord {
             .clone()
             .unwrap_or_else(|| shipped.aliases.clone());
         workflow.foreign.clone_from(&shipped.foreign);
+        // The typed document metadata is the shipped one too: the binding (`for`, `word`) and the profile a workflow asks for must
+        // survive the resolve, or a stored workflow would run under the shipped DEFAULT profile (fail open).
+        workflow.metadata.clone_from(&shipped.metadata);
         let steps = own.steps.as_deref().unwrap_or_else(|| shipped.steps());
         for step in steps {
             // A list that was unique when it was made stays unique; a clash keeps the first step (the list is the person's one value).

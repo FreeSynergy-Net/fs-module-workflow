@@ -289,3 +289,44 @@ fn no_entry_at_all_is_the_default() {
         ProfileRef::named("default").expect("a name")
     );
 }
+
+fn resolved(workflow: Workflow) -> Workflow {
+    use fs_workflow_run::{ShippedLayer, WorkflowRecord};
+    WorkflowRecord::shipped(ShippedLayer {
+        workflow,
+        version: None,
+    })
+    .resolve()
+}
+
+/// A4 M1: every load of the door RESOLVES the layers; the typed metadata must survive it, or a stored workflow that names a narrower
+/// profile would run under the shipped DEFAULT (fail open).
+#[test]
+fn the_named_profile_survives_the_resolve() {
+    let shipped = imported("    freesynergy.net:profile: narrow.one");
+    let workflow = resolved(shipped.clone());
+    assert_eq!(workflow.metadata, shipped.metadata);
+    assert_eq!(
+        fs_workflow_door::profile_of(&workflow).expect("a profile"),
+        ProfileRef::named("narrow.one").expect("a name")
+    );
+}
+
+#[test]
+fn a_bad_profile_still_refuses_after_the_resolve() {
+    for entry in [
+        "    freesynergy.net:profile: 7",
+        "    freesynergy.net:note: {a: b}",
+    ] {
+        let refused = fs_workflow_door::profile_of(&resolved(imported(entry))).expect_err(entry);
+        assert_eq!(refused.detail(), "bad-profile", "{entry}");
+    }
+}
+
+#[test]
+fn the_binding_survives_the_resolve() {
+    let shipped = imported("    freesynergy.net:for: Object\n    freesynergy.net:word: update");
+    let binding = fs_workflow_run::ActionBinding::read(&resolved(shipped)).expect("a binding");
+    assert_eq!(binding.kind.as_str(), "Object");
+    assert_eq!(binding.word.as_str(), "update");
+}
