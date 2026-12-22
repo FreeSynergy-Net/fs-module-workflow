@@ -37,3 +37,18 @@ jobs:
         with:
           package: fs-workflow-service
           version: "0.2.0"
+      - name: semver fs-workflow-run
+        uses: FreeSynergy-Net/fs-tool-release/actions/semver-baseline@f99a18f2cb76db63a0200550325eec78e5c50c63
+        with:
+          package: fs-workflow-run
+          version: "0.2.0"
+      - name: semver fs-workflow-client
+        uses: FreeSynergy-Net/fs-tool-release/actions/semver-baseline@f99a18f2cb76db63a0200550325eec78e5c50c63
+        with:
+          package: fs-workflow-client
+          version: "0.2.0"
+      - name: semver fs-workflow-door
+        uses: FreeSynergy-Net/fs-tool-release/actions/semver-baseline@f99a18f2cb76db63a0200550325eec78e5c50c63
+        with:
+          package: fs-workflow-door
+          version: "0.2.0"
