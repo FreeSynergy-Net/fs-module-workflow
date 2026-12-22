@@ -17,6 +17,13 @@ fn a_human_step_waits_for_the_same_person() {
     unreachable!("{UNTIL}");
 }
 
+/// A child run spends from the remaining step budget of the run above (not from a fresh one).
+#[test]
+#[ignore = "until the door adapter on the new interface line (workflow.run adapter)"]
+fn children_spend_from_the_remaining_steps_of_the_parent() {
+    unreachable!("{UNTIL}");
+}
+
 /// The adapter over `Ports::start_run` passes every row of the kit.
 #[test]
 #[ignore = "until the door adapter on the new interface line (workflow.run adapter)"]

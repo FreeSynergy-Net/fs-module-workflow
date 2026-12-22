@@ -2,7 +2,7 @@
 //!
 //! Pattern: Fake (Test Double) of the port; the rows of [`crate::kit`] hold it to the contract.
 
-use crate::{Command, Permit, Refused, RunLink, RunStarter, Seat, StartRequest};
+use crate::{Permit, Refused, RunLink, RunStarter, Seat, StartRequest};
 
 /// The starter's own permit for a first run and how deep runs may go.
 pub struct FakeDoor {
@@ -23,24 +23,20 @@ impl FakeDoor {
 
 impl RunStarter for FakeDoor {
     fn start(&self, by: &Seat, request: &StartRequest) -> Result<RunLink, Refused> {
-        match by {
-            Seat::Person => Ok(RunLink::new(self.starter.meet(request.asked()), 1)),
-            Seat::InRun(own) => {
-                if !own.lists(&Command::start()) {
+        let link = match by {
+            Seat::Person => RunLink::new(self.starter.meet(request.asked()), 1),
+            Seat::InRun(parent) => {
+                if !parent.permit().lists(&Permit::start_command()) {
                     return Err(Refused::Forbidden("run-start-not-listed"));
                 }
-                // a child is limited by its parent's permit AND the starter's, and by the depth
-                let permit = own.meet(request.asked());
-                Ok(RunLink::new(permit, 2))
+                // a child is limited by the permit of the run above AND the request, and sits one deeper
+                RunLink::new(parent.permit().meet(request.asked()), parent.depth() + 1)
             }
-            Seat::Ai | Seat::Bot | Seat::Module => Err(Refused::Forbidden("no-profile")),
+            _ => return Err(Refused::Forbidden("no-profile")),
+        };
+        if link.depth() > self.depth_limit {
+            return Err(Refused::TooDeep);
         }
-        .and_then(|link| {
-            if link.depth() > self.depth_limit {
-                Err(Refused::TooDeep)
-            } else {
-                Ok(link)
-            }
-        })
+        Ok(link)
     }
 }

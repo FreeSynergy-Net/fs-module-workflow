@@ -3,24 +3,7 @@
 //! Pattern: Value object – a request names things, it grants nothing.
 
 use crate::Permit;
-
-/// The name of a workflow (`object.clone.direct`).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct WorkflowName(String);
-
-impl WorkflowName {
-    /// A workflow by name.
-    #[must_use]
-    pub fn new(name: &str) -> Self {
-        Self(name.to_owned())
-    }
-
-    /// The name as text (the edge: a file, a wire).
-    #[must_use]
-    pub fn as_text(&self) -> &str {
-        &self.0
-    }
-}
+pub use fs_kernel_types::WorkflowName;
 
 /// A run to start: the workflow and the permit its profile asks for (data of the workflow object; a request only).
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -17,7 +17,7 @@ mod seat;
 
 pub use fake::FakeDoor;
 pub use link::RunLink;
-pub use permit::{Command, Permit};
+pub use permit::{CommandKey, Permit};
 pub use port::{Refused, RunStarter};
 pub use request::{StartRequest, WorkflowName};
 pub use seat::Seat;

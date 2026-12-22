@@ -3,7 +3,7 @@
 use fs_workflow_client::{FakeDoor, Permit, kit};
 
 fn starter() -> Permit {
-    Permit::new(&["records.read", "run.start"], 10)
+    kit::permit(&["records.read", "run.start"], 10)
 }
 
 #[test]
@@ -35,6 +35,6 @@ fn a_child_run_needs_the_start_command_and_stays_within_the_parent() {
 }
 
 #[test]
-fn runs_too_deep_are_refused() {
-    kit::runs_too_deep_are_refused(&FakeDoor::new(starter(), 1));
+fn the_fourth_level_of_runs_is_refused() {
+    kit::the_fourth_level_of_runs_is_refused(&FakeDoor::new(starter(), 3));
 }

@@ -4,39 +4,33 @@
 
 use std::collections::BTreeSet;
 
-/// A command key (`records.read`, `run.start` ...).
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub struct Command(String);
-
-impl Command {
-    /// A command by its key.
-    #[must_use]
-    pub fn new(key: &str) -> Self {
-        Self(key.to_owned())
-    }
-
-    /// The command that starts a run.
-    #[must_use]
-    pub fn start() -> Self {
-        Self::new("run.start")
-    }
-}
+use fs_kernel_types::CheckedName;
+pub use fs_kernel_types::CommandKey;
 
 /// The commands and the step budget of a profile.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Permit {
-    commands: BTreeSet<Command>,
+    commands: BTreeSet<CommandKey>,
     steps: u32,
 }
 
 impl Permit {
     /// A permit of the listed commands and `steps` steps.
     #[must_use]
-    pub fn new(commands: &[&str], steps: u32) -> Self {
+    pub fn new(commands: impl IntoIterator<Item = CommandKey>, steps: u32) -> Self {
         Self {
-            commands: commands.iter().map(|c| Command::new(c)).collect(),
+            commands: commands.into_iter().collect(),
             steps,
         }
+    }
+
+    /// The command that starts a run.
+    ///
+    /// # Panics
+    /// Never: the key is a constant that has the form of a command key.
+    #[must_use]
+    pub fn start_command() -> CommandKey {
+        CommandKey::parse("run.start").expect("run.start is a command key")
     }
 
     /// What both allow: the commands in both, the smaller budget.
@@ -54,7 +48,7 @@ impl Permit {
 
     /// Whether the command is listed.
     #[must_use]
-    pub fn lists(&self, command: &Command) -> bool {
+    pub fn lists(&self, command: &CommandKey) -> bool {
         self.commands.contains(command)
     }
 
