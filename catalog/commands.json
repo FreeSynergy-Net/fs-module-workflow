@@ -96,6 +96,22 @@
           "target": "Step"
         },
         {
+          "basic": "key",
+          "label": "workflow.family",
+          "name": "family",
+          "read_only": true
+        },
+        {
+          "basic": "choice",
+          "choices": [
+            "runnable",
+            "description-only"
+          ],
+          "label": "workflow.status",
+          "name": "status",
+          "read_only": true
+        },
+        {
           "basic": "integer",
           "label": "workflow.foreign-count",
           "name": "foreignCount",
