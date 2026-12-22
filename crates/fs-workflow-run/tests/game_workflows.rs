@@ -23,10 +23,11 @@ use fs_workflow_run::{
 const WORKFLOWS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../workflows");
 
 /// (file name, bound kind, word): the game rules are on a `Match`, the three encounter shows on an `Encounter`.
-const GAME: [(&str, &str, &str); 3] = [
+const GAME: [(&str, &str, &str); 4] = [
     ("game.start.direct", "Match", "start"),
     ("game.move.shown", "Match", "move"),
     ("game.end.direct", "Match", "end"),
+    ("game.undo.direct", "Match", "undo"),
 ];
 const ENCOUNTER: [(&str, &str, &str); 3] = [
     ("encounter.jump-on-head.show", "Encounter", "jump-on-head"),
@@ -86,7 +87,7 @@ fn targets(answer: Answer) -> CallTargets {
     };
     let declaration = || {
         let mut facts = Vec::new();
-        for word in ["start", "move", "end", "show", "finish", "reply"] {
+        for word in ["start", "move", "end", "show", "finish", "reply", "undo"] {
             facts.push(fact("Match", word, "Update"));
         }
         for word in ["play", "path"] {
@@ -270,10 +271,14 @@ fn the_three_shows_are_three_different_sequences() {
     assert_ne!(shows[1], shows[2]);
 }
 
-/// `game.start` and `game.end` are plain: one command each.
+/// `game.start`, `game.end` and `game.undo` are plain: one command each (undo = the host undo unit of the last move, CUT 5a step 7).
 #[test]
 fn start_and_end_send_their_one_command() {
-    for (name, word) in [("game.start.direct", "start"), ("game.end.direct", "end")] {
+    for (name, word) in [
+        ("game.start.direct", "start"),
+        ("game.end.direct", "end"),
+        ("game.undo.direct", "undo"),
+    ] {
         let (outcome, sent) = run(name, Answer::Yes, None);
         assert!(matches!(outcome, RunOutcome::Finished), "{name}");
         assert_eq!(sent, [format!("match.{word}")]);

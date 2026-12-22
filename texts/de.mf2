@@ -45,6 +45,7 @@ workflow.title.encounter.sit-on.show = Eine Figur auf einer anderen sitzen zeige
 workflow.title.game.end.direct = Eine Partie beenden
 workflow.title.game.move.shown = Eine Figur ziehen und den Zug zeigen
 workflow.title.game.start.direct = Eine Partie starten
+workflow.title.game.undo.direct = Den letzten Zug einer Partie zurücknehmen
 workflow.title.object.archive.direct = Ein Objekt archivieren
 workflow.title.object.unarchive.direct = Ein archiviertes Objekt zurückholen
 workflow.confirm.delete = Dieses Objekt löschen?

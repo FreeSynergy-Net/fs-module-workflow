@@ -45,6 +45,7 @@ workflow.title.encounter.sit-on.show = Show a piece sitting on another one
 workflow.title.game.end.direct = End a match
 workflow.title.game.move.shown = Move a piece and show the move
 workflow.title.game.start.direct = Start a match
+workflow.title.game.undo.direct = Undo the last move of a match
 workflow.title.object.archive.direct = Archive an object
 workflow.title.object.unarchive.direct = Bring an archived object back
 workflow.confirm.delete = Delete this object?

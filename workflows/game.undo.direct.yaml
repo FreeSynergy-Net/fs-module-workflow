@@ -1,0 +1,17 @@
+document:
+  dsl: 1.0.3
+  namespace: freesynergy.net
+  name: game.undo.direct
+  version: 0.0.1
+  title: workflow.title.game.undo.direct
+  metadata:
+    freesynergy.net:for: Match
+    freesynergy.net:word: undo
+do:
+  - undo:
+      call: undo:0.0.1@fs
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
