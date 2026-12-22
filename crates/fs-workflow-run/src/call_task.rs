@@ -30,7 +30,15 @@ impl Task for CallTask {
                 Ok(target) => target,
                 Err(why) => return TaskOutcome::Refused(Box::new(why)),
             };
-            let with = run.input.merged_with(&step.with);
+            let from = run.sources();
+            let mut own = Vec::with_capacity(step.with.len());
+            for arg in &step.with {
+                match arg.resolve(&from) {
+                    Ok(value) => own.push(value),
+                    Err(why) => return TaskOutcome::Refused(Box::new(why)),
+                }
+            }
+            let with = run.input.merged_with(&own);
             match target.call(call, &with, world.link).await {
                 Err(why) => TaskOutcome::Refused(Box::new(why)),
                 Ok(called) => {

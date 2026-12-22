@@ -8,7 +8,7 @@ use fs_kernel_decision::Answer;
 use fs_types::WorkflowName;
 use fs_workflow::StepId;
 
-use crate::{StepTrace, Subject};
+use crate::{Initiator, StepTrace, Subject};
 
 /// The answers of the steps that ran, by step id (what a `switch` reads).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -52,6 +52,8 @@ pub struct Run {
     pub trail: Trail,
     /// What the run is about; merged into the arguments of every `call` step.
     pub input: Subject,
+    /// Who started the run (set by the host from the door's caller source, never by a flow file).
+    pub initiator: Initiator,
     entered: u64,
     reached: Option<StepId>,
 }
@@ -67,6 +69,7 @@ impl Run {
             budget,
             trail,
             input: Subject::none(),
+            initiator: Initiator::default(),
             entered: 0,
             reached: None,
         }
@@ -76,6 +79,21 @@ impl Run {
     pub fn about(mut self, input: Subject) -> Self {
         self.input = input;
         self
+    }
+
+    /// The same run started by `initiator`.
+    pub fn started_by(mut self, initiator: Initiator) -> Self {
+        self.initiator = initiator;
+        self
+    }
+
+    /// What an argument may read in this run.
+    #[must_use]
+    pub fn sources(&self) -> crate::Sources<'_> {
+        crate::Sources {
+            subject: &self.input,
+            initiator: self.initiator,
+        }
     }
 
     /// The last step that was entered (where a refusal happened).

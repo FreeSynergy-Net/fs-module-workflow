@@ -1,0 +1,172 @@
+//! Pattern: Strategy (a growing set of argument sources behind ONE trait) – where one `with` value of a `call` step comes from.
+//!
+//! The kinds: [`Literal`] (the text in the flow file) and [`Input`] (a field of the run's subject, `${ .input.<field> }`). A new source
+//! (a step result, `set`) is a new object behind [`ArgSource`], never another arm of a `match`. A resolved value is DATA: it is passed on as
+//! it is and never read again as a reference (F6); the log and the `Debug` of an argument name the reference, never the value (F4).
+
+use std::fmt;
+use std::sync::Arc;
+
+use fs_interfaces::module::{Refusal, Value, kinds};
+
+use crate::{FieldName, InputRef, Subject};
+
+/// Pattern: Value Object (closed set of two) – who started the run. Decided by the door's caller source and handed in by the host; the
+/// flow file and the subject never say it. The default is `Other` (fail closed).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Initiator {
+    /// A person, at their own seat.
+    Person,
+    /// Anything else: an AI, a module, a run inside a run.
+    #[default]
+    Other,
+}
+
+impl Initiator {
+    /// Whether the run may read the fields of its subject through a reference (until the typed subject decides per field).
+    #[must_use]
+    pub fn takes_input(self) -> bool {
+        self == Self::Person
+    }
+}
+
+/// What an argument may read: the subject of the run and who started it.
+#[derive(Clone, Copy, Debug)]
+pub struct Sources<'a> {
+    /// What the run is about.
+    pub subject: &'a Subject,
+    /// Who started it.
+    pub initiator: Initiator,
+}
+
+/// Pattern: Strategy – one kind of argument source.
+pub trait ArgSource: fmt::Debug + Send + Sync {
+    /// The text of the argument.
+    ///
+    /// # Errors
+    /// `bad-arguments`: the source has nothing to give (a field the subject does not have). `forbidden`: the initiator may not read it.
+    #[allow(clippy::result_large_err)] // `Refusal` is the one refusal type of the contract
+    fn resolve(&self, from: &Sources<'_>) -> Result<String, Refusal>;
+
+    /// The source as it is written (a reference, never a resolved value): what logs and `Debug` show.
+    fn shown(&self) -> String;
+
+    /// How many input references this source is (0 for a literal): the count a profile limits per step.
+    fn references(&self) -> usize {
+        0
+    }
+}
+
+/// Pattern: Strategy – the text written in the flow file.
+#[derive(Debug)]
+pub struct Literal(pub String);
+
+impl ArgSource for Literal {
+    fn resolve(&self, _from: &Sources<'_>) -> Result<String, Refusal> {
+        Ok(self.0.clone())
+    }
+
+    fn shown(&self) -> String {
+        self.0.clone()
+    }
+}
+
+/// Pattern: Strategy – a field of the run's subject.
+#[derive(Debug)]
+pub struct Input(pub InputRef);
+
+impl ArgSource for Input {
+    fn resolve(&self, from: &Sources<'_>) -> Result<String, Refusal> {
+        if !from.initiator.takes_input() {
+            return Err(Refusal::saying(
+                &kinds::FORBIDDEN,
+                "a run that no person started takes no input reference",
+            ));
+        }
+        let field: &FieldName = self.0.field();
+        from.subject
+            .field_text(field.as_str())
+            .map(str::to_owned)
+            .ok_or_else(|| {
+                Refusal::saying(
+                    &kinds::BAD_ARGUMENTS,
+                    &format!("the run has no input field `{}`", field.as_str()),
+                )
+            })
+    }
+
+    fn shown(&self) -> String {
+        self.0.to_string()
+    }
+
+    fn references(&self) -> usize {
+        1
+    }
+}
+
+/// Pattern: Value Object – one `with` argument: its name and where its value comes from.
+#[derive(Clone)]
+pub struct Arg {
+    path: String,
+    source: Arc<dyn ArgSource>,
+}
+
+impl Arg {
+    /// The argument `path` = the literal `text`.
+    #[must_use]
+    pub fn literal(path: &str, text: &str) -> Self {
+        Self::from_source(path, Literal(text.to_owned()))
+    }
+
+    /// The argument `path` = the input field `reference` names.
+    #[must_use]
+    pub fn input(path: &str, reference: InputRef) -> Self {
+        Self::from_source(path, Input(reference))
+    }
+
+    /// The argument `path` from any source.
+    #[must_use]
+    pub fn from_source(path: &str, source: impl ArgSource + 'static) -> Self {
+        Self {
+            path: path.to_owned(),
+            source: Arc::new(source),
+        }
+    }
+
+    /// The name of the argument.
+    #[must_use]
+    pub fn path(&self) -> &str {
+        &self.path
+    }
+
+    /// How many input references it is.
+    #[must_use]
+    pub fn references(&self) -> usize {
+        self.source.references()
+    }
+
+    /// The argument with its value.
+    ///
+    /// # Errors
+    /// As [`ArgSource::resolve`].
+    #[allow(clippy::result_large_err)] // `Refusal` is the one refusal type of the contract
+    pub fn resolve(&self, from: &Sources<'_>) -> Result<Value, Refusal> {
+        self.source
+            .resolve(from)
+            .map(|text| Value::new(&self.path, &text))
+    }
+}
+
+impl fmt::Debug for Arg {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{} = {}", self.path, self.source.shown())
+    }
+}
+
+impl PartialEq for Arg {
+    fn eq(&self, other: &Self) -> bool {
+        self.path == other.path && self.source.shown() == other.source.shown()
+    }
+}
+
+impl Eq for Arg {}

@@ -70,6 +70,16 @@ impl Subject {
         self
     }
 
+    /// The text of the field `path` the subject carries (the last one, when it carries it twice).
+    #[must_use]
+    pub fn field_text(&self, path: &str) -> Option<&str> {
+        self.fields
+            .iter()
+            .rev()
+            .find(|v| v.path == path)
+            .map(|v| v.text.as_str())
+    }
+
     /// The record, if the run is about one.
     #[must_use]
     pub fn record(&self) -> Option<&RecordRef> {

@@ -25,19 +25,8 @@ fn plan() -> Plan {
 fn arguments_are_read_in_order_as_text() {
     let plan = plan();
     let ask = plan.get(&id("ask")).expect("the step");
-    let with: Vec<_> = ask
-        .with
-        .iter()
-        .map(|v| (v.path.as_str(), v.text.as_str()))
-        .collect();
-    assert_eq!(
-        with,
-        [
-            ("text", "common.delete"),
-            ("count", "2"),
-            ("strict", "true")
-        ]
-    );
+    let with: Vec<String> = ask.with.iter().map(|v| format!("{v:?}")).collect();
+    assert_eq!(with, ["text = common.delete", "count = 2", "strict = true"]);
 }
 
 #[test]

@@ -5,8 +5,8 @@ use fs_interfaces::object::{Budget, Dispatch, Trail};
 use fs_types::WorkflowName;
 
 use crate::{
-    CallTargets, Plan, Run, RunOutcome, RunReport, Subject, TaskOutcome, TaskRegistry, UnknownTask,
-    WorkflowSource, World,
+    CallTargets, Initiator, Plan, Run, RunOutcome, RunReport, Subject, TaskOutcome, TaskRegistry,
+    UnknownTask, WorkflowSource, World,
 };
 
 /// Pattern: Facade – runs a chosen workflow under the caller's own link. It holds no rights: what it sends, the door judges.
@@ -17,6 +17,7 @@ pub struct Runner<'a> {
     link: &'a dyn Dispatch,
     source: &'a dyn WorkflowSource,
     budget: Budget,
+    initiator: Initiator,
 }
 
 impl<'a> Runner<'a> {
@@ -35,7 +36,15 @@ impl<'a> Runner<'a> {
             link,
             source,
             budget,
+            initiator: Initiator::default(),
         }
+    }
+
+    /// The same runner for runs started by `initiator` (the host sets it from the door's caller source; the default is `Other`).
+    #[must_use]
+    pub fn started_by(mut self, initiator: Initiator) -> Self {
+        self.initiator = initiator;
+        self
     }
 
     /// Runs the workflow `name`: reads its record, then [`Runner::run_plan`]. A missing or unreadable record is a refused run.
@@ -68,8 +77,13 @@ impl<'a> Runner<'a> {
 
     /// As [`Runner::run_plan`], about `subject`.
     pub async fn run_plan_with(&self, plan: &Plan, subject: Subject) -> RunReport {
-        let mut run =
-            Run::begin(plan.name.clone(), self.budget.clone(), Trail::default()).about(subject);
+        let mut run = Run::begin(plan.name.clone(), self.budget.clone(), Trail::default())
+            .about(subject)
+            .started_by(self.initiator);
+        if let Err(refusal) = check_inputs(plan, &run) {
+            let (at, why) = *refusal;
+            return refused(plan.name.clone(), Some(at), why, run);
+        }
         if let Err(unknown) = self.tasks.check(plan, self.targets) {
             let at = Some(unknown.step().clone());
             return refused(plan.name.clone(), at, not_runnable(&unknown), run);
@@ -130,4 +144,31 @@ fn refused(
         trace: run.trace,
         applied: run.applied,
     }
+}
+
+/// The counter of a budget that limits how many input references one step may hold (a counter that is not listed allows none).
+pub const REFERENCES: &str = "references";
+
+/// Resolves every argument of the whole plan BEFORE the first step runs: a missing input field or a forbidden reference refuses the
+/// run at once, so no step has written when step 4 would have found out. The values are not kept; the run reads them again at its step.
+fn check_inputs(plan: &Plan, run: &Run) -> Result<(), Box<(fs_workflow::StepId, Refusal)>> {
+    let from = run.sources();
+    for step in &plan.steps {
+        let references = u64::try_from(step.with.iter().map(crate::Arg::references).sum::<usize>())
+            .unwrap_or(u64::MAX);
+        if references > run.budget.limit(REFERENCES) {
+            return Err(Box::new((
+                step.id.clone(),
+                Refusal::saying(
+                    &kinds::FORBIDDEN,
+                    "the step holds more input references than the run may",
+                ),
+            )));
+        }
+        for arg in &step.with {
+            arg.resolve(&from)
+                .map_err(|why| Box::new((step.id.clone(), why)))?;
+        }
+    }
+    Ok(())
 }

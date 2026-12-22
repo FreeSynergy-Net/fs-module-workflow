@@ -6,7 +6,7 @@ use fs_types::CheckedName;
 use fs_types::WorkflowName;
 use fs_workflow::{CallRef, StepId, StepKindWord, Workflow};
 
-use crate::UnknownTask;
+use crate::{Arg, UnknownTask};
 
 /// Pattern: Value Object (closed set of three) – where the run goes after a step.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -42,7 +42,7 @@ pub struct TaskStep {
     /// `call`: what is called.
     pub call: Option<CallRef>,
     /// `call`: the arguments, by field name.
-    pub with: Vec<Value>,
+    pub with: Vec<Arg>,
     /// `do`: the steps of the sequence, in order (ids of steps of the same flat plan).
     pub body: Vec<StepId>,
     /// `switch`: the branches, first match wins.
@@ -70,6 +70,19 @@ impl TaskStep {
     /// Never in a built crate: `call` is a task key of the standard list.
     #[must_use]
     pub fn call(id: StepId, call: CallRef, with: Vec<Value>) -> Self {
+        let args = with
+            .into_iter()
+            .map(|v| Arg::literal(&v.path, &v.text))
+            .collect();
+        Self::call_with(id, call, args)
+    }
+
+    /// A `call` step with arguments that may read the run's input.
+    ///
+    /// # Panics
+    /// Never in a built crate: `call` is a task key of the standard list.
+    #[must_use]
+    pub fn call_with(id: StepId, call: CallRef, with: Vec<Arg>) -> Self {
         Self {
             call: Some(call),
             with,

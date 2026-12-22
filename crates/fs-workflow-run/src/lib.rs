@@ -16,6 +16,7 @@
 #![deny(missing_docs)]
 #![warn(clippy::pedantic)]
 
+mod arg;
 mod binding;
 mod call_target;
 mod call_task;
@@ -23,6 +24,7 @@ mod command_target;
 mod decision_guard;
 mod do_task;
 mod importer;
+mod input_ref;
 mod layer;
 mod layer_store;
 mod namespaces;
@@ -45,11 +47,13 @@ mod writer_role;
 #[cfg(feature = "conformance")]
 pub mod kit;
 
+pub use arg::{Arg, ArgSource, Initiator, Input, Literal, Sources};
 pub use call_target::{CallTarget, CallTargets, Called, Calling};
 pub use call_task::CallTask;
 pub use command_target::CommandTarget;
 pub use do_task::DoTask;
 pub use importer::{Imported, Importer, Importing};
+pub use input_ref::{FIELD_NAME_MAX, FieldName, InputRef};
 pub use layer::{OwnLayer, SHIPPED_VERSION_MAX, ShippedLayer, ShippedVersion, WorkflowRecord};
 pub use layer_store::{LayerStore, OwnLayerWriter, Stored};
 pub use namespaces::{Namespace, Sort, namespaces};
@@ -57,7 +61,7 @@ pub use operator_target::OperatorTarget;
 pub use outcome::{RunOutcome, RunReport, StepTrace};
 pub use resolved_source::ResolvedSource;
 pub use run::{Answers, Run};
-pub use runner::Runner;
+pub use runner::{REFERENCES, Runner};
 pub use shipped_files::{ShippedFiles, shipped_from_dir};
 pub use source::{ActionBinding, Reading, WorkflowSource};
 pub use store_importer::StoreImporter;

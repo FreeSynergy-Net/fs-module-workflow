@@ -5,7 +5,7 @@
 //! (`{id: {call: ..., with: ..., do: ...}}`, format `application/yaml`). This module reads that text, and nothing else; it never
 //! changes the standard crate. Fail closed: a part that does not read as one of the closed shapes below is refused, never guessed.
 //!
-//! * `with`: a mapping of scalars; a value that is a runtime expression (`${ ... }`) is refused (references are a later slice).
+//! * `with`: a mapping of scalars; a value that holds `${` must be exactly `${ .input.<field> }` (an [`InputRef`]), any other expression is refused.
 //! * `do`: a list of `{id: task}`; the members are the ids, in order (the importer of S3 makes them steps of the flat plan).
 //! * `switch`: a list of `{name: {when: '${ $context.<step>.answer == "yes" }', then: <target>}}`; only that one test is read.
 //! * `then`: `continue`, `end` / `exit`, or the id of a step.
@@ -15,7 +15,7 @@ use fs_types::{BasicValue as _, CheckedName};
 use fs_workflow::{Step, StepId};
 use serde_norway::{Mapping, Value as Yaml};
 
-use fs_interfaces::module::Value;
+use crate::{Arg, InputRef};
 
 use crate::{Case, Next};
 
@@ -23,7 +23,7 @@ use crate::{Case, Next};
 #[derive(Debug, Default)]
 pub struct Parts {
     /// `with`, by field name.
-    pub with: Vec<Value>,
+    pub with: Vec<Arg>,
     /// The ids of the members of a `do`.
     pub body: Vec<StepId>,
     /// The branches of a `switch`.
@@ -65,7 +65,8 @@ pub fn read(step: &Step) -> Result<Parts, &'static str> {
     })
 }
 
-fn with(value: &Yaml) -> Result<Vec<Value>, &'static str> {
+/// `with`: a mapping of scalars; a string that holds `${` must BE `${ .input.<field> }` whole (F1: no text around it, no other form).
+fn with(value: &Yaml) -> Result<Vec<Arg>, &'static str> {
     let Yaml::Mapping(map) = value else {
         return Err("with");
     };
@@ -73,13 +74,17 @@ fn with(value: &Yaml) -> Result<Vec<Value>, &'static str> {
         .map(|(key, value)| {
             let path = key.as_str().ok_or("with")?;
             let text = match value {
-                Yaml::String(text) if text.trim_start().starts_with("${") => return Err("with"),
+                Yaml::String(text) if text.contains("${") => {
+                    return InputRef::parse(text)
+                        .map(|reference| Arg::input(path, reference))
+                        .ok_or("with");
+                }
                 Yaml::String(text) => text.clone(),
                 Yaml::Bool(flag) => flag.to_string(),
                 Yaml::Number(number) => number.to_string(),
                 _ => return Err("with"),
             };
-            Ok(Value::new(path, &text))
+            Ok(Arg::literal(path, &text))
         })
         .collect()
 }
