@@ -2,7 +2,11 @@
 
 Version = tag.
 
-## Unreleased
+## 0.2.0 - 22.12.2026
+
+0.1.0 was tagged but its release run failed (the pinned blueprint of the release workflow did not know `rights` in commands.toml): the first released version of this line is 0.2.0 and holds everything of 0.1.0 below. Written with AI help, Claude Sonnet 5.5.
+
+- Changed (build): the CI callers (check, windows, release, semver) are pinned to fs-tool-release f99a18f2 (pin round 9), whose blueprint reads `rights`.
 
 - Added + Changed (breaking for fs-workflow-run, no shim; AI-written, Claude Sonnet 5.5, c9; runner slice 2b, rows A2 + A3): `Case` holds a closed `Test` (`Answer`, `Field` with `Compare::{Equals, NotEquals, AtLeast}` and an optional default, `And`) instead of the fields `of` / `on`; a `switch` `when` reads `${ $context.<step>.answer == "yes" }`, `${ $context.<step>.<field> ==|!=|>= <value> }` and `&&` of those; a field of another type or a missing field REFUSES the run (R2, never coerced); the number of field tests is the budget counter `test-terms` (not listed = none); only a whole `Answer` test counts for the decision guard; a field test reads only a step that ran on every path (checked before step one); the field name `answer` is reserved (a target cannot report it, only `== <answer word>` reads it); only the steps of answer tests make a `switch` wait. Fixed: a step that runs again no longer counts its old result against `result-run-bytes`.
 
