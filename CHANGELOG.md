@@ -6,7 +6,7 @@ Version = tag.
 
 - Added (additive; AI-written, Claude Sonnet 5.5, c9; runner slice 2b, rows A2 + A4 musts S1-S4): the task `set` keeps ONE typed value in the run's own context (`set: {<field>: <literal> | ${ $context.<step>.<field> }}`; text, whole number or flag; never `answer`), as the step's own result under the result budgets; a reference must dominate (R1); a `set` that runs again replaces its own value. `TaskStep` gets the field `set`, `Parts` the part `set`. A `set` ref to `answer`, and a `set` part beside another task, are refused when the plan is read.
 
-- Changed (behaviour; AI-written, Claude Sonnet 5.5, c9; runner slice 2b, A4 K1): a `switch` case over the `test-terms` budget refuses the plan BEFORE step one (it used to be refused only when the switch ran, after earlier steps had effects). `Case` docs describe the closed `Test`. Tests: `tests/switch_door.rs` (a switch cannot route around the door) and the shared fixture `tests/support/mod.rs`.
+- Changed (behaviour; AI-written, Claude Sonnet 5.5, c9; runner slice 2b, A4 K1): a `switch` case over the `test-terms` budget refuses the plan BEFORE step one (it used to be refused only when the switch ran, after earlier steps had effects). `Case` docs describe the closed `Test`. Changed (behaviour): a workflow with a `set` step the runner cannot read (an expression, several fields, a part beside another task) is now a description only in the viewer status (it used to show runnable although no task object ran it). Tests: `tests/switch_door.rs` (a switch cannot route around the door) and the shared fixture `tests/support/mod.rs`.
 
 ## 0.2.0 - 22.12.2026
 

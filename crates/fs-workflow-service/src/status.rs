@@ -53,7 +53,7 @@ mod tests {
     /// Row `status.known-task`: a workflow whose steps the runner reads is runnable.
     #[test]
     fn a_workflow_the_runner_reads_is_runnable() {
-        assert_eq!(Status::of(&workflow(Some("set"))), Status::Runnable);
+        assert_eq!(Status::of(&workflow(Some("call"))), Status::Runnable);
         assert_eq!(Status::Runnable.word(), "runnable");
     }
 
