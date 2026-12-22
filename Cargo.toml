@@ -1,6 +1,8 @@
 [workspace]
 resolver = "2"
-members = ["crates/fs-workflow", "crates/fs-workflow-run", "crates/fs-workflow-import-swf", "crates/fs-workflow-service", "crates/fs-workflow-host", "crates/fs-workflow-client"]
+members = ["crates/fs-workflow", "crates/fs-workflow-run", "crates/fs-workflow-import-swf", "crates/fs-workflow-service", "crates/fs-workflow-client"]
+# fs-workflow-host stays on the old line until fs-object-host 0.3.0 is indexed (it needs interfaces 0.8 then); not built here.
+exclude = ["crates/fs-workflow-host"]
 
 [workspace.package]
 version = "0.0.3"
