@@ -16,8 +16,10 @@ fn unreadable() -> Refusal {
 }
 
 /// The wire texts of `metadata`, entries first, the untyped count last.
-#[must_use]
-pub fn metadata_to_wire(metadata: &Metadata) -> Vec<String> {
+///
+/// # Errors
+/// `bad-arguments` (`stored-record`): the untyped count would be above the bound the reader accepts (never write what the reader refuses).
+pub fn metadata_to_wire(metadata: &Metadata) -> Result<Vec<String>, Refusal> {
     // never write what the reader refuses: a value of a kind this codec does not know counts as untyped (it stays in the foreign part)
     let mut unwritten = 0_usize;
     let mut texts: Vec<String> = Vec::new();
@@ -33,8 +35,12 @@ pub fn metadata_to_wire(metadata: &Metadata) -> Vec<String> {
         };
         texts.push(json!({"k": key.as_str(), "t": kind, "v": value}).to_string());
     }
-    texts.push(json!({"untyped": metadata.untyped() + unwritten}).to_string());
-    texts
+    let untyped = u64::try_from(metadata.untyped() + unwritten).unwrap_or(u64::MAX);
+    if untyped > UNTYPED_MAX {
+        return Err(unreadable());
+    }
+    texts.push(json!({"untyped": untyped}).to_string());
+    Ok(texts)
 }
 
 /// The metadata back from its wire texts; a text that is no known shape refuses (never guessed).
@@ -43,11 +49,16 @@ pub fn metadata_to_wire(metadata: &Metadata) -> Vec<String> {
 /// `bad-arguments` (`stored-record`).
 pub fn metadata_from_wire(texts: &[String]) -> Result<Metadata, Refusal> {
     let mut metadata = Metadata::none();
+    let mut counted = false;
     for text in texts {
         let Ok(Value::Object(map)) = serde_json::from_str::<Value>(text) else {
             return Err(unreadable());
         };
         if let Some(count) = map.get("untyped") {
+            // ONE untyped text only: N texts would add up to N x the bound (A4)
+            if std::mem::replace(&mut counted, true) {
+                return Err(unreadable());
+            }
             let count = count
                 .as_u64()
                 .filter(|n| *n <= UNTYPED_MAX)
@@ -92,7 +103,8 @@ mod tests {
             .with(key("a:flag"), MetadataValue::Flag(true))
             .with_untyped()
             .with_untyped();
-        let back = metadata_from_wire(&metadata_to_wire(&metadata)).expect("reads");
+        let back =
+            metadata_from_wire(&metadata_to_wire(&metadata).expect("writes")).expect("reads");
         assert_eq!(back, metadata);
         assert_eq!(back.untyped(), 2);
     }
@@ -124,8 +136,26 @@ mod tests {
     #[test]
     fn everything_written_reads_back() {
         let texts =
-            metadata_to_wire(&Metadata::none().with(key("a:b"), MetadataValue::Flag(false)));
+            metadata_to_wire(&Metadata::none().with(key("a:b"), MetadataValue::Flag(false)))
+                .expect("writes");
         assert!(metadata_from_wire(&texts).is_ok());
         assert!(texts.iter().all(|t| !t.contains("unknown")));
+    }
+
+    /// Row `codec.metadata-one-count` (A4): a second `untyped` text is refused (N texts would add up to N x the bound).
+    #[test]
+    fn a_second_untyped_text_is_refused() {
+        let one = json!({"untyped": 1}).to_string();
+        assert!(metadata_from_wire(&[one.clone(), one]).is_err());
+    }
+
+    /// Row `codec.metadata-writer-bound` (A2): the writer refuses a count the reader would refuse.
+    #[test]
+    fn the_writer_refuses_a_count_over_the_bound() {
+        let mut metadata = Metadata::none();
+        for _ in 0..=UNTYPED_MAX {
+            metadata = metadata.with_untyped();
+        }
+        assert!(metadata_to_wire(&metadata).is_err());
     }
 }

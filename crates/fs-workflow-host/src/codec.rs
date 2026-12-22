@@ -39,8 +39,10 @@ fn many(fields: &Fields, key: &str) -> Option<Vec<String>> {
 }
 
 /// The shipped layer of a record as fields.
-#[must_use]
-pub fn shipped_fields(layer: &ShippedLayer) -> Fields {
+///
+/// # Errors
+/// `bad-arguments` (`stored-record`): the metadata could not be written as the reader reads it.
+pub fn shipped_fields(layer: &ShippedLayer) -> Result<Fields, Refusal> {
     let workflow = &layer.workflow;
     let mut fields = Fields::new();
     fields.insert(TITLE.into(), vec![workflow.title.to_wire()]);
@@ -53,11 +55,11 @@ pub fn shipped_fields(layer: &ShippedLayer) -> Fields {
     fields.insert(STEPS.into(), steps.collect());
     let foreign = workflow.foreign.iter().map(foreign_to_wire);
     fields.insert(FOREIGN.into(), foreign.collect());
-    fields.insert(METADATA.into(), metadata_to_wire(&workflow.metadata));
+    fields.insert(METADATA.into(), metadata_to_wire(&workflow.metadata)?);
     if let Some(version) = &layer.version {
         fields.insert(VERSION.into(), vec![version.to_string()]);
     }
-    fields
+    Ok(fields)
 }
 
 /// The own layer of a record as fields (nothing stated = empty fields: the record is as shipped).

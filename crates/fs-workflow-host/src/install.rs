@@ -86,7 +86,7 @@ impl LayerStore for InstallStore<'_> {
 
     fn keep<'a>(&'a self, name: &'a WorkflowName, record: WorkflowRecord) -> Stored<'a, ()> {
         Box::pin(async move {
-            let fields = shipped_fields(&record.parent);
+            let fields = shipped_fields(&record.parent)?;
             self.shipped
                 .put_shipped(&kind(), &record_name(name)?, fields)
                 .await
