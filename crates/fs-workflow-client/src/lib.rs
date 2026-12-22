@@ -8,18 +8,28 @@
 //! workflow asks for is only a REQUEST; what the link may do is the meet of it and the starter's permit.
 
 mod fake;
+mod fake_runner;
 mod handle;
+mod input;
 pub mod kit;
+pub mod kit_run;
 mod link;
 mod permit;
 mod port;
+mod report;
 mod request;
+mod runner;
 mod seat;
 
 pub use fake::FakeDoor;
+pub use fake_runner::{FakeRunner, Scripted};
+pub use fs_kernel_types::CommandWord;
 pub use handle::{HandleBook, RunHandle};
+pub use input::{FieldValue, RunInput};
 pub use link::RunLink;
 pub use permit::{CommandKey, Permit};
 pub use port::{Refused, RunStarter};
+pub use report::RunReport;
 pub use request::{StartRequest, WorkflowName};
+pub use runner::RunWorkflow;
 pub use seat::Seat;

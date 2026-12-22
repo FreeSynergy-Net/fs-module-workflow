@@ -23,8 +23,9 @@ impl FakeDoor {
     }
 }
 
-impl RunStarter for FakeDoor {
-    fn start(&self, by: &Seat, request: &StartRequest) -> Result<RunLink, Refused> {
+impl FakeDoor {
+    /// What the door would grant, without making a run.
+    fn grant(&self, by: &Seat, request: &StartRequest) -> Result<(Permit, u32), Refused> {
         let (permit, depth) = match by {
             Seat::Person => (self.starter.meet(request.asked()), 1),
             Seat::InRun(handle) => {
@@ -42,6 +43,17 @@ impl RunStarter for FakeDoor {
         if depth > self.depth_limit {
             return Err(Refused::TooDeep);
         }
+        Ok((permit, depth))
+    }
+}
+
+impl RunStarter for FakeDoor {
+    fn start(&self, by: &Seat, request: &StartRequest) -> Result<RunLink, Refused> {
+        let (permit, depth) = self.grant(by, request)?;
         Ok(self.book.issue(permit, depth))
+    }
+
+    fn may_start(&self, by: &Seat, request: &StartRequest) -> Result<(), Refused> {
+        self.grant(by, request).map(|_| ())
     }
 }

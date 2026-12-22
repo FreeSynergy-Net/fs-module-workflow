@@ -21,4 +21,14 @@ pub trait RunStarter {
     /// # Errors
     /// [`Refused`]: the seat may not start a run, or the runs are too deep.
     fn start(&self, by: &Seat, request: &StartRequest) -> Result<RunLink, Refused>;
+
+    /// Would the door start this run? A read-only question: it creates no run and changes nothing; a component uses it to lock a
+    /// control. The default refuses (fail closed): an implementor that starts runs says so by answering it.
+    ///
+    /// # Errors
+    /// [`Refused`]: the same refusal `start` would give.
+    fn may_start(&self, by: &Seat, request: &StartRequest) -> Result<(), Refused> {
+        let _ = (by, request);
+        Err(Refused::Forbidden("may-start-not-answered"))
+    }
 }
