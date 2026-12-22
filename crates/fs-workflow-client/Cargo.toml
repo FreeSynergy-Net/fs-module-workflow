@@ -1,0 +1,15 @@
+[package]
+name = "fs-workflow-client"
+description = "The client side of starting a workflow run: the port `RunStarter` (what the door-made run link answers), its conformance rows and a fake; no door code, no network"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = ["freesynergy"]
+rust-version.workspace = true
+
+[lib]
+name = "fs_workflow_client"
+
+[dependencies]

@@ -1370,6 +1370,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-workflow-client"
+version = "0.0.3"
+
+[[package]]
 name = "fs-workflow-host"
 version = "0.0.3"
 dependencies = [
