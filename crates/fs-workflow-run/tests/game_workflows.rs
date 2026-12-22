@@ -86,7 +86,7 @@ fn targets(answer: Answer) -> CallTargets {
     };
     let declaration = || {
         let mut facts = Vec::new();
-        for word in ["start", "move", "end", "show", "finish"] {
+        for word in ["start", "move", "end", "show", "finish", "reply"] {
             facts.push(fact("Match", word, "Update"));
         }
         for word in ["play", "path"] {
@@ -159,13 +159,24 @@ fn each_passes_the_plan_check_with_only_the_three_task_keys() {
     }
 }
 
-/// CUT section 5a: the state is ONE command (`match.move`: every rule inside, all or nothing); the show comes after it
-/// and `match.finish` last (the object itself knows whether the match is over; nothing asks it from outside).
+/// CUT section 5a (A2 M1+M2): the state is ONE command (`match.move`: every rule inside, all or nothing); `match.finish` holds the
+/// state follow-ups and `match.reply` is the computer's state step: every state step comes BEFORE any picture; then the shows
+/// play the committed moves in history order (the object itself answers
+/// "nothing to do" when the computer is not next; nothing asks it from outside).
 #[test]
-fn a_move_is_one_state_command_then_the_show_then_the_finish() {
+fn a_move_is_one_state_command_then_every_state_step_then_the_shows() {
     let (outcome, sent) = run("game.move.shown", Answer::Yes, None);
     assert!(matches!(outcome, RunOutcome::Finished));
-    assert_eq!(sent, ["match.move", "match.show", "match.finish"]);
+    assert_eq!(
+        sent,
+        [
+            "match.move",
+            "match.finish",
+            "match.reply",
+            "match.show",
+            "match.show"
+        ]
+    );
 }
 
 /// The workflow decides nothing: no switch, no operator question (every refusal is a named refusal of the command).
@@ -197,6 +208,17 @@ fn a_refused_move_shows_nothing() {
     );
 }
 
+/// A2 M1: a picture that fails skips nothing of the state: `match.finish` and `match.reply` ran before any show.
+#[test]
+fn a_failed_show_skips_no_state_step() {
+    let (_, sent) = run("game.move.shown", Answer::Yes, Some("match.show"));
+    assert_eq!(
+        sent,
+        ["match.move", "match.finish", "match.reply", "match.show"],
+        "every state step comes before the first show"
+    );
+}
+
 /// A failed show never undoes the move: the state command is sent once and no other state command follows.
 #[test]
 fn a_failed_show_never_undoes_the_move() {
@@ -215,7 +237,7 @@ fn every_game_workflow_is_one_short_run() {
     for (name, _, _) in GAME {
         let plan = Plan::read(&load(name)).expect("a plan");
         assert!(
-            plan.steps.len() <= 4,
+            plan.steps.len() <= 6,
             "{name}: {} steps is not one short run",
             plan.steps.len()
         );

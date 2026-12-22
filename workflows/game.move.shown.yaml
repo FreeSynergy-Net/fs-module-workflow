@@ -15,6 +15,20 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
+  - finish:
+      call: finish:0.0.1@fs
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+  - reply:
+      call: reply:0.0.1@fs
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
   - show:
       call: show:0.0.1@fs
       metadata:
@@ -22,8 +36,8 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-  - finish:
-      call: finish:0.0.1@fs
+  - reply-show:
+      call: show:0.0.1@fs
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
