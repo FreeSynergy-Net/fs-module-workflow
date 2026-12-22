@@ -43,7 +43,7 @@ pub struct ImportReport {
     pub aliases: usize,
     /// Alias rows whose new name is no workflow of this import, or lines of the table that are no row.
     pub aliases_unmatched: usize,
-    /// YAML files one folder below that are not flows (`run/rules.yaml`): skipped, named here.
+    /// YAML files one folder below (read flat): skipped, named here.
     pub skipped: Vec<String>,
     /// Per file.
     pub per_file: Vec<FileReport>,

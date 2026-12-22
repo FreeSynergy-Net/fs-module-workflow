@@ -2,11 +2,11 @@
 //! at start (WO-4); it reads files and nothing else, and writes nothing.
 
 use std::collections::BTreeMap;
-use std::io::Read as _;
 use std::path::Path;
 
 use fs_workflow::Workflow;
 
+use crate::bounded::bounded_text;
 use crate::{AliasTable, ImportReport, Walker};
 
 /// What a folder gave.
@@ -18,13 +18,23 @@ pub struct Imported {
     pub report: ImportReport,
 }
 
-/// Reads every `*.yaml` directly in `dir` (not below: `run/rules.yaml` is no flow and is only named in `report.skipped`) and
+/// Reads every `*.yaml` directly in `dir` (not below: a subfolder is only named in `report.skipped`; the shipped place is read by [`import_shipped`]) and
 /// attaches the aliases of `aliases_tsv` when given. A file that is refused is listed in `report.failed`; the rest goes on.
 ///
 /// # Errors
 /// The `std::io::Error` of reading the folder itself.
 pub fn import_dir(dir: &Path, aliases_tsv: Option<&Path>) -> std::io::Result<Imported> {
-    import_dir_in(dir, aliases_tsv, false)
+    import_dir_in(dir, aliases_tsv, Reading::flat_folder())
+}
+
+/// The SHIPPED folder of the system: the flow files directly in `dir` AND those in its direct subfolders (one folder per package that
+/// ships flows, `dir/<module>/*.yaml`, plain files only, a link is never followed). One owner per flow name: a second file that brings
+/// a name already read is refused into `report.failed` naming both files.
+///
+/// # Errors
+/// The `std::io::Error` of reading the folder itself.
+pub fn import_shipped(dir: &Path, aliases_tsv: Option<&Path>) -> std::io::Result<Imported> {
+    import_dir_in(dir, aliases_tsv, Reading::shipped_folder())
 }
 
 /// [`import_dir`] with nested `do` bodies made flat steps (deterministic ids, see [`crate::flatten`]): the reading the runner's
@@ -33,10 +43,47 @@ pub fn import_dir(dir: &Path, aliases_tsv: Option<&Path>) -> std::io::Result<Imp
 /// # Errors
 /// The `std::io::Error` of reading the folder itself.
 pub fn import_dir_flat(dir: &Path, aliases_tsv: Option<&Path>) -> std::io::Result<Imported> {
-    import_dir_in(dir, aliases_tsv, true)
+    import_dir_in(
+        dir,
+        aliases_tsv,
+        Reading {
+            flat: true,
+            ..Reading::flat_folder()
+        },
+    )
 }
 
-fn import_dir_in(dir: &Path, aliases_tsv: Option<&Path>, flat: bool) -> std::io::Result<Imported> {
+/// How a folder is read.
+#[derive(Clone, Copy)]
+struct Reading {
+    /// Nested `do` bodies become flat steps.
+    flat: bool,
+    /// Direct subfolders hold flows too, and a flow name has one owner.
+    below: bool,
+}
+
+impl Reading {
+    fn flat_folder() -> Self {
+        Self {
+            flat: false,
+            below: false,
+        }
+    }
+
+    fn shipped_folder() -> Self {
+        Self {
+            flat: false,
+            below: true,
+        }
+    }
+}
+
+fn import_dir_in(
+    dir: &Path,
+    aliases_tsv: Option<&Path>,
+    reading: Reading,
+) -> std::io::Result<Imported> {
+    let flat = reading.flat;
     let mut files: Vec<_> = std::fs::read_dir(dir)?
         .filter_map(Result::ok)
         .map(|e| e.path())
@@ -48,7 +95,17 @@ fn import_dir_in(dir: &Path, aliases_tsv: Option<&Path>, flat: bool) -> std::io:
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_default();
-        if path.is_dir() {
+        let is_link = path
+            .symlink_metadata()
+            .is_ok_and(|m| m.file_type().is_symlink());
+        if reading.below && is_link {
+            // a link is never followed (it could pull a file of another place into the list)
+            out.report
+                .failed
+                .push((name, "a link is not read".to_owned()));
+        } else if path.is_dir() && reading.below {
+            read_package_folder(path, &name, &mut out, flat);
+        } else if path.is_dir() {
             out.report.skipped.extend(yaml_names(path, &name));
         } else if path.extension().is_some_and(|e| e == "yaml") {
             read_file(path, &name, &mut out, flat);
@@ -70,6 +127,34 @@ fn import_dir_in(dir: &Path, aliases_tsv: Option<&Path>, flat: bool) -> std::io:
     Ok(out)
 }
 
+/// One folder of the shipped place (`<module>/*.yaml`): its plain files are flows; a folder or a link inside is not read.
+fn read_package_folder(dir: &Path, prefix: &str, out: &mut Imported, flat: bool) {
+    let mut files: Vec<_> = std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .filter_map(Result::ok)
+        .map(|e| e.path())
+        .collect();
+    files.sort();
+    for path in files {
+        let name = format!(
+            "{prefix}/{}",
+            path.file_name()
+                .map(|n| n.to_string_lossy())
+                .unwrap_or_default()
+        );
+        let plain = path.symlink_metadata().is_ok_and(|m| m.is_file());
+        if !plain {
+            out.report.failed.push((
+                name,
+                "only plain files are read below the folder".to_owned(),
+            ));
+        } else if path.extension().is_some_and(|e| e == "yaml") {
+            read_file(&path, &name, out, flat);
+        }
+    }
+}
+
 fn yaml_names(dir: &Path, prefix: &str) -> Vec<String> {
     let mut names: Vec<String> = std::fs::read_dir(dir)
         .into_iter()
@@ -86,49 +171,6 @@ fn yaml_names(dir: &Path, prefix: &str) -> Vec<String> {
     names
 }
 
-/// The most bytes of ONE flow file the folder reader takes (a security floor: the real flows are below 100 KB). A larger file is
-/// refused into `report.failed`; the bound is also what keeps the reader's alias expansion small (it scales with the input).
-pub const FILE_LIMIT_BYTES: u64 = 4 * 1024 * 1024;
-
-/// The text of `path`: a REGULAR file only (a link, a FIFO or a device is refused, never opened) and at most
-/// [`FILE_LIMIT_BYTES`].
-fn bounded_text(path: &Path) -> Result<String, String> {
-    let kind = std::fs::symlink_metadata(path).map_err(|e| e.to_string())?;
-    if !kind.is_file() {
-        return Err("not a regular file (a link, pipe or device is not read)".to_owned());
-    }
-    let file = open_plain(path)?;
-    if !file.metadata().map_err(|e| e.to_string())?.is_file() {
-        return Err("not a regular file (a link, pipe or device is not read)".to_owned());
-    }
-    let mut raw = Vec::new();
-    file.take(FILE_LIMIT_BYTES + 1)
-        .read_to_end(&mut raw)
-        .map_err(|e| e.to_string())?;
-    if u64::try_from(raw.len()).unwrap_or(u64::MAX) > FILE_LIMIT_BYTES {
-        return Err(format!("too large (more than {FILE_LIMIT_BYTES} bytes)"));
-    }
-    String::from_utf8(raw).map_err(|e| e.to_string())
-}
-
-/// Opens `path` for reading. On Unix with `O_NOFOLLOW | O_NONBLOCK`: a link swapped in after the metadata check is refused and a
-/// FIFO swapped in cannot block the open itself; the handle check that follows then refuses it.
-#[cfg(unix)]
-fn open_plain(path: &Path) -> Result<std::fs::File, String> {
-    use std::os::unix::fs::OpenOptionsExt as _;
-    std::fs::OpenOptions::new()
-        .read(true)
-        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
-        .open(path)
-        .map_err(|e| e.to_string())
-}
-
-/// Opens `path` for reading (the link check before it is `symlink_metadata`).
-#[cfg(not(unix))]
-fn open_plain(path: &Path) -> Result<std::fs::File, String> {
-    std::fs::File::open(path).map_err(|e| e.to_string())
-}
-
 fn read_file(path: &Path, name: &str, out: &mut Imported, flat: bool) {
     out.report.files += 1;
     match bounded_text(path) {
@@ -139,6 +181,19 @@ fn read_file(path: &Path, name: &str, out: &mut Imported, flat: bool) {
             Walker.walk(&text, name)
         } {
             Err(e) => out.report.failed.push((name.to_owned(), e.to_string())),
+            Ok(walked)
+                if out
+                    .workflows
+                    .iter()
+                    .any(|w| w.name() == walked.workflow.name()) =>
+            {
+                // one owner per flow name: the first file keeps it
+                let why = format!(
+                    "the flow name `{}` is already owned by another file",
+                    walked.workflow.name()
+                );
+                out.report.failed.push((name.to_owned(), why));
+            }
             Ok(walked) => {
                 out.report.imported += 1;
                 if !walked.report.swf_parsed {
@@ -191,33 +246,4 @@ fn tally(out: &mut Imported) {
     }
     out.report.steps_per_kind = kinds;
     out.report.foreign_per_reason = reasons;
-}
-
-#[cfg(all(test, unix))]
-mod tests {
-    use super::*;
-
-    /// Red proof (T2): a FIFO where a file was does NOT block the open (without `O_NONBLOCK` a FIFO with no writer blocks it
-    /// forever); the open returns and the handle check refuses it. A timeout makes a regression fail instead of hang.
-    #[test]
-    fn a_pipe_does_not_block_the_open() {
-        let dir = tempfile::tempdir().unwrap();
-        let pipe = dir.path().join("pipe.yaml");
-        let made = std::process::Command::new("mkfifo")
-            .arg(&pipe)
-            .status()
-            .is_ok_and(|s| s.success());
-        if !made {
-            return;
-        }
-        let (tx, rx) = std::sync::mpsc::channel();
-        std::thread::spawn(move || {
-            let opened = open_plain(&pipe).and_then(|f| f.metadata().map_err(|e| e.to_string()));
-            let _ = tx.send(opened.map(|m| m.is_file()));
-        });
-        let got = rx
-            .recv_timeout(std::time::Duration::from_secs(5))
-            .expect("the open of a pipe must return promptly");
-        assert_eq!(got, Ok(false), "the pipe is opened but is no regular file");
-    }
 }

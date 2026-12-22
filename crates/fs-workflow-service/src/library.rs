@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use fs_types::CheckedName as _;
 use fs_workflow::Workflow;
-use fs_workflow_import_swf::{FileReport, ImportReport, import_dir};
+use fs_workflow_import_swf::{FileReport, ImportReport, import_dir, import_shipped};
 
 /// The default folder, shipped as data: its name below the system share place (a package puts the flow files there).
 const DEFAULT: &str = include_str!("../data/default-sources.txt");
@@ -76,7 +76,12 @@ impl Library {
     /// The folder cannot be read.
     pub fn load(sources: &Sources) -> io::Result<Self> {
         let aliases = sources.aliases();
-        let got = import_dir(sources.dir(), aliases.as_deref())?;
+        // the SHIPPED place holds one folder per package that ships flows; a folder the caller named is read flat
+        let got = if sources.named {
+            import_dir(sources.dir(), aliases.as_deref())?
+        } else {
+            import_shipped(sources.dir(), aliases.as_deref())?
+        };
         Ok(Self {
             workflows: got.workflows,
             report: got.report,
@@ -143,6 +148,19 @@ mod tests {
         assert_eq!(windows.dir(), anchor.join("workflows"));
         assert!(windows.dir().starts_with(&anchor));
         assert!(!windows.named);
+    }
+
+    /// Row `service.lists-package-folders`: a flow in `workflows/<module>/` is listed from the SHIPPED place (proposal B, W1).
+    #[test]
+    fn a_flow_in_a_package_folder_is_listed() {
+        let flow = "document:\n  dsl: 1.0.3\n  namespace: freesynergy.net\n  name: shipped.flow\n  version: 0.0.1\ndo:\n  - one:\n      call: act:1.0.0@fs\n";
+        let anchor = tempfile::tempdir().unwrap();
+        let dir = anchor.path().join("workflows").join("workflow");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("shipped.flow.yaml"), flow).unwrap();
+        let library =
+            Library::load(&Sources::shipped_in(Some(anchor.path().to_path_buf()))).unwrap();
+        assert_eq!(library.workflows().len(), 1);
     }
 
     /// No place from the system: an empty folder name, so nothing is read from the working folder and the list is empty.

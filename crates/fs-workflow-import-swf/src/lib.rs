@@ -11,6 +11,7 @@
 //! Expressions (`${ ... }`) are kept as text and never evaluated.
 
 mod aliases;
+mod bounded;
 mod check;
 mod directory;
 mod expressions;
@@ -25,8 +26,9 @@ mod swf_yaml;
 mod walker;
 
 pub use aliases::AliasTable;
+pub use bounded::FILE_LIMIT_BYTES;
 pub use check::{FileCheck, StepCheck, SwfCheck};
-pub use directory::{FILE_LIMIT_BYTES, Imported, import_dir, import_dir_flat};
+pub use directory::{Imported, import_dir, import_dir_flat, import_shipped};
 pub use flatten::flatten;
 pub use made::{STEP_WORD, WORKFLOW_WORD};
 pub use report::{FileReport, ImportReport};
