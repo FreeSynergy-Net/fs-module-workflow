@@ -97,8 +97,10 @@ impl RunStarter for FakeRunner {
     }
 }
 
+// The fake answers at once; the port is async because the real adapter awaits the door.
 impl RunWorkflow for FakeRunner {
-    fn run(
+    #[allow(clippy::unused_async_trait_impl)]
+    async fn run(
         &self,
         request: &StartRequest,
         input: &RunInput,
@@ -129,7 +131,12 @@ impl RunWorkflow for FakeRunner {
         }
     }
 
-    fn may_run(&self, request: &StartRequest, within: Option<&RunHandle>) -> Result<(), Refused> {
+    #[allow(clippy::unused_async_trait_impl)]
+    async fn may_run(
+        &self,
+        request: &StartRequest,
+        within: Option<&RunHandle>,
+    ) -> Result<(), Refused> {
         self.door.may_start(&self.seat(within), request)
     }
 }

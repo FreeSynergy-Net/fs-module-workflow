@@ -1374,6 +1374,7 @@ name = "fs-workflow-client"
 version = "0.0.3"
 dependencies = [
  "fs-kernel-types",
+ "futures-executor",
 ]
 
 [[package]]

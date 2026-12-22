@@ -21,7 +21,7 @@ mod request;
 mod runner;
 mod seat;
 
-pub use fake::FakeDoor;
+pub use fake::{FakeDoor, ProfileName};
 pub use fake_runner::{FakeRunner, Scripted};
 pub use fs_kernel_types::CommandWord;
 pub use handle::{HandleBook, RunHandle};

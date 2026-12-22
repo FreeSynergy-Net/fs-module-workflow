@@ -1,14 +1,16 @@
-//! The port a component runs a workflow through: rows against the fake runner.
+//! The port a component runs a workflow through: the kit rows and the scripted rows against the fake runner.
+
+use std::future::Future;
 
 use fs_kernel_types::{CheckedName, CommandWord, ObjectId};
 use fs_workflow_client::{
-    FakeDoor, FakeRunner, FieldValue, Refused, RunInput, RunLink, RunReport, RunStarter,
-    RunWorkflow, Scripted, Seat, StartRequest, WorkflowName, kit, kit_run,
+    FakeRunner, FieldValue, Refused, RunInput, RunLink, RunReport, RunStarter, RunWorkflow,
+    Scripted, Seat, StartRequest, WorkflowName, kit, kit_run,
 };
 
 fn runner_for(seat: Seat) -> FakeRunner {
     FakeRunner::new(
-        FakeDoor::new(kit::permit(&["records.read", "run.start"], 10), 3),
+        kit::door(kit::permit(&["records.read", "run.start"], 10), 3),
         seat,
     )
 }
@@ -21,89 +23,88 @@ fn word(text: &str) -> CommandWord {
     CommandWord::parse(text).expect("a word")
 }
 
-fn ask(name: &str) -> StartRequest {
-    StartRequest::new(
-        WorkflowName::parse(name).expect("a name"),
-        kit::permit(&["records.read"], 5),
-    )
+fn name(text: &str) -> WorkflowName {
+    WorkflowName::parse(text).expect("a name")
+}
+
+fn ask(text: &str) -> StartRequest {
+    StartRequest::new(name(text))
+}
+
+fn wait<T>(future: impl Future<Output = T>) -> T {
+    futures_executor::block_on(future)
+}
+
+fn refused(code: &str) -> RunReport {
+    RunReport::Refused {
+        code: word(code),
+        params: Vec::new(),
+    }
 }
 
 #[test]
 fn a_seat_the_door_refuses_gets_forbidden() {
-    kit_run::a_seat_the_door_refuses_gets_forbidden(runner_for);
+    wait(kit_run::a_seat_the_door_refuses_gets_forbidden(runner_for));
 }
 
 #[test]
 fn a_person_is_not_refused_by_the_door() {
-    kit_run::a_person_is_not_refused_by_the_door(runner_for);
+    wait(kit_run::a_person_is_not_refused_by_the_door(runner_for));
 }
 
 #[test]
 fn may_run_agrees_with_the_run() {
-    kit_run::may_run_agrees_with_the_run(runner_for);
+    wait(kit_run::may_run_agrees_with_the_run(runner_for));
 }
 
 #[test]
 fn a_forged_handle_is_refused_as_unknown_run() {
-    kit_run::a_forged_handle_is_refused_as_unknown_run(runner_for);
+    wait(kit_run::a_forged_handle_is_refused_as_unknown_run(
+        runner_for,
+    ));
 }
 
 #[test]
 fn the_depth_limit_keeps_its_own_code() {
-    let r = FakeRunner::new(
-        FakeDoor::new(kit::permit(&["run.start"], 10), 1),
-        Seat::Person,
-    );
-    let listing = StartRequest::new(
-        WorkflowName::parse("game.move.shown").expect("a name"),
-        kit::permit(&["run.start"], 5),
-    );
-    let first = r.start(&Seat::Person, &listing).expect("a first run");
-    let report = r.run(&listing, &RunInput::none(), Some(first.handle()));
-    assert_eq!(
-        report,
-        RunReport::Refused {
-            code: word("too-deep"),
-            params: Vec::new()
-        }
-    );
+    let r = FakeRunner::new(kit::door(kit::permit(&["run.start"], 10), 1), Seat::Person);
+    let first = r
+        .start(&Seat::Person, &ask("kit.chain"))
+        .expect("a first run");
+    let report = wait(r.run(&ask("kit.chain"), &RunInput::none(), Some(first.handle())));
+    assert_eq!(report, refused("too-deep"));
 }
 
 #[test]
 fn a_run_inside_a_run_without_the_start_command_keeps_its_own_code() {
     let r = runner();
     let silent = r
-        .start(
-            &Seat::Person,
-            &StartRequest::new(
-                WorkflowName::parse("game.move.shown").expect("a name"),
-                kit::permit(&["records.read"], 5),
-            ),
-        )
+        .start(&Seat::Person, &ask("kit.silent"))
         .expect("a first run");
-    let report = r.run(
-        &ask("game.move.shown"),
-        &RunInput::none(),
-        Some(silent.handle()),
-    );
+    let report = wait(r.run(&ask("kit.silent"), &RunInput::none(), Some(silent.handle())));
+    assert_eq!(report, refused("run-start-not-listed"));
+}
+
+#[test]
+fn a_workflow_naming_an_unknown_profile_is_refused_not_defaulted() {
+    use fs_workflow_client::FakeDoor;
+    let door = FakeDoor::new(kit::permit(&["records.read"], 5), 3)
+        .with_workflow(name("kit.ghost"), word("no-such-profile"));
+    let r = FakeRunner::new(door, Seat::Person);
     assert_eq!(
-        report,
-        RunReport::Refused {
-            code: word("run-start-not-listed"),
-            params: Vec::new()
-        }
+        wait(r.run(&ask("kit.ghost"), &RunInput::none(), None)),
+        refused("forbidden")
     );
 }
 
 #[test]
-fn a_refused_seat_starts_nothing_and_may_start_makes_no_run() {
+fn a_refused_seat_starts_nothing_and_may_run_makes_no_run() {
     let r = runner();
     for seat in [Seat::Ai, Seat::Bot, Seat::Module] {
-        let _ = runner_for(seat).run(&ask("game.move.shown"), &RunInput::none(), None);
+        let _ = wait(runner_for(seat).run(&ask("game.move.shown"), &RunInput::none(), None));
     }
-    let _ = r.may_run(&ask("game.move.shown"), None);
+    let _ = wait(r.may_run(&ask("game.move.shown"), None));
     assert_eq!(r.runs_started(), 0, "a refusal or a question made a run");
-    let _ = r.run(&ask("game.move.shown"), &RunInput::none(), None);
+    let _ = wait(r.run(&ask("game.move.shown"), &RunInput::none(), None));
     assert_eq!(r.runs_started(), 1);
 }
 
@@ -115,11 +116,11 @@ fn a_refusal_keeps_its_code_and_params_unchanged() {
         (word("now"), "9".to_owned()),
     ];
     r.script(
-        WorkflowName::parse("game.move.shown").expect("a name"),
+        name("game.move.shown"),
         Scripted::Refuses(word("match-changed"), params.clone()),
     );
     assert_eq!(
-        r.run(&ask("game.move.shown"), &RunInput::none(), None),
+        wait(r.run(&ask("game.move.shown"), &RunInput::none(), None)),
         RunReport::Refused {
             code: word("match-changed"),
             params
@@ -135,11 +136,11 @@ fn choice_needed_is_a_refusal_with_the_options_as_params() {
         (word("option"), "knight".to_owned()),
     ];
     r.script(
-        WorkflowName::parse("game.move.shown").expect("a name"),
+        name("game.move.shown"),
         Scripted::Refuses(word("choice-needed"), options.clone()),
     );
     let RunReport::Refused { code, params } =
-        r.run(&ask("game.move.shown"), &RunInput::none(), None)
+        wait(r.run(&ask("game.move.shown"), &RunInput::none(), None))
     else {
         panic!("choice-needed is a refusal");
     };
@@ -151,11 +152,11 @@ fn choice_needed_is_a_refusal_with_the_options_as_params() {
 fn a_waiting_run_names_the_step_a_person_must_confirm() {
     let r = runner();
     r.script(
-        WorkflowName::parse("object.delete.confirmed").expect("a name"),
+        name("object.delete.confirmed"),
         Scripted::Waits(word("confirm")),
     );
     assert_eq!(
-        r.run(&ask("object.delete.confirmed"), &RunInput::none(), None),
+        wait(r.run(&ask("object.delete.confirmed"), &RunInput::none(), None)),
         RunReport::Waiting {
             step: word("confirm")
         }
@@ -165,12 +166,11 @@ fn a_waiting_run_names_the_step_a_person_must_confirm() {
 #[test]
 fn the_input_arrives_as_given_objects_by_reference() {
     let r = runner();
-    let piece = ObjectId([7; 16]);
     let input = RunInput::none()
-        .with_ref(word("piece"), piece)
+        .with_ref(word("piece"), ObjectId([7; 16]))
         .with_field(word("to"), FieldValue::Text("c4".to_owned()))
         .with_field(word("expect"), FieldValue::Whole(7));
-    let _ = r.run(&ask("game.move.shown"), &input, None);
+    let _ = wait(r.run(&ask("game.move.shown"), &input, None));
     assert_eq!(r.last_input(), Some(input));
 }
 
@@ -185,6 +185,27 @@ fn a_starter_that_does_not_answer_may_start_is_refused() {
     }
     assert!(matches!(
         Silent.may_start(&Seat::Person, &ask("game.move.shown")),
+        Err(Refused::Forbidden(_))
+    ));
+}
+
+/// The same for the component port: a runner that does not answer `may_run` refuses it.
+#[test]
+fn a_runner_that_does_not_answer_may_run_is_refused() {
+    struct Silent;
+    impl RunWorkflow for Silent {
+        #[allow(clippy::unused_async_trait_impl)]
+        async fn run(
+            &self,
+            _: &StartRequest,
+            _: &RunInput,
+            _: Option<&fs_workflow_client::RunHandle>,
+        ) -> RunReport {
+            refused("forbidden")
+        }
+    }
+    assert!(matches!(
+        wait(Silent.may_run(&ask("game.move.shown"), None)),
         Err(Refused::Forbidden(_))
     ));
 }
