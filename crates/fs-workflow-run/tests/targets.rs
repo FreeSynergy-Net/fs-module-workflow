@@ -2,10 +2,10 @@
 
 use std::cell::RefCell;
 
-use fs_interfaces::module::{Applied, CommandFacts, Declaration, Page, PageQuery, Refusal, kinds};
-use fs_interfaces::object::{Command, CommandKey, Dispatch, Keyed, KindName, Node, Reply, TreeAsk};
-use fs_types::CheckedName;
-use fs_types::WorkflowName;
+use fs_kernel_interfaces::module::{Applied, CommandFacts, Declaration, Page, PageQuery, Refusal, kinds};
+use fs_kernel_interfaces::object::{Command, CommandKey, Dispatch, Keyed, KindName, Node, Reply, TreeAsk};
+use fs_kernel_types::CheckedName;
+use fs_kernel_types::WorkflowName;
 use fs_workflow_run::kit::exec::block_on;
 use fs_workflow_run::kit::fake::{AskTarget, call, id};
 use fs_workflow_run::{
@@ -69,8 +69,8 @@ fn a_command_goes_out_with_the_kind_and_activity_of_its_declaration() {
     let link = Recording::default();
     let target = CommandTarget::new("fs", declaration());
     let with = [
-        fs_interfaces::module::Value::new("id", "rec-1"),
-        fs_interfaces::module::Value::new("title", "T"),
+        fs_kernel_interfaces::module::Value::new("id", "rec-1"),
+        fs_kernel_interfaces::module::Value::new("title", "T"),
     ];
     let called =
         block_on(target.call(&call("workflow.delete:0.0.1@fs"), &with, &link)).expect("applied");

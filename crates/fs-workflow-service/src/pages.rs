@@ -3,7 +3,7 @@
 //! Pattern: Strategy in a Registry (`FormTable`, one object per form) + Adapter (values of the library as `RecordView`). A new
 //! form is one more entry; no `match` on the form name. Read only: no page carries a command in `may`.
 
-use fs_interfaces::module::{Page, PageQuery, RecordView, Refusal, kinds};
+use fs_kernel_interfaces::module::{Page, PageQuery, RecordView, Refusal, kinds};
 use fs_kernel_service_kit::forms::{FormKey, FormTable};
 
 use fs_workflow::Workflow;

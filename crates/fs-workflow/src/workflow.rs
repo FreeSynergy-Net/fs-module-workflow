@@ -2,7 +2,7 @@
 
 use crate::{Body, Foreign, Metadata, Shown, Step, WorkflowProblem};
 use fs_kernel_types::WorkflowName;
-use fs_types::{MultilineText, Text};
+use fs_kernel_types::{MultilineText, Text};
 
 /// Pattern: Composite – a workflow as the read slice shows it: the fields of the kind `workflows`. The steps keep the order of
 /// the source; the id of a step is unique in the list. Nothing here runs or evaluates.

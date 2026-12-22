@@ -1,8 +1,8 @@
 //! Pattern: Adapter (our objects to the generic reading) – a [`Workflow`] as the things to make: the record `workflows`
 //! (place 0) and one added `step.add` per step, each with the fields of `commands.toml`.
 
-use fs_interfaces::object::{Made, Reading};
-use fs_types::{BasicValue, CheckedName};
+use fs_kernel_interfaces::object::{Made, Reading};
+use fs_kernel_types::{BasicValue, CheckedName};
 use fs_workflow::{Foreign, Shown, Step, Workflow};
 
 /// The word that makes the workflow record.

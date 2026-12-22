@@ -1,7 +1,7 @@
 //! Pattern: Adapter in a Registry – the format package that reads Serverless Workflow YAML files into the workflow module's
 //! objects (`fs_workflow::Workflow`, `Step`, `Foreign`). It loses nothing: what has no object stays a foreign part.
 //!
-//! - [`SwfYaml`] is the `fs_interfaces::object::Format` of the package (reads only; export is a later slice).
+//! - [`SwfYaml`] is the `fs_kernel_interfaces::object::Format` of the package (reads only; export is a later slice).
 //! - [`Walker`] is the thin reader over `serde_norway` (every key kept, order kept); `swf-core` is used only as the CHECK
 //!   ([`SwfCheck`]): what it rejects or drops is named in the report, never trusted as the model (it drops the input of a `run` task).
 //! - [`import_dir`] reads a folder of flows plus the alias table and gives the workflows and an [`ImportReport`].

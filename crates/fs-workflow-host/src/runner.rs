@@ -1,7 +1,7 @@
 //! Pattern: Facade – the run entry of the host: start a stored workflow by name on the caller's own link, about a typed subject.
 
-use fs_interfaces::object::{Budget, Dispatch};
-use fs_types::WorkflowName;
+use fs_kernel_interfaces::object::{Budget, Dispatch};
+use fs_kernel_types::WorkflowName;
 use fs_workflow_run::{CallTargets, RunReport, Runner, Subject, TaskRegistry};
 
 use fs_object_host::RecordShelf;

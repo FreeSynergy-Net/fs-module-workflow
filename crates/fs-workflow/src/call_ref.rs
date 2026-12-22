@@ -1,6 +1,6 @@
 //! Pattern: Value Object – the call of a step as the source writes it (`build-ai:0.0.18@fs`), split once.
 
-use fs_types::TypeProblem;
+use fs_kernel_types::TypeProblem;
 
 /// The longest part of a call, in bytes.
 pub const CALL_PART_MAX: usize = 128;

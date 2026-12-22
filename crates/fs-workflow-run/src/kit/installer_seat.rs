@@ -1,6 +1,6 @@
 //! Pattern: Fake (Test Double) – the install identity of the package install, for the kit and the tests only.
 
-use fs_interfaces::module::{Refusal, kinds};
+use fs_kernel_interfaces::module::{Refusal, kinds};
 
 use crate::WriterRole;
 

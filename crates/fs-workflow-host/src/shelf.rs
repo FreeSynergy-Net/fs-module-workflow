@@ -3,11 +3,11 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the one refusal type of the contract
 
-use fs_interfaces::module::Refusal;
-use fs_interfaces::object::KindName;
+use fs_kernel_interfaces::module::Refusal;
+use fs_kernel_interfaces::object::KindName;
 use fs_object_host::{RecordName, RecordShelf};
-use fs_types::CheckedName as _;
-use fs_types::WorkflowName;
+use fs_kernel_types::CheckedName as _;
+use fs_kernel_types::WorkflowName;
 use fs_workflow::Workflow;
 use fs_workflow_run::{Reading, WorkflowRecord, WorkflowSource};
 

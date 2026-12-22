@@ -3,11 +3,11 @@
 //! Pattern: Specification built by a Factory Method in a Registry (`ConditionMaker`); the wrapper asks it about the values it
 //! has already cut for the asker, so a hidden value answers `Open` and is never found.
 
-use fs_interfaces::module::{Refusal, kinds};
-use fs_interfaces::object::{
+use fs_kernel_interfaces::module::{Refusal, kinds};
+use fs_kernel_interfaces::object::{
     Answer, Answering, Bound, Condition, ConditionMaker, Dispatch, Keyed, Makers, Registry,
 };
-use fs_types::Utc;
+use fs_kernel_types::Utc;
 
 use crate::names::SEARCH_LEAF;
 

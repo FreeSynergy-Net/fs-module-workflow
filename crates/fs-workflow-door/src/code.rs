@@ -4,8 +4,8 @@
 //! reasons of `data/own-reasons.txt` and `too-deep` as their own words and says `forbidden` for every other refusal of the door.
 //! Anything else (a refusal of a step) keeps the key of its kind. The words are the module's; nothing here makes a sentence.
 
-use fs_interfaces::module::Refusal;
-use fs_interfaces::object::Keyed as _;
+use fs_kernel_interfaces::module::Refusal;
+use fs_kernel_interfaces::object::Keyed as _;
 use fs_kernel_types::{CheckedName, CommandWord};
 
 const OWN: &str = include_str!("../data/own-reasons.txt");

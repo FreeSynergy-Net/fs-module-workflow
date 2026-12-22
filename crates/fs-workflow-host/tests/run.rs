@@ -81,7 +81,7 @@ fn a_bad_record_reference_is_refused_at_the_edge() {
 
 #[test]
 fn the_step_own_value_wins_over_the_subject() {
-    use fs_interfaces::module::Value;
+    use fs_kernel_interfaces::module::Value;
     let subject = Subject::of(RecordRef::parse("r1").unwrap())
         .with_field("a", "from-subject")
         .with_field("b", "b");

@@ -3,13 +3,13 @@
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
-use fs_interfaces::module::{
+use fs_kernel_interfaces::module::{
     Applied, CommandFacts, Context, Declaration, Page, PageQuery, Refusal, kinds,
 };
-use fs_interfaces::object::{Command, CommandKey, Dispatch, KindName, Node, Reply, TreeAsk};
+use fs_kernel_interfaces::object::{Command, CommandKey, Dispatch, KindName, Node, Reply, TreeAsk};
 use fs_object_host::{Layer, LayeredRecord, RecordName, RecordShelf, ShelfFuture, ShippedShelf};
 use fs_record_words::Fields;
-use fs_types::CheckedName as _;
+use fs_kernel_types::CheckedName as _;
 
 /// Pattern: Fake – records in memory, both ports of the host's shelf with the rules of its kit: `(kind, name, layer)` unique, a
 /// write replaces one layer, an empty own write drops the own row, `names` sorted.

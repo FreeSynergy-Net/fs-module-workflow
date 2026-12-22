@@ -3,9 +3,9 @@
 
 use std::fmt;
 
-use fs_types::MultilineText;
-use fs_types::WorkflowName;
-use fs_types::{BasicValue, CheckedName, Text};
+use fs_kernel_types::MultilineText;
+use fs_kernel_types::WorkflowName;
+use fs_kernel_types::{BasicValue, CheckedName, Text};
 use fs_workflow::{Metadata, MetadataKey, MetadataValue, Shown, Workflow};
 use serde_norway::{Mapping, Value};
 

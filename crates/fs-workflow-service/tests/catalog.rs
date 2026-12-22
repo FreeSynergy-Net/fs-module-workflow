@@ -1,10 +1,10 @@
 //! `catalog/forms.json` says what the form catalog of fs-interfaces (`forms.txt`) says about the forms it names (a red test where
 //! they drift apart), what the service draws is what the catalog declares, and nothing here writes.
 //!
-//! Pattern: Contract test - the file is the declaration, `fs_interfaces::forms` (the reader of forms.txt) is the contract. Every
+//! Pattern: Contract test - the file is the declaration, `fs_kernel_interfaces::forms` (the reader of forms.txt) is the contract. Every
 //! channel the module maps exists, a required one is mapped, the count and the art of every field fit.
 
-use fs_interfaces::forms::{Art, Channel, find_key};
+use fs_kernel_interfaces::forms::{Art, Channel, find_key};
 use fs_workflow_service::{FORM_CARDS, FORM_RECORD, FORM_ROWS, SEARCH_LEAF};
 use serde_json::Value;
 

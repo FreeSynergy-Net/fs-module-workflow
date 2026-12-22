@@ -1,12 +1,12 @@
 //! Pattern: Layered Record (the PROFILE shape of §7a.11 as a small additive adapter) – a workflow record is the SHIPPED parent plus
 //! the person's own layer; the resolved workflow reads OWN WINS over shipped, field by field (inherit / own / empty).
 //!
-//! The profile base is not reusable here yet (card, CHECKLIST): `fs_types::profile` is unreleased, `fs-settings` keeps a stand-in
+//! The profile base is not reusable here yet (card, CHECKLIST): `fs_kernel_types::profile` is unreleased, `fs-settings` keeps a stand-in
 //! (`ProfileSet`, settings-only, heavy), and `ProfileSubject::shipped` is the permit-floor rule (SHIPPED WINS). This type is the
 //! smallest piece that is missing: one parent, one own layer, own wins. It holds no rights and never writes anywhere.
 
-use fs_types::WorkflowName;
-use fs_types::{CheckedName, MultilineText, Text, TypeProblem};
+use fs_kernel_types::WorkflowName;
+use fs_kernel_types::{CheckedName, MultilineText, Text, TypeProblem};
 use fs_workflow::{Shown, Step, Workflow};
 
 /// The longest shipped version, in bytes.

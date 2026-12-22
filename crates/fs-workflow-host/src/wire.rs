@@ -5,9 +5,9 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the one refusal type of the contract
 
-use fs_interfaces::module::{Refusal, kinds};
+use fs_kernel_interfaces::module::{Refusal, kinds};
 use fs_kernel_formats::MediaType;
-use fs_types::{BasicValue as _, CheckedName as _, MultilineText, ObjectName, Text};
+use fs_kernel_types::{BasicValue as _, CheckedName as _, MultilineText, ObjectName, Text};
 use fs_workflow::{
     ActorType, CallRef, Foreign, ForeignReason, GateName, Shown, Step, StepActor, StepId,
     StepKindWord,
@@ -138,7 +138,7 @@ pub(crate) fn step_from_wire(text: &str) -> Back<Step> {
         GateName::parse(t).map_err(|_| unreadable())
     })?;
     step.bot_seat = optional(&map, "botSeat", |t| {
-        fs_interfaces::object::ProfileRef::named(t)
+        fs_kernel_interfaces::object::ProfileRef::named(t)
     })?;
     step.summary = optional(&map, "summary", Shown::<MultilineText>::from_wire)?;
     step.call = optional(&map, "call", |t| {

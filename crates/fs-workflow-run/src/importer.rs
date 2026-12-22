@@ -11,8 +11,8 @@
 use std::future::Future;
 use std::pin::Pin;
 
-use fs_interfaces::module::Refusal;
-use fs_types::WorkflowName;
+use fs_kernel_interfaces::module::Refusal;
+use fs_kernel_types::WorkflowName;
 
 use crate::ShippedLayer;
 

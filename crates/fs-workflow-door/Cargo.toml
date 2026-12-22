@@ -16,14 +16,13 @@ name = "fs_workflow_door"
 fs-workflow = { version = "0.3.0", path = "../fs-workflow", registry = "freesynergy" }
 fs-workflow-run = { version = "0.3.0", path = "../fs-workflow-run", registry = "freesynergy" }
 fs-workflow-client = { version = "0.3.0", path = "../fs-workflow-client", registry = "freesynergy" }
-fs-rpc = { version = "0.14", registry = "freesynergy" }
-fs-interfaces = { version = "0.8", registry = "freesynergy" }
-fs-types = { version = "0.2", registry = "freesynergy" }
-fs-kernel-types = { version = "0.2.2", registry = "freesynergy" }
+fs-rpc = { version = "0.14.4", registry = "freesynergy" }
+fs-kernel-interfaces = { version = "0.8.6", registry = "freesynergy" }
+fs-kernel-types = { version = "0.2.5", registry = "freesynergy" }
 sha2 = "0.11"
 
 [dev-dependencies]
 futures-executor = "0.3"
-fs-interfaces = { version = "0.8", registry = "freesynergy", features = ["fake"] }
+fs-kernel-interfaces = { version = "0.8.6", registry = "freesynergy", features = ["fake"] }
 fs-workflow-import-swf = { version = "0.3.0", path = "../fs-workflow-import-swf", registry = "freesynergy" }
 fs-workflow-run = { version = "0.3.0", path = "../fs-workflow-run", registry = "freesynergy", features = ["conformance"] }

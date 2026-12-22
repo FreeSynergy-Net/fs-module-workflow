@@ -4,8 +4,8 @@
 //! re-exported beside it.
 
 use crate::{ActorType, CallRef, Foreign, GateName, Shown, StepActor, StepId, StepKindWord};
-use fs_interfaces::object::ProfileRef;
-use fs_types::MultilineText;
+use fs_kernel_interfaces::object::ProfileRef;
+use fs_kernel_types::MultilineText;
 
 /// Pattern: Value Object – a step as the read slice shows it: the fields of the kind `steps`. Every part of the source that has
 /// no field here stays in `foreign`. A step with an unknown task key has no `kind_word` and all of its source in `foreign`.

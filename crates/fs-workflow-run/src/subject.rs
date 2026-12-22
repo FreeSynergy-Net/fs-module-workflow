@@ -4,7 +4,7 @@
 //! file: the `call` step gets the subject merged into its arguments (a step's own `with` wins on the same field). Expressions stay
 //! refused; the subject is data the caller of the run hands in, and the door still judges every command it ends in.
 
-use fs_interfaces::module::{Refusal, Value, kinds};
+use fs_kernel_interfaces::module::{Refusal, Value, kinds};
 
 /// The argument name of the record a command is about: the identity every kind brings (the base kind `Object`).
 pub const RECORD_FIELD: &str = "id";

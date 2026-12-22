@@ -2,10 +2,10 @@
 
 use std::path::Path;
 
-use fs_interfaces::module::{CommandFacts, Declaration};
-use fs_interfaces::object::{CommandKey, Format, KindName, ReadLimits, run_format};
+use fs_kernel_interfaces::module::{CommandFacts, Declaration};
+use fs_kernel_interfaces::object::{CommandKey, Format, KindName, ReadLimits, run_format};
 use fs_kernel_formats::KindKey;
-use fs_types::{BasicValue, CheckedName};
+use fs_kernel_types::{BasicValue, CheckedName};
 use fs_workflow_import_swf::{SwfCheck, SwfYaml, Walker, import_dir, register};
 
 const FIXTURES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures");
@@ -35,7 +35,7 @@ fn the_format_keeps_every_rule_of_the_kit_and_registers() {
         &declared(),
     );
     assert!(report.failures().is_empty(), "{:?}", report.failures());
-    let mut registry = fs_interfaces::object::Registry::new();
+    let mut registry = fs_kernel_interfaces::object::Registry::new();
     register(&mut registry).expect("registered");
     assert!(registry.get(format.spec().media_type.as_str()).is_some());
 }

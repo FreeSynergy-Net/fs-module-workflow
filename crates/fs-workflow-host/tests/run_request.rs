@@ -3,12 +3,12 @@
 mod common;
 
 use common::*;
-use fs_interfaces::module::Value;
-use fs_interfaces::object::{Command, CommandKey, KindName};
+use fs_kernel_interfaces::module::Value;
+use fs_kernel_interfaces::object::{Command, CommandKey, KindName};
 use fs_workflow_host::RunRequest;
 
 fn command(record: Option<&str>, args: &[(&str, &str)]) -> Command {
-    let kind = <KindName as fs_interfaces::object::CheckedName>::parse("Workflow").expect("a kind");
+    let kind = <KindName as fs_kernel_interfaces::object::CheckedName>::parse("Workflow").expect("a kind");
     let mut command = Command::new(
         kind,
         "Create",

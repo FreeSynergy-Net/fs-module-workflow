@@ -1,8 +1,8 @@
 //! Pattern: Walker – one entry of a `do` list becomes a [`Step`]: the fields that have a place, plus the whole raw task as a
 //! foreign part (lossless by construction) and the expressions of the task as a second one.
 
-use fs_interfaces::object::ProfileRef;
-use fs_types::{BasicValue, CheckedName, MultilineText};
+use fs_kernel_interfaces::object::ProfileRef;
+use fs_kernel_types::{BasicValue, CheckedName, MultilineText};
 use fs_workflow::{ActorType, CallRef, GateName, Shown, Step, StepActor, StepId, StepKindWord};
 use serde_norway::{Mapping, Value};
 

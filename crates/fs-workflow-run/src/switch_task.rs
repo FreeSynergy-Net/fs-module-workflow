@@ -1,6 +1,6 @@
 //! Pattern: Interpreter – the task key `switch`: routes on the answer of an earlier step.
 
-use fs_interfaces::object::Keyed;
+use fs_kernel_interfaces::object::Keyed;
 use fs_kernel_decision::{Answer, NeedKey, Needed, Pending};
 
 use crate::{Run, Running, Task, TaskOutcome, TaskStep, World};

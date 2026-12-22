@@ -4,11 +4,11 @@ use std::cell::RefCell;
 use std::fs;
 use std::path::Path;
 
-use fs_interfaces::module::{Applied, CommandFacts, Declaration, Page, PageQuery, Refusal, kinds};
-use fs_interfaces::object::{
+use fs_kernel_interfaces::module::{Applied, CommandFacts, Declaration, Page, PageQuery, Refusal, kinds};
+use fs_kernel_interfaces::object::{
     Budget, Command, CommandKey, Dispatch, KindName, Node, Reply, STEPS, TreeAsk,
 };
-use fs_types::CheckedName;
+use fs_kernel_types::CheckedName;
 use fs_workflow::Workflow;
 use fs_workflow_import_swf::Walker;
 use fs_workflow_run::kit::exec::block_on;

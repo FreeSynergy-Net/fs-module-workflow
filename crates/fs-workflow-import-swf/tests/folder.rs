@@ -3,7 +3,7 @@
 //! Pattern: Scenario test (given a folder with a good file and bad ones, when it is read, then the bad ones are listed and the
 //! rest is imported).
 
-use fs_types::BasicValue;
+use fs_kernel_types::BasicValue;
 use fs_workflow_import_swf::Walker;
 
 #[cfg(unix)]

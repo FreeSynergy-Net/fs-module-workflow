@@ -1,6 +1,6 @@
 //! Pattern: Adapter (Port to Port) – the read side the runner uses over the layered store: own wins over shipped, resolved once per read.
 
-use fs_types::WorkflowName;
+use fs_kernel_types::WorkflowName;
 use fs_workflow::Workflow;
 
 use crate::{LayerStore, Reading, WorkflowSource};

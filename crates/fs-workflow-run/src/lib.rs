@@ -2,7 +2,7 @@
 //!
 //! Slice S1 of order 1c (CUT-object-layer): the interpreter for `call`, `do`, `switch` over any `Dispatch`; the importer (S3) is `StoreImporter`. The trait line of advisor 1 is applied (flat steps, one target per namespace, own wins over shipped).
 //!
-//! * **Client side, no rights.** A [`Runner`] runs a chosen workflow under the CALLER'S OWN link (`fs_interfaces::object::Dispatch`),
+//! * **Client side, no rights.** A [`Runner`] runs a chosen workflow under the CALLER'S OWN link (`fs_kernel_interfaces::object::Dispatch`),
 //!   so the receiving door stamps the caller. It holds no permit, picks no profile and cannot widen anything (§7a.3: rights stay in the door).
 //! * **One vocabulary.** The runner interprets ONLY the task keys that `fs-workflow` reads (`data/step-kinds.txt`): `call`, `do`,
 //!   `switch` in the first slice. [`Task`] is the ONE trait, one object per key, found in ONE [`TaskRegistry`] by the key name; a

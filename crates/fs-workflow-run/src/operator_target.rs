@@ -1,7 +1,7 @@
 //! Pattern: Decorator (over a call target) – marks a target as an operator: it ASKS a decision, so its answer can be `No` or `Open`.
 
-use fs_interfaces::module::Value;
-use fs_interfaces::object::{Dispatch, Keyed};
+use fs_kernel_interfaces::module::Value;
+use fs_kernel_interfaces::object::{Dispatch, Keyed};
 use fs_workflow::CallRef;
 
 use crate::{CallTarget, Calling};

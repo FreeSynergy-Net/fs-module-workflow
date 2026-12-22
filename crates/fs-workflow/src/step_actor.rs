@@ -4,7 +4,7 @@
 //! (card in `CHECKLIST.md`). Until it has, the three words stay a closed set here; the match over it is this file and no other.
 
 use fs_actor_kinds::ActorKindKey;
-use fs_types::TypeProblem;
+use fs_kernel_types::TypeProblem;
 
 /// Who does a step (the value of `freesynergy.net:actor` of the source: `human`, `ai`, `machine`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]

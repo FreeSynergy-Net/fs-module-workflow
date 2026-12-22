@@ -1,7 +1,7 @@
 //! The checks of the workflow `program-new` (62 steps: 13 person, 14 AI, 35 machine), shared by the sample and the real folder.
 #![allow(dead_code)]
 
-use fs_interfaces::formsource_capnp::form_source;
+use fs_kernel_interfaces::formsource_capnp::form_source;
 use fs_workflow_service::{FORM_CARDS, FORM_RECORD};
 
 use super::{count, field, page};

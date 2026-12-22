@@ -3,9 +3,9 @@
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
-use fs_interfaces::module::Context;
-use fs_types::CheckedName;
-use fs_types::WorkflowName;
+use fs_kernel_interfaces::module::Context;
+use fs_kernel_types::CheckedName;
+use fs_kernel_types::WorkflowName;
 
 use crate::{LayerStore, Stored, WorkflowRecord, WriterRole};
 

@@ -5,8 +5,8 @@
 //! person's "me". It does not weaken the door: the transport admits only the OS user of the service, and every connection of
 //! that user acts for the owner. It goes away when the person module offers its installation source on 0.7.
 
-use fs_interfaces::owner::{LocalOwner, OwnerProblem};
-use fs_types::{BasicValue as _, PersonArt, PersonRef, Reference};
+use fs_kernel_interfaces::owner::{LocalOwner, OwnerProblem};
+use fs_kernel_types::{BasicValue as _, PersonArt, PersonRef, Reference};
 
 /// The text of the stand-in id, shipped as data.
 const ID: &str = include_str!("../data/standin-owner.txt");

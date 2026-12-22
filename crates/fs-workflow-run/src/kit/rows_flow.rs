@@ -2,10 +2,10 @@
 //!
 //! Pattern: Conformance Kit (table of rows) – the rows about the flow: `call`, `do`, `switch`, and `Open`.
 
-use fs_interfaces::object::{Budget, STEPS};
+use fs_kernel_interfaces::object::{Budget, STEPS};
 use fs_kernel_decision::Answer;
-use fs_types::CheckedName;
-use fs_types::WorkflowName;
+use fs_kernel_types::CheckedName;
+use fs_kernel_types::WorkflowName;
 
 use super::exec::block_on;
 use super::fake::{FakeLink, NoSource, call, id, targets};

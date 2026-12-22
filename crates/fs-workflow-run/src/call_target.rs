@@ -3,8 +3,8 @@
 use std::future::Future;
 use std::pin::Pin;
 
-use fs_interfaces::module::{Applied, Refusal, Value, kinds};
-use fs_interfaces::object::{Dispatch, Keyed, Refused, Registry};
+use fs_kernel_interfaces::module::{Applied, Refusal, Value, kinds};
+use fs_kernel_interfaces::object::{Dispatch, Keyed, Refused, Registry};
 use fs_kernel_decision::{Answer, NeedKey, Needed, Pending};
 use fs_workflow::CallRef;
 

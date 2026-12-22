@@ -5,7 +5,7 @@
 //! (`workflow.*`, `step.*`). Deviation: unit structs instead of `fs_workflow::Workflow`/`Step` themselves (orphan rule); the
 //! fields are the ones the forms serve (`stepCount` is a count the list shows, not a field of the stored workflow).
 
-use fs_types::{BasicType, DescribesType, FieldDescription, TypeDescription};
+use fs_kernel_types::{BasicType, DescribesType, FieldDescription, TypeDescription};
 
 use crate::names::PROGRAM;
 

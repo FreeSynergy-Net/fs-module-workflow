@@ -1,7 +1,7 @@
 //! Pattern: Factory – the ONE place that makes a [`Foreign`] part of a source text (format, text, reason), so every part is made alike.
 
 use fs_kernel_formats::MediaType;
-use fs_types::{BasicValue, CheckedName, MultilineText};
+use fs_kernel_types::{BasicValue, CheckedName, MultilineText};
 use fs_workflow::{Foreign, ForeignReason};
 
 use crate::{FOREIGN_MEDIA_TYPE, WalkProblem};

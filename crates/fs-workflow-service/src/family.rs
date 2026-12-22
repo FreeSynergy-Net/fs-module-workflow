@@ -2,8 +2,8 @@
 //!
 //! Pattern: Value Object - the family the grouped list sorts and heads its rows by; a name with neither is its own family.
 
-use fs_types::CheckedName as _;
-use fs_types::WorkflowName;
+use fs_kernel_types::CheckedName as _;
+use fs_kernel_types::WorkflowName;
 
 /// The family a workflow name belongs to.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -25,8 +25,8 @@ impl Family {
 #[cfg(test)]
 mod tests {
     use super::Family;
-    use fs_types::CheckedName as _;
-    use fs_types::WorkflowName;
+    use fs_kernel_types::CheckedName as _;
+    use fs_kernel_types::WorkflowName;
 
     fn family(name: &str) -> String {
         Family::of(&WorkflowName::parse(name).expect("name"))

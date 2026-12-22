@@ -9,8 +9,8 @@
 use std::future::Future;
 use std::pin::Pin;
 
-use fs_interfaces::module::{Context, Refusal};
-use fs_types::WorkflowName;
+use fs_kernel_interfaces::module::{Context, Refusal};
+use fs_kernel_types::WorkflowName;
 
 use crate::{OwnLayer, WorkflowRecord, WriterRole};
 
@@ -57,7 +57,7 @@ impl<'a> OwnLayerWriter<'a> {
         self.store.writer().may_write_own()?;
         let Some(mut record) = self.store.record(name).await? else {
             return Err(Refusal::saying(
-                &fs_interfaces::module::kinds::NOT_FOUND,
+                &fs_kernel_interfaces::module::kinds::NOT_FOUND,
                 "no such workflow",
             ));
         };

@@ -4,9 +4,9 @@
 
 use std::path::Path;
 
-use fs_interfaces::module::{Actor, Caller, Context};
-use fs_types::WorkflowName;
-use fs_types::{BasicValue as _, CheckedName, PersonArt, PersonRef, Reference};
+use fs_kernel_interfaces::module::{Actor, Caller, Context};
+use fs_kernel_types::WorkflowName;
+use fs_kernel_types::{BasicValue as _, CheckedName, PersonArt, PersonRef, Reference};
 use fs_workflow_run::kit::exec::block_on;
 use fs_workflow_run::kit::*;
 use fs_workflow_run::kit::{InstallerSeat, MemoryStore};
@@ -91,7 +91,7 @@ fn the_runner_reads_the_resolved_workflow() {
     let name = WorkflowName::parse("object.create.direct").expect("a name");
     let own = OwnLayer {
         title: Some(fs_workflow::Shown::Imported(
-            <fs_types::Text as fs_types::BasicValue>::parse("Mine").expect("text"),
+            <fs_kernel_types::Text as fs_kernel_types::BasicValue>::parse("Mine").expect("text"),
         )),
         ..OwnLayer::empty()
     };
@@ -111,7 +111,7 @@ fn layer(title: &str, version: &str) -> fs_workflow_run::ShippedLayer {
         workflow: fs_workflow::Workflow::new(
             WorkflowName::parse("install-sample").expect("a name"),
             fs_workflow::Shown::Imported(
-                <fs_types::Text as fs_types::BasicValue>::parse(title).expect("text"),
+                <fs_kernel_types::Text as fs_kernel_types::BasicValue>::parse(title).expect("text"),
             ),
         ),
         version: Some(fs_workflow_run::ShippedVersion::parse(version).expect("a version")),
@@ -128,7 +128,7 @@ fn the_install_path_refreshes_shipped_and_only_a_person_writes_the_own_layer() {
     block_on(install.import(&[layer("One", "1")])).expect("added");
     let own = OwnLayer {
         title: Some(fs_workflow::Shown::Imported(
-            <fs_types::Text as fs_types::BasicValue>::parse("Mine").expect("text"),
+            <fs_kernel_types::Text as fs_kernel_types::BasicValue>::parse("Mine").expect("text"),
         )),
         ..OwnLayer::empty()
     };
@@ -173,7 +173,7 @@ fn the_install_identity_refreshes_shipped_and_never_writes_the_own_layer() {
         .expect("there");
     kept.own = OwnLayer {
         title: Some(fs_workflow::Shown::Imported(
-            <fs_types::Text as fs_types::BasicValue>::parse("Mine").expect("text"),
+            <fs_kernel_types::Text as fs_kernel_types::BasicValue>::parse("Mine").expect("text"),
         )),
         ..OwnLayer::empty()
     };

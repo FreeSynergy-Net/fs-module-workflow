@@ -1,7 +1,7 @@
 //! Pattern: Interpreter – the task key `set`: keeps one typed value in the run's own context.
 
-use fs_interfaces::module::{Refusal, kinds};
-use fs_interfaces::object::Keyed;
+use fs_kernel_interfaces::module::{Refusal, kinds};
+use fs_kernel_interfaces::object::Keyed;
 
 use crate::call_task::within_limits;
 use crate::{Next, Run, Running, SetValue, StepResult, Task, TaskOutcome, TaskStep, World};

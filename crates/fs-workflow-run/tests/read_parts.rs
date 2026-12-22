@@ -1,7 +1,7 @@
 //! `TaskStep::read` takes the parts the standard `Step` has no field for from a REAL parsed workflow (the format package walks it).
 
 use fs_kernel_decision::Answer;
-use fs_types::CheckedName;
+use fs_kernel_types::CheckedName;
 use fs_workflow::{StepId, Workflow};
 use fs_workflow_import_swf::Walker;
 use fs_workflow_run::{Next, Plan, TaskStep, Test, UnknownTask};

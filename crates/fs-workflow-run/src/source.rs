@@ -3,10 +3,10 @@
 use std::future::Future;
 use std::pin::Pin;
 
-use fs_interfaces::module::Refusal;
-use fs_interfaces::object::KindName;
-use fs_types::WorkflowName;
-use fs_types::contract_name::CommandWord;
+use fs_kernel_interfaces::module::Refusal;
+use fs_kernel_interfaces::object::KindName;
+use fs_kernel_types::WorkflowName;
+use fs_kernel_types::contract_name::CommandWord;
 use fs_workflow::Workflow;
 
 /// Pattern: Value Object – a binding (data on the workflow object, CUT-object-layer §5a): this workflow is the action `word` for objects

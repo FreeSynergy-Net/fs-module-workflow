@@ -1,8 +1,8 @@
 //! Pattern: Value Object – one step of a workflow as the runner reads it, and the flat plan of steps (nested bodies are step ids).
 
-use fs_interfaces::module::Value;
-use fs_types::CheckedName;
-use fs_types::WorkflowName;
+use fs_kernel_interfaces::module::Value;
+use fs_kernel_types::CheckedName;
+use fs_kernel_types::WorkflowName;
 use fs_workflow::{CallRef, StepId, StepKindWord, Workflow};
 
 use crate::{Arg, SetPart, Test, UnknownTask};

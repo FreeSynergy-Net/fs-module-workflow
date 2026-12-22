@@ -5,9 +5,9 @@
 //! shape: append-only steps, a state that only moves forward, a `Started` record BEFORE a step does anything and a `Finished` record
 //! after (so a crash between them is visible, H9), and results that are the typed [`StepResult`] the budgets already allowed (R3).
 
-use fs_interfaces::object::ProfileRef;
+use fs_kernel_interfaces::object::ProfileRef;
 use fs_kernel_decision::Answer;
-use fs_types::WorkflowName;
+use fs_kernel_types::WorkflowName;
 use fs_workflow::{StepId, StepKindWord};
 
 use crate::{StepResult, Stored};

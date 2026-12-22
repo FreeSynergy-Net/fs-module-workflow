@@ -2,9 +2,9 @@
 //!
 //! Pattern: Conformance Kit (table of rows) – the rows about the registry: keys, fail closed, rights.
 
-use fs_interfaces::object::{Budget, STEPS};
-use fs_types::CheckedName;
-use fs_types::WorkflowName;
+use fs_kernel_interfaces::object::{Budget, STEPS};
+use fs_kernel_types::CheckedName;
+use fs_kernel_types::WorkflowName;
 use fs_workflow::StepKindWord;
 
 use super::exec::block_on;

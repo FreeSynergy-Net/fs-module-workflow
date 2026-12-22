@@ -7,8 +7,8 @@
 
 use std::fmt;
 
-use fs_interfaces::module::{Refusal, kinds};
-use fs_types::CheckedName as _;
+use fs_kernel_interfaces::module::{Refusal, kinds};
+use fs_kernel_types::CheckedName as _;
 use fs_workflow::{MetadataValue, StepId};
 
 use crate::{ArgSource, FieldName, Sources};
