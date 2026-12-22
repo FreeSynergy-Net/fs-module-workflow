@@ -1,22 +1,25 @@
 [
   {
     "name": "rows",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "type": "Workflow",
     "map": {
       "items": "Workflow",
       "label": "title",
       "columns": [
+        "family",
         "name",
-        "stepCount",
-        "foreignCount"
+        "status",
+        "stepCount"
       ]
     },
     "fields": {
       "title": "text",
       "name": "text",
       "stepCount": "number",
-      "foreignCount": "number"
+      "foreignCount": "number",
+      "family": "text",
+      "status": "text"
     },
     "filters": [
       "workflow.name"
@@ -33,6 +36,8 @@
       "content": "content",
       "fields": [
         "name",
+        "family",
+        "status",
         "aliases",
         "stepCount",
         "foreignCount"
@@ -45,7 +50,9 @@
       "name": "text",
       "aliases": "text",
       "stepCount": "number",
-      "foreignCount": "number"
+      "foreignCount": "number",
+      "family": "text",
+      "status": "text"
     }
   },
   {

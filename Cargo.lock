@@ -1212,6 +1212,7 @@ dependencies = [
  "fs-types 0.2.2",
  "fs-workflow",
  "fs-workflow-import-swf",
+ "fs-workflow-run",
  "serde_json",
  "tempfile",
  "tokio",

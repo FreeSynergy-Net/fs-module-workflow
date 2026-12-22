@@ -18,7 +18,7 @@ pub const KIND_STEPS: &str = "steps";
 pub const KIND_OBJECT: &str = "Workflow";
 
 /// The list of the workflows.
-pub const FORM_ROWS: &str = "rows@1.1.0";
+pub const FORM_ROWS: &str = "rows@1.2.0";
 /// One workflow.
 pub const FORM_RECORD: &str = "single-record@1.3.0";
 /// The steps of one workflow as cards in columns.

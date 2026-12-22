@@ -1,6 +1,6 @@
 //! `fs-workflow-service`: the workflow module as a service (one process per person) over fs-rpc. It reads the flow files of
 //! a folder at its start (transitional truth, cut section 5) and serves the kinds `workflows` and `steps` READ ONLY through
-//! the form source: the list (`rows@1.1.0`), one workflow (`single-record@1.3.0`) and its steps as cards in the columns person,
+//! the form source: the list (`rows@1.2.0`), one workflow (`single-record@1.3.0`) and its steps as cards in the columns person,
 //! AI, machine and other (`cards-in-columns@1.4.0`). The only commands are the two reads `workflow.list` and `workflow.get`, answered by the door through these forms (no handler of the module, no second read path); no create, update, delete, run or trigger.
 //!
 //! Rights: owner only, as the person module, until the group module delivers group rights (known limit, README). The library
@@ -19,6 +19,7 @@ mod catalog_file;
 mod column;
 mod core;
 mod describe;
+mod family;
 mod library;
 mod names;
 mod owner;
@@ -28,6 +29,7 @@ mod rows;
 mod sample;
 mod search;
 mod start;
+mod status;
 
 pub use args::{SOURCES_WORD, take_sources};
 pub use catalog_file::{read_type_catalog, type_catalog_bytes, type_registry};

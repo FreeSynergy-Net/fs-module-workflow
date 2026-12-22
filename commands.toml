@@ -53,6 +53,8 @@ field = [
   { name = "summary", basic = "multilineText", label = "workflow.summary" },
   { name = "aliases", basic = "key", multiple = true, label = "workflow.aliases" },
   { name = "steps", basic = "reference", target = "Step", multiple = true, owned = true, label = "workflow.steps" },
+  { name = "family", basic = "key", read_only = true, label = "workflow.family" },
+  { name = "status", basic = "choice", choices = ["runnable", "description-only"], read_only = true, label = "workflow.status" },
   { name = "foreignCount", basic = "integer", read_only = true, label = "workflow.foreign-count" },
   { name = "body", basic = "text", read_only = true, label = "workflow.body" },
 ]

@@ -36,6 +36,14 @@ async fn the_list_one_workflow_and_its_cards_of_the_sample() {
         assert_eq!(field(&list.rows[2], "stepCount"), "62");
         assert_eq!(field(&list.rows[1], "stepCount"), "59");
         assert!(list.rows.iter().all(|r| r.1.is_empty()), "read only");
+        // the grouped list: the family is the word before the first dot or hyphen, the status is the runner's own reading
+        assert_eq!(field(&list.rows[2], "family"), "program");
+        assert!(
+            list.rows
+                .iter()
+                .all(|r| matches!(field(r, "status"), "runnable" | "description-only")),
+            "every row says whether it can run"
+        );
         // paging with a cursor joins to the list
         let first = page(&source, FORM_ROWS, "", "", 2, None).await.unwrap();
         assert_eq!((first.rows.len(), first.next.as_str()), (2, "2"));

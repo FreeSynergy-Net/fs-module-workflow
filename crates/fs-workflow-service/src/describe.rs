@@ -37,6 +37,11 @@ impl DescribesType for WorkflowType {
             "workflow.summary",
         ))
         .field(field("aliases", BasicType::Key, "workflow.aliases").multiple())
+        .field(field("family", BasicType::Key, "workflow.family"))
+        .field(
+            field("status", BasicType::Choice, "workflow.status")
+                .choices(&["runnable", "description-only"]),
+        )
         .field(field("stepCount", BasicType::Integer, "workflow.steps"))
         .field(field(
             "foreignCount",
