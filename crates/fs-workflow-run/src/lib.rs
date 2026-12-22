@@ -74,7 +74,9 @@ pub use result::{
     RESERVED_ANSWER, RESULT_FIELD_BYTES, RESULT_FIELDS, RESULT_RUN_BYTES, Results, StepResult,
 };
 pub use run::{Answers, Run};
-pub use run_store::{RunHistory, RunId, RunOrigin, RunState, RunStore, StepEnd, StepRecord};
+pub use run_store::{
+    RunHistory, RunId, RunOrigin, RunState, RunStore, StepEnd, StepRecord, WorkflowDigest,
+};
 pub use runner::{REFERENCES, Runner};
 pub use set_part::{SetPart, SetValue};
 pub use set_task::SetTask;

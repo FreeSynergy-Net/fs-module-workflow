@@ -91,19 +91,36 @@ fn nothing_below_a_package_folder_is_read() {
     assert_eq!(got.report.failed.len(), 1, "{:?}", got.report.failed);
 }
 
-/// Row `shipped.one-owner-per-name`: the same flow name in two files: the first (file-name order) keeps it, the second is refused.
+/// Row `shipped.one-owner-per-name` (A2 W-a): the same flow name in two files refuses BOTH, whatever the order of the folders, and each
+/// refusal names every file that brings it.
 #[test]
-fn a_flow_name_has_one_owner() {
+fn a_shared_flow_name_is_refused_for_every_file() {
+    for (first, second) in [("a/one.yaml", "b/two.yaml"), ("b/one.yaml", "a/two.yaml")] {
+        let dir = tempfile::tempdir().unwrap();
+        put(dir.path(), first, &fixture("bugfix.yaml"));
+        put(dir.path(), second, &fixture("bugfix.yaml"));
+        put(dir.path(), "c/other.yaml", &fixture("docs-cleanup.yaml"));
+        let got = import_shipped(dir.path(), None).expect("folder");
+        assert_eq!(got.workflows.len(), 1, "only the other flow stays");
+        assert_eq!(got.report.imported, 1);
+        assert_eq!(got.report.failed.len(), 2, "{:?}", got.report.failed);
+        for (_, why) in &got.report.failed {
+            assert!(why.contains(first) && why.contains(second), "{why}");
+        }
+    }
+}
+
+/// Row `shipped.unreadable-package-folder` (A2 W-b): a package folder that cannot be read is a failed line.
+#[test]
+fn an_unreadable_package_folder_is_a_failed_line() {
+    use std::os::unix::fs::PermissionsExt as _;
     let dir = tempfile::tempdir().unwrap();
-    put(dir.path(), "a/one.yaml", &fixture("bugfix.yaml"));
-    put(dir.path(), "b/two.yaml", &fixture("bugfix.yaml"));
+    put(dir.path(), "locked/x.yaml", &fixture("bugfix.yaml"));
+    let locked = dir.path().join("locked");
+    std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o000)).unwrap();
     let got = import_shipped(dir.path(), None).expect("folder");
-    assert_eq!(got.workflows.len(), 1);
-    assert_eq!(got.report.failed.len(), 1);
-    assert!(
-        got.report.failed[0].0.starts_with("b/"),
-        "{:?}",
-        got.report.failed
-    );
-    assert!(got.report.failed[0].1.contains("already owned"));
+    std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o755)).unwrap();
+    if got.report.imported == 0 {
+        assert_eq!(got.report.failed.len(), 1, "{:?}", got.report.failed);
+    }
 }

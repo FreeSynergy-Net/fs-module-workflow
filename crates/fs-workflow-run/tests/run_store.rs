@@ -24,11 +24,12 @@ const COUNTERS: [(&str, u64); 3] = [
     (RESULT_RUN_BYTES, 256),
 ];
 
-fn origin() -> fs_workflow_run::RunOrigin {
-    fs_workflow_run::RunOrigin {
-        workflow_digest: "digest-1".into(),
-        profile: "run.profile".into(),
-    }
+fn origin_of(steps: &str) -> fs_workflow_run::RunOrigin {
+    let plan = fs_workflow_run::Plan::read(&parsed(steps)).expect("a plan");
+    fs_workflow_run::RunOrigin::new(
+        fs_workflow_run::WorkflowDigest::of(&plan),
+        fs_interfaces::object::ProfileRef::named("run.profile").expect("a profile"),
+    )
 }
 
 const TWO: &str = "  - one:\n      call: act:1.0.0@rec\n  - two:\n      call: act:1.0.0@rec\n";
@@ -125,7 +126,7 @@ fn the_state_only_moves_forward() {
     use fs_workflow_run::kit::exec::block_on;
     let store = Rc::new(MemoryRunStore::default());
     let name = parsed(TWO).name().clone();
-    let id = block_on(store.begin(&name, origin())).expect("begins");
+    let id = block_on(store.begin(&name, origin_of(TWO))).expect("begins");
     assert!(block_on(store.move_to(&id, RunState::Waiting)).is_ok());
     assert!(
         block_on(store.move_to(&id, RunState::Running)).is_ok(),
@@ -169,7 +170,16 @@ fn the_run_keeps_what_it_was_started_from() {
     let store = Rc::new(MemoryRunStore::default());
     let _ = Setup::new(TWO, &COUNTERS).store(store.clone()).run();
     let history = store.get(&store.first().expect("a run")).expect("history");
-    assert_eq!(history.origin, origin());
+    assert_eq!(
+        history.origin,
+        origin_of(TWO),
+        "the runner made the digest of the plan it ran"
+    );
+    assert_ne!(
+        history.origin,
+        origin_of("  - one:\n      call: act:1.0.0@rec\n"),
+        "another plan, another digest"
+    );
 }
 
 /// Row `store.end-is-marked` (A2 M1): a Finished record says how the step ended: a step the door refused is `refused` and the run `Refused`.

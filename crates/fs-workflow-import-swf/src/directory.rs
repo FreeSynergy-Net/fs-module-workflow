@@ -111,6 +111,9 @@ fn import_dir_in(
             read_file(path, &name, &mut out, flat);
         }
     }
+    if reading.below {
+        refuse_shared_names(&mut out);
+    }
     if let Some(tsv) = aliases_tsv {
         match bounded_text(tsv) {
             Ok(text) => attach_aliases(&AliasTable::parse(&text), &mut out),
@@ -127,14 +130,48 @@ fn import_dir_in(
     Ok(out)
 }
 
+/// One owner per flow name, and ORDER decides nothing: a name that more than one file brings is refused for EVERY file that brings it,
+/// and each refusal names all of them (a package folder that sorts early cannot capture the name of another package).
+fn refuse_shared_names(out: &mut Imported) {
+    let names: Vec<String> = out.workflows.iter().map(|w| w.name().to_string()).collect();
+    let files: Vec<String> = out.report.per_file.iter().map(|f| f.file.clone()).collect();
+    let mut drop = vec![false; names.len()];
+    for (i, name) in names.iter().enumerate() {
+        let same: Vec<usize> = (0..names.len()).filter(|&j| names[j] == *name).collect();
+        if same.len() > 1 {
+            let all: Vec<&str> = same
+                .iter()
+                .filter_map(|&j| files.get(j).map(String::as_str))
+                .collect();
+            drop[i] = true;
+            let why = format!(
+                "the flow name `{name}` is brought by more than one file ({}): refused for all of them",
+                all.join(", ")
+            );
+            out.report
+                .failed
+                .push((files.get(i).cloned().unwrap_or_default(), why));
+        }
+    }
+    let mut keep = drop.iter().map(|d| !d);
+    out.workflows.retain(|_| keep.next().unwrap_or(true));
+    let mut keep = drop.iter().map(|d| !d);
+    out.report.per_file.retain(|_| keep.next().unwrap_or(true));
+    let removed = drop.iter().filter(|d| **d).count();
+    out.report.imported = out.report.imported.saturating_sub(removed);
+}
+
 /// One folder of the shipped place (`<module>/*.yaml`): its plain files are flows; a folder or a link inside is not read.
 fn read_package_folder(dir: &Path, prefix: &str, out: &mut Imported, flat: bool) {
-    let mut files: Vec<_> = std::fs::read_dir(dir)
-        .into_iter()
-        .flatten()
-        .filter_map(Result::ok)
-        .map(|e| e.path())
-        .collect();
+    let listing = match std::fs::read_dir(dir) {
+        Ok(listing) => listing,
+        Err(e) => {
+            // a package folder that cannot be read is a failed line, never silently empty
+            out.report.failed.push((prefix.to_owned(), e.to_string()));
+            return;
+        }
+    };
+    let mut files: Vec<_> = listing.filter_map(Result::ok).map(|e| e.path()).collect();
     files.sort();
     for path in files {
         let name = format!(
@@ -181,19 +218,6 @@ fn read_file(path: &Path, name: &str, out: &mut Imported, flat: bool) {
             Walker.walk(&text, name)
         } {
             Err(e) => out.report.failed.push((name.to_owned(), e.to_string())),
-            Ok(walked)
-                if out
-                    .workflows
-                    .iter()
-                    .any(|w| w.name() == walked.workflow.name()) =>
-            {
-                // one owner per flow name: the first file keeps it
-                let why = format!(
-                    "the flow name `{}` is already owned by another file",
-                    walked.workflow.name()
-                );
-                out.report.failed.push((name.to_owned(), why));
-            }
             Ok(walked) => {
                 out.report.imported += 1;
                 if !walked.report.swf_parsed {

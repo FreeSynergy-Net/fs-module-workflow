@@ -58,8 +58,10 @@ pub struct Run {
     /// Who started the run, as the host handed it in (never from a flow file or the subject); `None` = nobody said.
     initiator: Option<Initiator>,
     results: Results,
-    /// The step that reported a result since [`Run::clear_noted`] (what THIS pass of a step reported).
-    noted: Option<StepId>,
+    /// The steps that reported a result in their CURRENT pass (a step that runs again starts a new pass with [`Run::begin_pass`]).
+    reported: std::collections::BTreeSet<StepId>,
+    /// The steps that answered in their current pass.
+    answered: std::collections::BTreeSet<StepId>,
     entered: u64,
     reached: Option<StepId>,
 }
@@ -77,7 +79,8 @@ impl Run {
             input: Subject::none(),
             initiator: None,
             results: Results::default(),
-            noted: None,
+            reported: std::collections::BTreeSet::new(),
+            answered: std::collections::BTreeSet::new(),
             entered: 0,
             reached: None,
         }
@@ -101,24 +104,40 @@ impl Run {
         &self.results
     }
 
-    /// Notes what a step reported.
+    /// Notes what a step reported (in its current pass).
     pub fn note_result(&mut self, step: StepId, result: crate::StepResult) {
-        self.noted = Some(step.clone());
+        self.reported.insert(step.clone());
         self.results.note(step, result);
     }
 
-    /// Forgets which step reported (called before a step runs).
-    pub(crate) fn clear_noted(&mut self) {
-        self.noted = None;
+    /// Notes what a step answered (in its current pass).
+    pub fn note_answer(&mut self, step: StepId, answer: Answer) {
+        self.answered.insert(step.clone());
+        self.answers.note(step, answer);
     }
 
-    /// What `step` reported in THIS pass: its result when it reported since [`Run::clear_noted`], else nothing.
+    /// A step starts a new pass: what an EARLIER pass reported or answered is not this pass's. A mark per step, so a parent that noted
+    /// before its children ran keeps its own.
+    pub(crate) fn begin_pass(&mut self, step: &StepId) {
+        self.reported.remove(step);
+        self.answered.remove(step);
+    }
+
+    /// What `step` reported in THIS pass (empty when it reported nothing).
     pub(crate) fn reported_by(&self, step: &StepId) -> crate::StepResult {
-        if self.noted.as_ref() == Some(step) {
+        if self.reported.contains(step) {
             self.results.of(step).cloned().unwrap_or_default()
         } else {
             crate::StepResult::none()
         }
+    }
+
+    /// What `step` answered in THIS pass.
+    pub(crate) fn answered_by(&self, step: &StepId) -> Option<Answer> {
+        self.answered
+            .contains(step)
+            .then(|| self.answers.get(step))
+            .flatten()
     }
 
     /// What the run is about.
@@ -179,14 +198,42 @@ mod tests {
         let result = crate::StepResult::none()
             .with(field.clone(), MetadataValue::Whole(1))
             .unwrap();
-        run.clear_noted();
+        run.begin_pass(&step);
         run.note_result(step.clone(), result.clone());
         assert_eq!(run.reported_by(&step), result);
-        run.clear_noted();
+        run.begin_pass(&step);
         assert_eq!(run.reported_by(&step), crate::StepResult::none());
         assert!(
             run.results().of(&step).is_some(),
             "the earlier result stays readable"
         );
+    }
+
+    /// Row `run.answered-by-is-this-pass` (A2 M6): a step refused in pass 2 before it asked keeps no pass-1 answer; a parent that noted
+    /// before its children ran keeps its own result (a mark per step, not one slot).
+    #[test]
+    fn the_pass_marks_are_per_step() {
+        let name = fs_types::WorkflowName::parse("a.flow").unwrap();
+        let mut run = Run::begin(name, Budget::default(), Trail::default());
+        let (parent, child) = (
+            StepId::parse("parent").unwrap(),
+            StepId::parse("child").unwrap(),
+        );
+        run.begin_pass(&parent);
+        run.note_answer(parent.clone(), Answer::Yes);
+        run.begin_pass(&child);
+        run.note_answer(child.clone(), Answer::No);
+        assert_eq!(
+            run.answered_by(&parent),
+            Some(Answer::Yes),
+            "the child's pass does not take the parent's mark"
+        );
+        run.begin_pass(&parent);
+        assert_eq!(
+            run.answered_by(&parent),
+            None,
+            "pass 2 has answered nothing yet"
+        );
+        assert_eq!(run.answered_by(&child), Some(Answer::No));
     }
 }

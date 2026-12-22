@@ -5,6 +5,7 @@
 //! shape: append-only steps, a state that only moves forward, a `Started` record BEFORE a step does anything and a `Finished` record
 //! after (so a crash between them is visible, H9), and results that are the typed [`StepResult`] the budgets already allowed (R3).
 
+use fs_interfaces::object::ProfileRef;
 use fs_kernel_decision::Answer;
 use fs_types::WorkflowName;
 use fs_workflow::{StepId, StepKindWord};
@@ -95,15 +96,69 @@ impl StepRecord {
     }
 }
 
-/// What a run was started FROM: the workflow as it was (a version or digest the host computes) and the NAME of the permit profile.
-/// The store keeps both so a resume can refuse a changed workflow (H8) and re-read the profile as it is now (H11); the runner never
-/// invents them.
+/// The digest of a workflow plan as it was when a run started (SHA-256 over the plan, lower-case hex). The RUNNER computes it from the plan it
+/// runs; a caller cannot claim one (H8: a resume refuses a changed workflow, a changed workflow means a new run). It is stable for one build
+/// of the runner; a new build may give another digest, which only refuses a resume (fails closed).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WorkflowDigest(String);
+
+impl WorkflowDigest {
+    /// The digest of `plan`.
+    #[must_use]
+    pub fn of(plan: &crate::Plan) -> Self {
+        use sha2::{Digest as _, Sha256};
+        use std::fmt::Write as _;
+        let hash = Sha256::digest(format!("{plan:?}").as_bytes());
+        Self(hash.iter().fold(String::new(), |mut text, b| {
+            let _ = write!(text, "{b:02x}");
+            text
+        }))
+    }
+
+    /// A digest read back from a store: 64 lower-case hex characters, else `None`.
+    #[must_use]
+    pub fn parse(text: &str) -> Option<Self> {
+        (text.len() == 64
+            && text
+                .bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)))
+        .then(|| Self(text.to_owned()))
+    }
+
+    /// The hex text.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+/// What a run was started FROM: the workflow as it was (its digest, made by the runner) and the permit profile it was started under (an
+/// object, parsed once at the edge). The store keeps both so a resume can refuse a changed workflow (H8) and re-read the profile as it is
+/// now (H11).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RunOrigin {
-    /// The version or digest of the workflow at the start.
-    pub workflow_digest: String,
-    /// The name of the profile the run was started under.
-    pub profile: String,
+    digest: WorkflowDigest,
+    profile: ProfileRef,
+}
+
+impl RunOrigin {
+    /// The origin of a run of `digest` under `profile`.
+    #[must_use]
+    pub fn new(digest: WorkflowDigest, profile: ProfileRef) -> Self {
+        Self { digest, profile }
+    }
+
+    /// The workflow digest.
+    #[must_use]
+    pub fn digest(&self) -> &WorkflowDigest {
+        &self.digest
+    }
+
+    /// The profile it was started under.
+    #[must_use]
+    pub fn profile(&self) -> &ProfileRef {
+        &self.profile
+    }
 }
 
 /// The name of a stored run, made by the store.

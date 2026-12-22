@@ -6,15 +6,15 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use fs_interfaces::module::{Applied, Value};
-use fs_interfaces::object::{Budget, Dispatch, Keyed, STEPS};
+use fs_interfaces::object::{Budget, Dispatch, Keyed, ProfileRef, STEPS};
 use fs_workflow::{CallRef, MetadataValue, Workflow};
 use fs_workflow_import_swf::Walker;
 use fs_workflow_run::kit::MemoryRunStore;
 use fs_workflow_run::kit::exec::block_on;
 use fs_workflow_run::kit::fake::{AskTarget, FakeLink, LinkTarget, NoSource};
 use fs_workflow_run::{
-    CallTarget, CallTargets, Called, Calling, FieldName, Plan, RunOrigin, RunOutcome, Runner,
-    StepResult, TaskRegistry,
+    CallTarget, CallTargets, Called, Calling, FieldName, Plan, RunOutcome, Runner, StepResult,
+    TaskRegistry,
 };
 
 const HEAD: &str =
@@ -141,10 +141,7 @@ impl<'a> Setup<'a> {
         let runner = match &self.store {
             Some(store) => runner.with_store(
                 &**store,
-                RunOrigin {
-                    workflow_digest: "digest-1".into(),
-                    profile: "run.profile".into(),
-                },
+                ProfileRef::named("run.profile").expect("a profile"),
             ),
             None => runner,
         };

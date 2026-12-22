@@ -1334,6 +1334,7 @@ dependencies = [
  "fs-workflow-import-swf",
  "fs-workflow-run",
  "serde_norway",
+ "sha2",
 ]
 
 [[package]]

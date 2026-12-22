@@ -46,7 +46,7 @@ impl Task for CallTask {
             match target.call(call, &with, world.link).await {
                 Err(why) => TaskOutcome::Refused(Box::new(why)),
                 Ok(called) => {
-                    run.answers.note(step.id.clone(), called.answer);
+                    run.note_answer(step.id.clone(), called.answer);
                     if called.answer != Answer::Open {
                         // an `Open` step has no result yet (R4): reading it refuses until it is settled
                         if let Err(why) = within_limits(step, run, &called.result) {

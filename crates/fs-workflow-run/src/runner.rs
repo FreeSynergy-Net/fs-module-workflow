@@ -1,7 +1,7 @@
 //! Pattern: Facade over the Interpreter – the one object a component or a host starts a workflow through.
 
 use fs_interfaces::module::{Initiator, Refusal, kinds};
-use fs_interfaces::object::{Budget, Dispatch, Trail};
+use fs_interfaces::object::{Budget, Dispatch, ProfileRef, Trail};
 use fs_types::WorkflowName;
 
 use crate::{
@@ -18,7 +18,7 @@ pub struct Runner<'a> {
     source: &'a dyn WorkflowSource,
     budget: Budget,
     initiator: Option<Initiator>,
-    store: Option<(&'a dyn crate::RunStore, crate::RunOrigin)>,
+    store: Option<(&'a dyn crate::RunStore, ProfileRef)>,
 }
 
 impl<'a> Runner<'a> {
@@ -49,10 +49,10 @@ impl<'a> Runner<'a> {
         self
     }
 
-    /// The same runner, keeping the history of every run in `store`, started from `origin` (a record before and after each step, the state of the run).
+    /// The same runner, keeping the history of every run in `store`, started under the permit profile `profile` (the digest of the plan is made here, never given) (a record before and after each step, the state of the run).
     #[must_use]
-    pub fn with_store(mut self, store: &'a dyn crate::RunStore, origin: crate::RunOrigin) -> Self {
-        self.store = Some((store, origin));
+    pub fn with_store(mut self, store: &'a dyn crate::RunStore, profile: ProfileRef) -> Self {
+        self.store = Some((store, profile));
         self
     }
 
@@ -100,10 +100,14 @@ impl<'a> Runner<'a> {
             return refused(plan.name.clone(), at, not_runnable(&unknown), run);
         }
         let stored = match &self.store {
-            Some((store, origin)) => match store.begin(&plan.name, origin.clone()).await {
-                Ok(id) => Some((*store, id)),
-                Err(why) => return refused(plan.name.clone(), None, why, run),
-            },
+            Some((store, profile)) => {
+                let origin =
+                    crate::RunOrigin::new(crate::WorkflowDigest::of(plan), profile.clone());
+                match store.begin(&plan.name, origin).await {
+                    Ok(id) => Some((*store, id)),
+                    Err(why) => return refused(plan.name.clone(), None, why, run),
+                }
+            }
             None => None,
         };
         let world = World {

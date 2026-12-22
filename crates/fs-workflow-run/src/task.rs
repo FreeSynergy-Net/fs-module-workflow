@@ -66,7 +66,7 @@ impl<'a> World<'a> {
                     return TaskOutcome::Refused(Box::new(why));
                 }
             }
-            run.clear_noted();
+            run.begin_pass(&step.id);
             let outcome = task.run(step, &mut *run, self).await;
             run.trace.push(StepTrace {
                 step: step.id.clone(),
@@ -83,7 +83,7 @@ impl<'a> World<'a> {
                     step: step.id.clone(),
                     key: step.key.clone(),
                     end,
-                    answer: run.answers.get(&step.id),
+                    answer: run.answered_by(&step.id),
                     result: run.reported_by(&step.id),
                 };
                 if let Err(why) = store.append(id, finished).await {
