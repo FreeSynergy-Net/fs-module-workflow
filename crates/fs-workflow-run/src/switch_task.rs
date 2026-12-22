@@ -33,7 +33,7 @@ impl Task for SwitchTask {
             if step
                 .cases
                 .iter()
-                .flat_map(|c| c.test.reads())
+                .flat_map(|c| c.test.answer_reads())
                 .any(|of| run.answers.of(of) == Answer::Open)
             {
                 return TaskOutcome::Waiting(Pending::missing(Needed::of(NeedKey::fixed(

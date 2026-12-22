@@ -82,6 +82,26 @@ impl Test {
         }
     }
 
+    /// The earlier steps whose ANSWER this test reads (what a `switch` may wait for).
+    #[must_use]
+    pub fn answer_reads(&self) -> Vec<&StepId> {
+        match self {
+            Self::Answer { of, .. } => vec![of],
+            Self::Field { .. } => Vec::new(),
+            Self::And(parts) => parts.iter().flat_map(Self::answer_reads).collect(),
+        }
+    }
+
+    /// The earlier steps whose reported FIELDS this test reads (each must run before the reader on every path, R1).
+    #[must_use]
+    pub fn field_reads(&self) -> Vec<&StepId> {
+        match self {
+            Self::Answer { .. } => Vec::new(),
+            Self::Field { of, .. } => vec![of],
+            Self::And(parts) => parts.iter().flat_map(Self::field_reads).collect(),
+        }
+    }
+
     /// Whether this test IS `of` answering `on`, on its own (a part of an `And` covers nothing: the other parts may fail, so the guard of a
     /// decision call never counts it).
     #[must_use]

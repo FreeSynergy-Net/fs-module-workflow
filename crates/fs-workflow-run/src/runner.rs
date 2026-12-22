@@ -168,6 +168,24 @@ fn check_inputs(plan: &Plan, run: &Run) -> Result<(), Box<(fs_workflow::StepId, 
                 ),
             )));
         }
+        // a field test of a `switch` reads a result like a `with` does: the same start check (R1, A2 M2)
+        for read in step.cases.iter().flat_map(|c| c.test.field_reads()) {
+            let ok = plan
+                .index_of(read)
+                .is_some_and(|from_step| dominators.before(from_step, at));
+            if !ok {
+                return Err(Box::new((
+                    step.id.clone(),
+                    Refusal::saying(
+                        &kinds::BAD_ARGUMENTS,
+                        &format!(
+                            "step `{read}` does not always run before step `{}`",
+                            step.id
+                        ),
+                    ),
+                )));
+            }
+        }
         for arg in &step.with {
             if let Some(read) = arg.context_step() {
                 // a result can only be read from a step that ran before on EVERY path (R1); it cannot be resolved yet

@@ -221,3 +221,57 @@ fn a_step_that_runs_again_does_not_count_its_old_result() {
     let why = refusal_of(&outcome);
     assert!(!why.contains("more bytes"), "{why}");
 }
+
+/// Row `test.field-tests-never-wait` (A2 M1): field tests that are all false over a plain call (which never asked) are refused for want of a
+/// branch, never `Waiting` for an answer nobody gives.
+#[test]
+fn field_tests_over_a_plain_call_never_wait() {
+    let steps = "  - one:\n      call: act:1.0.0@rec\n  - gate:\n      switch:\n        - first:\n            when: '${ $context.one.n >= 9 }'\n            then: end\n";
+    let (outcome, _) = run_it(steps, &COUNTERS);
+    assert!(!matches!(outcome, RunOutcome::Waiting(_)), "{outcome:?}");
+    assert!(refusal_of(&outcome).contains("no case"), "{outcome:?}");
+}
+
+/// Row `test.field-step-must-dominate` (A2 M2, R1): a field test reads only a step that ran on EVERY path, checked before step one.
+#[test]
+fn a_field_test_over_a_skippable_step_is_refused_before_step_one() {
+    let steps = "  - one:\n      call: act:1.0.0@rec\n  - gate:\n      switch:\n        - yes:\n            when: '${ $context.one.answer == \"yes\" }'\n            then: last\n  - mid:\n      call: act:1.0.0@rec\n  - last:\n      switch:\n        - any:\n            when: '${ $context.mid.n >= 1 }'\n            then: end\n";
+    let (outcome, got) = run_it(steps, &COUNTERS);
+    assert!(
+        refusal_of(&outcome).contains("does not always run"),
+        "{outcome:?}"
+    );
+    assert_eq!(
+        got,
+        Vec::<(String, String)>::new(),
+        "refused before step one"
+    );
+}
+
+/// Row `test.answer-is-reserved` (A2 M3): `answer` is the decision of a step. A target cannot report a field of that name, and only
+/// `== <answer word>` reads it.
+#[test]
+fn the_word_answer_is_the_decision_and_nothing_else() {
+    assert!(
+        StepResult::none()
+            .with(name("answer"), MetadataValue::Text("yes".into()))
+            .is_none()
+    );
+    for bad in [
+        "$context.one.answer != \"yes\"",
+        "$context.one.answer >= 1",
+        "$context.one.answer == 3",
+    ] {
+        let steps = format!(
+            "  - one:\n      call: act:1.0.0@rec\n  - gate:\n      switch:\n        - first:\n            when: '${{ {bad} }}'\n            then: end\n"
+        );
+        assert!(Plan::read(&parsed(&steps)).is_err(), "{bad}");
+    }
+}
+
+/// Card K1 (A2): a quoted literal that holds an operator is refused, never half-read.
+#[test]
+fn a_literal_holding_an_operator_is_refused() {
+    let steps = "  - one:\n      call: act:1.0.0@rec\n  - gate:\n      switch:\n        - first:\n            when: '${ $context.one.out == \"a && b\" }'\n            then: end\n";
+    assert!(Plan::read(&parsed(steps)).is_err());
+}

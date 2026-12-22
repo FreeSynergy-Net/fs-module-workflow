@@ -4,7 +4,7 @@ Version = tag.
 
 ## Unreleased
 
-- Added + Changed (breaking for fs-workflow-run, no shim; AI-written, Claude Sonnet 5.5, c9; runner slice 2b, rows A2 + A3): `Case` holds a closed `Test` (`Answer`, `Field` with `Compare::{Equals, NotEquals, AtLeast}` and an optional default, `And`) instead of the fields `of` / `on`; a `switch` `when` reads `${ $context.<step>.answer == "yes" }`, `${ $context.<step>.<field> ==|!=|>= <value> }` and `&&` of those; a field of another type or a missing field REFUSES the run (R2, never coerced); the number of field tests is the budget counter `test-terms` (not listed = none); only a whole `Answer` test counts for the decision guard. Fixed: a step that runs again no longer counts its old result against `result-run-bytes`.
+- Added + Changed (breaking for fs-workflow-run, no shim; AI-written, Claude Sonnet 5.5, c9; runner slice 2b, rows A2 + A3): `Case` holds a closed `Test` (`Answer`, `Field` with `Compare::{Equals, NotEquals, AtLeast}` and an optional default, `And`) instead of the fields `of` / `on`; a `switch` `when` reads `${ $context.<step>.answer == "yes" }`, `${ $context.<step>.<field> ==|!=|>= <value> }` and `&&` of those; a field of another type or a missing field REFUSES the run (R2, never coerced); the number of field tests is the budget counter `test-terms` (not listed = none); only a whole `Answer` test counts for the decision guard; a field test reads only a step that ran on every path (checked before step one); the field name `answer` is reserved (a target cannot report it, only `== <answer word>` reads it); only the steps of answer tests make a `switch` wait. Fixed: a step that runs again no longer counts its old result against `result-run-bytes`.
 
 ## 0.1.0 - 22.12.2026
 

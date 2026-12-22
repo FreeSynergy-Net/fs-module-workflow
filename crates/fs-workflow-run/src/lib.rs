@@ -67,7 +67,9 @@ pub use namespaces::{Namespace, Sort, namespaces};
 pub use operator_target::OperatorTarget;
 pub use outcome::{RunOutcome, RunReport, StepTrace};
 pub use resolved_source::ResolvedSource;
-pub use result::{RESULT_FIELD_BYTES, RESULT_FIELDS, RESULT_RUN_BYTES, Results, StepResult};
+pub use result::{
+    RESERVED_ANSWER, RESULT_FIELD_BYTES, RESULT_FIELDS, RESULT_RUN_BYTES, Results, StepResult,
+};
 pub use run::{Answers, Run};
 pub use runner::{REFERENCES, Runner};
 pub use shipped_files::{ShippedFiles, shipped_from_dir};

@@ -129,7 +129,8 @@ fn case(entry: &Yaml) -> Result<Case, &'static str> {
     Ok(Case { test, then })
 }
 
-/// `${ <term> && <term> }`: the closed tests of a `switch` (answer, or one typed field), joined by `&&`.
+/// `${ <term> && <term> }`: the closed tests of a `switch` (answer, or one typed field), joined by `&&`. The text is split on the operators, so
+/// a quoted literal that holds `==`, `!=`, `>=` or `&&` is REFUSED (fails closed, A2 K1).
 fn parse_test(when: &str) -> Option<Test> {
     let inner = when.trim().strip_prefix("${")?.strip_suffix('}')?.trim();
     let mut parts = inner
@@ -150,6 +151,10 @@ fn term_test(term: &str) -> Option<Test> {
             .map(|(left, right)| (left.trim(), op, right.trim()))
     })?;
     let reference = ContextRef::parse(&format!("${{ {left} }}"));
+    if left.ends_with(".answer") && op != "==" {
+        // `answer` is the decision of a step: only `== <answer word>` reads it (A2 M3)
+        return None;
+    }
     if op == "==" && left.ends_with(".answer") {
         let step = left.strip_prefix("$context.")?.strip_suffix(".answer")?;
         return Some(Test::Answer {

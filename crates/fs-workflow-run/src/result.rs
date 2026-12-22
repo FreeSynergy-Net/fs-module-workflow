@@ -11,6 +11,8 @@ use fs_workflow::{MetadataValue, StepId};
 
 use crate::FieldName;
 
+/// The field name that is reserved for the decision of a step: a target cannot report it.
+pub const RESERVED_ANSWER: &str = "answer";
 /// The budget counter: how many fields one step may report (a counter that is not listed allows none).
 pub const RESULT_FIELDS: &str = "result-fields";
 /// The budget counter: the longest text of one reported field, in bytes.
@@ -32,7 +34,8 @@ impl StepResult {
     /// With one more field; `None` when the step reported that name already (a second value never replaces the first, never guessed).
     #[must_use]
     pub fn with(mut self, name: FieldName, value: MetadataValue) -> Option<Self> {
-        if self.0.iter().any(|(n, _)| *n == name) {
+        // the word `answer` is the decision of a step, never a reported field (a `switch` reads it as the answer, A2 M3)
+        if name.as_str() == RESERVED_ANSWER || self.0.iter().any(|(n, _)| *n == name) {
             return None;
         }
         self.0.push((name, value));
