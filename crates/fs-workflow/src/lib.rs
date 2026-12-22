@@ -21,7 +21,6 @@ mod step_id;
 mod step_kind_word;
 mod words;
 mod workflow;
-mod workflow_name;
 
 pub use actor_type::ActorType;
 pub use body::Body;
@@ -37,5 +36,3 @@ pub use step_actor::StepActor;
 pub use step_id::{STEP_ID_MAX, StepId};
 pub use step_kind_word::StepKindWord;
 pub use workflow::Workflow;
-#[allow(deprecated)]
-pub use workflow_name::{WORKFLOW_NAME_MAX, WorkflowName};
