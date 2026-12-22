@@ -1,0 +1,17 @@
+document:
+  dsl: 1.0.3
+  namespace: freesynergy.net
+  name: recipe.make.direct
+  version: 0.0.1
+  title: workflow.title.recipe.make.direct
+  metadata:
+    freesynergy.net:for: Recipe
+    freesynergy.net:word: make
+do:
+  - make:
+      call: make:0.0.1@fs
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective

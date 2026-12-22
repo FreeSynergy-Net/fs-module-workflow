@@ -1,0 +1,24 @@
+document:
+  dsl: 1.0.3
+  namespace: freesynergy.net
+  name: recipe.change.made
+  version: 0.0.1
+  title: workflow.title.recipe.change.made
+  metadata:
+    freesynergy.net:for: Recipe
+    freesynergy.net:word: update
+do:
+  - update:
+      call: update:0.0.1@fs
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+  - make:
+      call: make:0.0.1@fs
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective

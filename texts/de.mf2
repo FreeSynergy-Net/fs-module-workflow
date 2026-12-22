@@ -51,3 +51,5 @@ workflow.title.object.unarchive.direct = Ein archiviertes Objekt zurückholen
 workflow.confirm.delete = Dieses Objekt löschen?
 workflow.help.get = Liest einen Workflow nach seinem Namen: den Titel, die Zusammenfassung, die alten Namen und die Zahl der Schritte. Nur lesen, für den Eigentümer.
 workflow.help.list = Listet die Workflows, in der Reihenfolge ihrer Dateien. Nur lesen, für den Eigentümer.
+workflow.title.recipe.make.direct = Aus einem Rezept ein Modell erzeugen
+workflow.title.recipe.change.made = Ein Rezept ändern, dann sein Modell erzeugen

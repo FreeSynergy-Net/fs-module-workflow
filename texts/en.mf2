@@ -51,3 +51,5 @@ workflow.title.object.unarchive.direct = Bring an archived object back
 workflow.confirm.delete = Delete this object?
 workflow.help.get = Read one workflow by its name: the title, the summary, the old names and the number of steps. Read only, for the owner.
 workflow.help.list = List the workflows, in the order of their files. Read only, for the owner.
+workflow.title.recipe.make.direct = Make a model from a recipe
+workflow.title.recipe.change.made = Change a recipe, then make its model
