@@ -275,3 +275,23 @@ fn a_literal_holding_an_operator_is_refused() {
     let steps = "  - one:\n      call: act:1.0.0@rec\n  - gate:\n      switch:\n        - first:\n            when: '${ $context.one.out == \"a && b\" }'\n            then: end\n";
     assert!(Plan::read(&parsed(steps)).is_err());
 }
+
+/// Row `test.terms-before-step-one` (A4 K1): a case over the `test-terms` budget refuses the plan before step one, so no earlier step
+/// has run (its effect would stand).
+#[test]
+fn an_over_budget_case_refuses_before_any_step_runs() {
+    let one: Vec<_> = COUNTERS
+        .iter()
+        .map(|&(k, v)| if k == TEST_TERMS { (k, 1) } else { (k, v) })
+        .collect();
+    let (outcome, got) = route("$context.one.n >= 3 && $context.one.out == \"hello\"", &one);
+    assert!(
+        refusal_of(&outcome).contains("more field tests"),
+        "{outcome:?}"
+    );
+    assert_eq!(
+        got,
+        Vec::<(String, String)>::new(),
+        "refused before step one"
+    );
+}

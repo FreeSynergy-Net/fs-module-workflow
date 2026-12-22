@@ -168,6 +168,20 @@ fn check_inputs(plan: &Plan, run: &Run) -> Result<(), Box<(fs_workflow::StepId, 
                 ),
             )));
         }
+        // the field tests of one case are a budget counter, judged before step one (A4 K1): an over-budget plan runs nothing
+        if step
+            .cases
+            .iter()
+            .any(|c| c.test.terms() > run.budget.limit(crate::TEST_TERMS))
+        {
+            return Err(Box::new((
+                step.id.clone(),
+                Refusal::saying(
+                    &kinds::FORBIDDEN,
+                    "a switch case holds more field tests than the run may",
+                ),
+            )));
+        }
         // a field test of a `switch` reads a result like a `with` does: the same start check (R1, A2 M2)
         for read in step.cases.iter().flat_map(|c| c.test.field_reads()) {
             let ok = plan

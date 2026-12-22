@@ -18,8 +18,8 @@ pub enum Next {
     End,
 }
 
-/// One branch of a `switch`: when the step `of` answered `on`, go `then`. There is no expression language: a `switch` looks only at
-/// the [`Answer`] of an earlier step (`yes` / `no` / `open`); a `ConditionSpec` may come later as an additive variant.
+/// One branch of a `switch`: when its closed [`Test`] holds, go `then`. There is no expression language: a test is the answer of an
+/// earlier step (`yes` / `no` / `open`), a typed field it reported compared by equals / not equals / at least, or an `&&` of those.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Case {
     /// The test of this branch.

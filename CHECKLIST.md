@@ -156,6 +156,6 @@ What is left to complete THIS repo (see the rules of the central checklist; an i
 
 - [ ] 22.12. K1 (A2/A3, 0.1.0): the excluded `fs-workflow-host` still pins 0.0.3; move it to 0.1.0 when the crate returns to the workspace (after object-host 0.3.2 is indexed).
 - [ ] 22.12. K3 (A2/A3, 0.1.0): `.github/workflows/semver.yml` checks only fs-workflow, -import-swf and -service; add fs-workflow-run, -client and -door WITH the 0.2.0 bump (slice 2b breaks fs-workflow-run, so the step is red until the version is bumped); the `version:` of each step must equal the manifest version, bump it together.
-- [ ] 22.12. K1 (A4, slice 2b, before the first real CallTarget): `test-terms` is checked only when the `switch` runs, so a plan over the budget runs its earlier steps (with effects) before it is refused; check every case's `Test::terms()` against the counter before step one, next to the R1 check.
-- [ ] 22.12. K2 (A4, slice 2b): the doc of `Case` in `task_step.rs` still describes the old `of`/`on` shape and says "no expression language"; rewrite it for `Test`.
+- [x] 22.12. K1 (A4, slice 2b) done 22.12.2026 (C9, check_inputs + row `an_over_budget_case_refuses_before_any_step_runs`): `test-terms` is checked only when the `switch` runs, so a plan over the budget runs its earlier steps (with effects) before it is refused; check every case's `Test::terms()` against the counter before step one, next to the R1 check.
+- [x] 22.12. K2 (A4, slice 2b) done 22.12.2026: the doc of `Case` in `task_step.rs` still describes the old `of`/`on` shape and says "no expression language"; rewrite it for `Test`.
 - [ ] 22.12. K3 (A4, slice 2b): `Mismatch::saying` returns bare English sentences; make them text objects when the refusal texts move.
