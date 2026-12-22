@@ -78,3 +78,23 @@ field = [
   { name = "call", basic = "text", label = "step.call" },
   { name = "foreign", basic = "multilineText", multiple = true, label = "step.foreign" },
 ]
+
+# Run history (CUT-run-history slice 1, rows of Advisor2 H1-H11). `workflow-runs` is the record of a run: only the runner writes it (no shared write word),
+# `state` moves forward only by the runner's native (slice 3). `started`, `deadline` and the initiator are stamped by the host and the door, never client values.
+# The task reference (`task`) comes when the kind Task is released and resolves as a target (an unknown target fails the start).
+[[kinds]]
+kind = "workflow-runs"
+object = "WorkflowRun"
+names = "workflow"
+extends = ["Object"]
+sets = [{ set = "records.read", version = 1 }]
+field = [
+  { name = "workflow", basic = "key", required = true, read_only = true, label = "run.workflow" },
+  { name = "digest", basic = "key", required = true, read_only = true, label = "run.digest" },
+  { name = "initiator", basic = "reference", target = "Person", required = true, read_only = true, label = "run.initiator" },
+  { name = "profile", basic = "key", required = true, read_only = true, label = "run.profile" },
+  { name = "state", basic = "choice", choices = ["running", "waiting", "done", "refused"], required = true, read_only = true, label = "run.state" },
+  { name = "parent", basic = "reference", target = "WorkflowRun", read_only = true, label = "run.parent" },
+  { name = "started", basic = "dateTime", required = true, read_only = true, label = "run.started" },
+  { name = "deadline", basic = "dateTime", read_only = true, label = "run.deadline" },
+]

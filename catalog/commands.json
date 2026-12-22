@@ -246,6 +246,106 @@
         }
       ],
       "standard": "workflow"
+    },
+    {
+      "ai_access": "no",
+      "extends": [
+        "Object"
+      ],
+      "fields": [
+        {
+          "basic": "objectId",
+          "label": "object.id",
+          "name": "id",
+          "read_only": true,
+          "required": true
+        },
+        {
+          "basic": "dateTime",
+          "label": "object.published",
+          "name": "published",
+          "read_only": true
+        },
+        {
+          "basic": "dateTime",
+          "label": "object.updated",
+          "name": "updated",
+          "read_only": true
+        },
+        {
+          "basic": "key",
+          "label": "run.workflow",
+          "name": "workflow",
+          "read_only": true,
+          "required": true
+        },
+        {
+          "basic": "key",
+          "label": "run.digest",
+          "name": "digest",
+          "read_only": true,
+          "required": true
+        },
+        {
+          "basic": "reference",
+          "label": "run.initiator",
+          "name": "initiator",
+          "read_only": true,
+          "required": true,
+          "target": "Person"
+        },
+        {
+          "basic": "key",
+          "label": "run.profile",
+          "name": "profile",
+          "read_only": true,
+          "required": true
+        },
+        {
+          "basic": "choice",
+          "choices": [
+            "running",
+            "waiting",
+            "done",
+            "refused"
+          ],
+          "label": "run.state",
+          "name": "state",
+          "read_only": true,
+          "required": true
+        },
+        {
+          "basic": "reference",
+          "label": "run.parent",
+          "name": "parent",
+          "read_only": true,
+          "target": "WorkflowRun"
+        },
+        {
+          "basic": "dateTime",
+          "label": "run.started",
+          "name": "started",
+          "read_only": true,
+          "required": true
+        },
+        {
+          "basic": "dateTime",
+          "label": "run.deadline",
+          "name": "deadline",
+          "read_only": true
+        }
+      ],
+      "kind": "workflow-runs",
+      "label": "workflowrun",
+      "names": "workflow",
+      "object": "WorkflowRun",
+      "sets": [
+        {
+          "set": "records.read",
+          "version": 1
+        }
+      ],
+      "standard": "workflow"
     }
   ],
   "module": "workflow",
