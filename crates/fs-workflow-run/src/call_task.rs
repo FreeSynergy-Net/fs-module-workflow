@@ -69,7 +69,11 @@ impl Task for CallTask {
 /// The limits on what a step may report (M-d): budget counters, a counter that is not listed allows none; over a limit the step is
 /// refused, never truncated, and the message names the step, never a value.
 #[allow(clippy::result_large_err)] // `Refusal` is the one refusal type of the contract
-fn within_limits(step: &TaskStep, run: &Run, result: &StepResult) -> Result<(), Refusal> {
+pub(crate) fn within_limits(
+    step: &TaskStep,
+    run: &Run,
+    result: &StepResult,
+) -> Result<(), Refusal> {
     if result.is_empty() {
         return Ok(());
     }

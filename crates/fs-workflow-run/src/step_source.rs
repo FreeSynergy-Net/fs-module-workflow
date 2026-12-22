@@ -17,7 +17,7 @@ use serde_norway::{Mapping, Value as Yaml};
 
 use crate::{Arg, ContextRef, InputRef};
 
-use crate::{Case, Compare, Next, Test};
+use crate::{Case, Compare, FieldName, Next, RESERVED_ANSWER, SetPart, SetValue, Test};
 
 /// What the standard step cannot carry, read from its raw task.
 #[derive(Debug, Default)]
@@ -28,6 +28,8 @@ pub struct Parts {
     pub body: Vec<StepId>,
     /// The branches of a `switch`.
     pub cases: Vec<Case>,
+    /// The one value of a `set`.
+    pub set: Option<SetPart>,
     /// The flow directive.
     pub then: Option<Next>,
 }
@@ -61,6 +63,7 @@ pub fn read(step: &Step) -> Result<Parts, &'static str> {
             .map(cases)
             .transpose()?
             .unwrap_or_default(),
+        set: task.get("set").map(set_part).transpose()?,
         then: task.get("then").map(flow).transpose()?,
     })
 }
@@ -204,4 +207,33 @@ fn flow(value: &Yaml) -> Result<Next, &'static str> {
         "end" | "exit" => Ok(Next::End),
         id => StepId::parse(id).map(Next::Goto).map_err(|_| "then"),
     }
+}
+
+/// `set`: a mapping with exactly ONE entry, `<field>: <literal>` or `<field>: ${ $context.<step>.<field> }`; the field is never the reserved
+/// `answer`, a number must be a whole number, anything else is refused.
+fn set_part(value: &Yaml) -> Result<SetPart, &'static str> {
+    let Yaml::Mapping(map) = value else {
+        return Err("set");
+    };
+    let mut entries = map.iter();
+    let (Some((key, value)), None) = (entries.next(), entries.next()) else {
+        return Err("set");
+    };
+    let field = key
+        .as_str()
+        .and_then(FieldName::parse)
+        .filter(|f| f.as_str() != RESERVED_ANSWER)
+        .ok_or("set")?;
+    let value = match value {
+        Yaml::String(text) if text.contains("${") => {
+            SetValue::Context(ContextRef::parse(text).ok_or("set")?)
+        }
+        Yaml::String(text) => SetValue::Literal(MetadataValue::Text(text.clone())),
+        Yaml::Bool(flag) => SetValue::Literal(MetadataValue::Flag(*flag)),
+        Yaml::Number(number) => {
+            SetValue::Literal(MetadataValue::Whole(number.as_i64().ok_or("set")?))
+        }
+        _ => return Err("set"),
+    };
+    Ok(SetPart { field, value })
 }

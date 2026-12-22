@@ -183,7 +183,12 @@ fn check_inputs(plan: &Plan, run: &Run) -> Result<(), Box<(fs_workflow::StepId, 
             )));
         }
         // a field test of a `switch` reads a result like a `with` does: the same start check (R1, A2 M2)
-        for read in step.cases.iter().flat_map(|c| c.test.field_reads()) {
+        for read in step
+            .cases
+            .iter()
+            .flat_map(|c| c.test.field_reads())
+            .chain(step.set.as_ref().and_then(crate::SetPart::reads))
+        {
             let ok = plan
                 .index_of(read)
                 .is_some_and(|from_step| dominators.before(from_step, at));

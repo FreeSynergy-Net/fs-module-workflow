@@ -5,7 +5,7 @@ use fs_types::CheckedName;
 use fs_types::WorkflowName;
 use fs_workflow::{CallRef, StepId, StepKindWord, Workflow};
 
-use crate::{Arg, Test, UnknownTask};
+use crate::{Arg, SetPart, Test, UnknownTask};
 
 /// Pattern: Value Object (closed set of three) – where the run goes after a step.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -44,6 +44,8 @@ pub struct TaskStep {
     pub body: Vec<StepId>,
     /// `switch`: the branches, first match wins.
     pub cases: Vec<Case>,
+    /// `set`: the one typed value this step keeps.
+    pub set: Option<SetPart>,
     /// The flow directive `then`: replaces [`Next::Continue`] after this step.
     pub then: Option<Next>,
 }
@@ -57,6 +59,7 @@ impl TaskStep {
             with: Vec::new(),
             body: Vec::new(),
             cases: Vec::new(),
+            set: None,
             then: None,
         }
     }
@@ -140,6 +143,7 @@ impl TaskStep {
             with: parts.with,
             body: parts.body,
             cases: parts.cases,
+            set: parts.set,
             then: parts.then,
         })
     }

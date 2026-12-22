@@ -37,6 +37,8 @@ mod resolved_source;
 mod result;
 mod run;
 mod runner;
+mod set_part;
+mod set_task;
 mod shipped_files;
 mod source;
 mod step_source;
@@ -72,6 +74,8 @@ pub use result::{
 };
 pub use run::{Answers, Run};
 pub use runner::{REFERENCES, Runner};
+pub use set_part::{SetPart, SetValue};
+pub use set_task::SetTask;
 pub use shipped_files::{ShippedFiles, shipped_from_dir};
 pub use source::{ActionBinding, Reading, WorkflowSource};
 pub use store_importer::StoreImporter;

@@ -101,6 +101,9 @@ impl TaskRegistry {
             .register(Box::new(SwitchTask))
             .expect("distinct keys");
         registry
+            .register(Box::new(crate::SetTask))
+            .expect("distinct keys");
+        registry
     }
 
     /// Adds a task object under its key.
@@ -143,6 +146,7 @@ impl TaskRegistry {
                 .body
                 .iter()
                 .chain(step.cases.iter().flat_map(|c| c.test.reads()))
+                .chain(step.set.as_ref().and_then(crate::SetPart::reads))
                 .collect();
             let nexts = step.cases.iter().map(|c| &c.then).chain(step.then.as_ref());
             named.extend(nexts.filter_map(|n| match n {
