@@ -161,3 +161,4 @@ What is left to complete THIS repo (see the rules of the central checklist; an i
 - [ ] 22.12. K3 (A4, slice 2b): `Mismatch::saying` returns bare English sentences; make them text objects when the refusal texts move.
 - [ ] 22.12. Card (A4, `set`): when the TAINT card lands, a value copied by `set` keeps the taint of its source result.
 - [ ] 22.12. Card (A4, slice 2c): the new FORBIDDEN refusal text of the plan-time `test-terms` check joins K3 (text objects).
+- [ ] 22.12. Card (A2, host crate): the dependencies still use the pointer names `fs-types` and `fs-interfaces`; switch them with the move-6 rename of this repo (all crates, one commit, no pointer left).
