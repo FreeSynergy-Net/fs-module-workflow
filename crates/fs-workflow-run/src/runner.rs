@@ -1,12 +1,12 @@
 //! Pattern: Facade over the Interpreter – the one object a component or a host starts a workflow through.
 
-use fs_interfaces::module::{Refusal, kinds};
+use fs_interfaces::module::{Initiator, Refusal, kinds};
 use fs_interfaces::object::{Budget, Dispatch, Trail};
 use fs_types::WorkflowName;
 
 use crate::{
-    CallTargets, Initiator, Plan, Run, RunOutcome, RunReport, Subject, TaskOutcome, TaskRegistry,
-    UnknownTask, WorkflowSource, World,
+    CallTargets, Plan, Run, RunOutcome, RunReport, Subject, TaskOutcome, TaskRegistry, UnknownTask,
+    WorkflowSource, World,
 };
 
 /// Pattern: Facade – runs a chosen workflow under the caller's own link. It holds no rights: what it sends, the door judges.
@@ -17,7 +17,7 @@ pub struct Runner<'a> {
     link: &'a dyn Dispatch,
     source: &'a dyn WorkflowSource,
     budget: Budget,
-    initiator: Initiator,
+    initiator: Option<Initiator>,
 }
 
 impl<'a> Runner<'a> {
@@ -36,14 +36,14 @@ impl<'a> Runner<'a> {
             link,
             source,
             budget,
-            initiator: Initiator::default(),
+            initiator: None,
         }
     }
 
-    /// The same runner for runs started by `initiator` (the host sets it from the door's caller source; the default is `Other`).
+    /// The same runner for runs started by `initiator` (the host hands in what the door stamped; a runner nobody told refuses every input reference).
     #[must_use]
     pub fn started_by(mut self, initiator: Initiator) -> Self {
-        self.initiator = initiator;
+        self.initiator = Some(initiator);
         self
     }
 
@@ -77,9 +77,11 @@ impl<'a> Runner<'a> {
 
     /// As [`Runner::run_plan`], about `subject`.
     pub async fn run_plan_with(&self, plan: &Plan, subject: Subject) -> RunReport {
-        let mut run = Run::begin(plan.name.clone(), self.budget.clone(), Trail::default())
-            .about(subject)
-            .started_by(self.initiator);
+        let mut run =
+            Run::begin(plan.name.clone(), self.budget.clone(), Trail::default()).about(subject);
+        if let Some(initiator) = self.initiator {
+            run = run.started_by(initiator);
+        }
         if let Err(refusal) = check_inputs(plan, &run) {
             let (at, why) = *refusal;
             return refused(plan.name.clone(), Some(at), why, run);

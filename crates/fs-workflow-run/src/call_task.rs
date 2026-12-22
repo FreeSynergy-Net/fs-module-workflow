@@ -38,7 +38,7 @@ impl Task for CallTask {
                     Err(why) => return TaskOutcome::Refused(Box::new(why)),
                 }
             }
-            let with = run.input.merged_with(&own);
+            let with = run.input().merged_with(&own);
             match target.call(call, &with, world.link).await {
                 Err(why) => TaskOutcome::Refused(Box::new(why)),
                 Ok(called) => {

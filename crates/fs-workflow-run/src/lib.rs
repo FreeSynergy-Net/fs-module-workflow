@@ -47,7 +47,7 @@ mod writer_role;
 #[cfg(feature = "conformance")]
 pub mod kit;
 
-pub use arg::{Arg, ArgSource, Initiator, Input, Literal, Sources};
+pub use arg::{Arg, ArgSource, Input, Literal, Sources};
 pub use call_target::{CallTarget, CallTargets, Called, Calling};
 pub use call_task::CallTask;
 pub use command_target::CommandTarget;

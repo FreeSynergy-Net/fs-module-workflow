@@ -8,7 +8,9 @@ use fs_kernel_decision::Answer;
 use fs_types::WorkflowName;
 use fs_workflow::StepId;
 
-use crate::{Initiator, StepTrace, Subject};
+use fs_interfaces::module::Initiator;
+
+use crate::{StepTrace, Subject};
 
 /// The answers of the steps that ran, by step id (what a `switch` reads).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -50,10 +52,11 @@ pub struct Run {
     pub budget: Budget,
     /// The workflows above this run.
     pub trail: Trail,
-    /// What the run is about; merged into the arguments of every `call` step.
-    pub input: Subject,
-    /// Who started the run (set by the host from the door's caller source, never by a flow file).
-    pub initiator: Initiator,
+    /// What the run is about; merged into the arguments of every `call` step. Private and set once, before the run starts: the
+    /// subject cannot change between the start check of the references and the step that reads them.
+    input: Subject,
+    /// Who started the run, as the host handed it in (never from a flow file or the subject); `None` = nobody said.
+    initiator: Option<Initiator>,
     entered: u64,
     reached: Option<StepId>,
 }
@@ -69,7 +72,7 @@ impl Run {
             budget,
             trail,
             input: Subject::none(),
-            initiator: Initiator::default(),
+            initiator: None,
             entered: 0,
             reached: None,
         }
@@ -83,8 +86,14 @@ impl Run {
 
     /// The same run started by `initiator`.
     pub fn started_by(mut self, initiator: Initiator) -> Self {
-        self.initiator = initiator;
+        self.initiator = Some(initiator);
         self
+    }
+
+    /// What the run is about.
+    #[must_use]
+    pub fn input(&self) -> &Subject {
+        &self.input
     }
 
     /// What an argument may read in this run.

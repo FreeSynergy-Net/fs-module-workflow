@@ -5,15 +5,15 @@
 
 use std::cell::RefCell;
 
-use fs_interfaces::module::{Applied, Value};
+use fs_interfaces::module::{Applied, Initiator, Value};
 use fs_interfaces::object::{Budget, Dispatch, Keyed, STEPS};
 use fs_workflow::{CallRef, Workflow};
 use fs_workflow_import_swf::Walker;
 use fs_workflow_run::kit::exec::block_on;
 use fs_workflow_run::kit::fake::{FakeLink, NoSource};
 use fs_workflow_run::{
-    CallTarget, CallTargets, Called, Calling, Initiator, Plan, REFERENCES, RunOutcome, Runner,
-    Subject, TaskRegistry, UnknownTask,
+    CallTarget, CallTargets, Called, Calling, Plan, REFERENCES, RunOutcome, Runner, Subject,
+    TaskRegistry, UnknownTask,
 };
 
 const HEAD: &str =
@@ -65,7 +65,7 @@ impl CallTarget for Shared {
 fn run_it(
     task: &str,
     subject: Subject,
-    by: Initiator,
+    by: Option<Initiator>,
     refs: u64,
 ) -> (RunOutcome, Vec<(String, String)>) {
     let plan = Plan::read(&parsed(task)).expect("a plan");
@@ -76,17 +76,17 @@ fn run_it(
         .register(Box::new(Shared(rec.clone())))
         .expect("one");
     let link = FakeLink::default();
-    let report = block_on(
-        Runner::new(
-            &registry,
-            &targets,
-            &link,
-            &NoSource,
-            Budget::of([(STEPS, 5), (REFERENCES, refs)]),
-        )
-        .started_by(by)
-        .run_plan_with(&plan, subject),
+    let mut runner = Runner::new(
+        &registry,
+        &targets,
+        &link,
+        &NoSource,
+        Budget::of([(STEPS, 5), (REFERENCES, refs)]),
     );
+    if let Some(initiator) = by {
+        runner = runner.started_by(initiator);
+    }
+    let report = block_on(runner.run_plan_with(&plan, subject));
     let got = rec.0.borrow().clone();
     (report.outcome, got)
 }
@@ -110,7 +110,7 @@ fn a_reference_arrives_as_the_value_of_the_field() {
     let (outcome, got) = run_it(
         &with("        title: '${ .input.title }'\n        fixed: x\n"),
         subject(&[("title", "Hello")]),
-        Initiator::Person,
+        Some(Initiator::Person),
         1,
     );
     assert!(matches!(outcome, RunOutcome::Finished), "{outcome:?}");
@@ -124,7 +124,7 @@ fn an_input_that_looks_like_a_reference_is_not_read_again() {
     let (outcome, got) = run_it(
         &with("        title: '${ .input.title }'\n"),
         subject(&[("title", "${ .input.other }"), ("other", "secret")]),
-        Initiator::Person,
+        Some(Initiator::Person),
         1,
     );
     assert!(matches!(outcome, RunOutcome::Finished), "{outcome:?}");
@@ -176,24 +176,44 @@ fn a_reference_in_the_call_is_refused() {
     );
 }
 
-/// Row `ref.not-a-person` (F7): a run that no person started refuses ANY input reference.
+/// Row `ref.not-a-person` (F7, M1): a run that no person started refuses ANY input reference: an AI, a module, an unknown seat and a
+/// runner nobody told. The door's own `Initiator` is the type; only `Person` reads input.
 #[test]
 fn a_run_that_no_person_started_takes_no_reference() {
-    let (outcome, got) = run_it(
-        &with("        title: '${ .input.title }'\n"),
-        subject(&[("title", "Hello")]),
-        Initiator::Other,
-        1,
-    );
-    assert!(refusal_of(&outcome).contains("no person"), "{outcome:?}");
-    assert!(got.is_empty(), "nothing was sent");
+    for by in [
+        Some(Initiator::Ai),
+        Some(Initiator::Module),
+        Some(Initiator::Unknown),
+        None,
+    ] {
+        let (outcome, got) = run_it(
+            &with("        title: '${ .input.title }'\n"),
+            subject(&[("title", "Hello")]),
+            by,
+            1,
+        );
+        assert!(
+            refusal_of(&outcome).contains("no person"),
+            "{by:?}: {outcome:?}"
+        );
+        assert_eq!(
+            got,
+            Vec::<(String, String)>::new(),
+            "{by:?}: nothing was sent"
+        );
+    }
 }
 
 /// Row `ref.start-check`: a missing field of the SECOND step refuses the run before the FIRST step has sent anything.
 #[test]
 fn a_missing_field_refuses_before_the_first_step() {
     let two = "      call: act:1.0.0@rec\n  - two:\n      call: act:1.0.0@rec\n      with:\n        t: '${ .input.missing }'\n";
-    let (outcome, got) = run_it(two, subject(&[("title", "Hello")]), Initiator::Person, 1);
+    let (outcome, got) = run_it(
+        two,
+        subject(&[("title", "Hello")]),
+        Some(Initiator::Person),
+        1,
+    );
     assert!(refusal_of(&outcome).contains("missing"), "{outcome:?}");
     assert_eq!(got, Vec::<(String, String)>::new(), "step one did not run");
 }
@@ -203,19 +223,12 @@ fn a_missing_field_refuses_before_the_first_step() {
 fn the_count_per_step_comes_from_the_budget() {
     let two = with("        a: '${ .input.a }'\n        b: '${ .input.b }'\n");
     let s = || subject(&[("a", "1"), ("b", "2")]);
-    let (ok, _) = run_it(&two, s(), Initiator::Person, 2);
+    let (ok, _) = run_it(&two, s(), Some(Initiator::Person), 2);
     assert!(matches!(ok, RunOutcome::Finished), "{ok:?}");
-    let (over, got) = run_it(&two, s(), Initiator::Person, 1);
+    let (over, got) = run_it(&two, s(), Some(Initiator::Person), 1);
     assert!(
         refusal_of(&over).contains("more input references"),
         "{over:?}"
     );
     assert_eq!(got, Vec::<(String, String)>::new());
-}
-
-/// Row `ref.default-is-other`: a runner nobody told who started it is not a person's.
-#[test]
-fn an_unmarked_runner_is_fail_closed() {
-    assert_eq!(Initiator::default(), Initiator::Other);
-    assert!(!Initiator::Other.takes_input());
 }

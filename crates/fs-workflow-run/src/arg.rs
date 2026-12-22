@@ -1,5 +1,7 @@
 //! Pattern: Strategy (a growing set of argument sources behind ONE trait) – where one `with` value of a `call` step comes from.
 //!
+//! Only a run a PERSON started may read input (the door's `Initiator::Person`; `Ai`, `Module`, `Unknown` and no stamp are refused).
+//!
 //! The kinds: [`Literal`] (the text in the flow file) and [`Input`] (a field of the run's subject, `${ .input.<field> }`). A new source
 //! (a step result, `set`) is a new object behind [`ArgSource`], never another arm of a `match`. A resolved value is DATA: it is passed on as
 //! it is and never read again as a reference (F6); the log and the `Debug` of an argument name the reference, never the value (F4).
@@ -7,36 +9,17 @@
 use std::fmt;
 use std::sync::Arc;
 
-use fs_interfaces::module::{Refusal, Value, kinds};
+use fs_interfaces::module::{Initiator, Refusal, Value, kinds};
 
 use crate::{FieldName, InputRef, Subject};
-
-/// Pattern: Value Object (closed set of two) – who started the run. Decided by the door's caller source and handed in by the host; the
-/// flow file and the subject never say it. The default is `Other` (fail closed).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Initiator {
-    /// A person, at their own seat.
-    Person,
-    /// Anything else: an AI, a module, a run inside a run.
-    #[default]
-    Other,
-}
-
-impl Initiator {
-    /// Whether the run may read the fields of its subject through a reference (until the typed subject decides per field).
-    #[must_use]
-    pub fn takes_input(self) -> bool {
-        self == Self::Person
-    }
-}
 
 /// What an argument may read: the subject of the run and who started it.
 #[derive(Clone, Copy, Debug)]
 pub struct Sources<'a> {
     /// What the run is about.
     pub subject: &'a Subject,
-    /// Who started it.
-    pub initiator: Initiator,
+    /// Who started it, as the host handed it in; `None` = nobody said, which refuses (fail closed).
+    pub initiator: Option<Initiator>,
 }
 
 /// Pattern: Strategy – one kind of argument source.
@@ -77,7 +60,7 @@ pub struct Input(pub InputRef);
 
 impl ArgSource for Input {
     fn resolve(&self, from: &Sources<'_>) -> Result<String, Refusal> {
-        if !from.initiator.takes_input() {
+        if from.initiator != Some(Initiator::Person) {
             return Err(Refusal::saying(
                 &kinds::FORBIDDEN,
                 "a run that no person started takes no input reference",
