@@ -1,14 +1,11 @@
 //! The profile a workflow asks for: named by the workflow OBJECT, never by the caller.
 //!
-//! Pattern: Adapter (over the foreign part of a workflow, as `ActionBinding` is) – reads `freesynergy.net:profile` from the
-//! document metadata; a workflow that names none asks for the shipped default (data, `data/default-profile.txt`). An unreadable
+//! Pattern: Adapter (over the typed metadata of a workflow) – reads `freesynergy.net:profile` from `document.metadata`; a workflow that names none asks for the shipped default (data, `data/default-profile.txt`). An unreadable
 //! name is NOT replaced by the default: it is refused (a profile never widens by a typo).
 
 use fs_interfaces::module::{Refusal, kinds};
 use fs_interfaces::object::ProfileRef;
-use fs_types::BasicValue as _;
-use fs_workflow::Workflow;
-use serde_norway::Value as Yaml;
+use fs_workflow::{MetadataValue, Workflow};
 
 /// The document metadata key that names the profile of a workflow.
 const PROFILE: &str = "freesynergy.net:profile";
@@ -16,34 +13,23 @@ const PROFILE: &str = "freesynergy.net:profile";
 /// The shipped default profile name.
 const DEFAULT: &str = include_str!("../data/default-profile.txt");
 
-/// The profile `workflow` asks for.
+/// The profile `workflow` asks for, from the TYPED metadata the importer read once (no YAML is parsed here).
 ///
-/// Fail closed: a foreign part that does not parse refuses (`bad-profile`) and NEVER falls back to the default, because a part
-/// that was skipped could have been the one that named a narrower or other profile. (Interim: the stored YAML of the foreign parts
-/// is the only place the metadata lives today; a typed accessor at `fs-workflow` ends the re-parse, see the CHECKLIST card.)
+/// Fail closed: an entry under the profile key that could not be typed (it is not a scalar) or is not a text refuses
+/// (`bad-profile`); it never falls back to the default, because the entry could have named a narrower or other profile. Only a
+/// workflow that has no such entry at all asks for the shipped default.
 ///
 /// # Errors
-/// `bad-arguments` (detail `bad-profile`) when a part does not parse, when the profile is not text, or when it is not a profile name.
+/// `bad-arguments` (detail `bad-profile`) when the profile is not a text, is untypable, or is not a profile name.
 #[allow(clippy::result_large_err)] // `Refusal` is the one refusal type of the contract
 pub fn profile_of(workflow: &Workflow) -> Result<ProfileRef, Refusal> {
     let bad = || Refusal::saying(&kinds::BAD_ARGUMENTS, "bad-profile");
-    let mut named: Option<String> = None;
-    for part in &workflow.foreign {
-        let top: Yaml = serde_norway::from_str(&part.source().canonical()).map_err(|_| bad())?;
-        let Some(value) = top
-            .get("document")
-            .and_then(|d| d.get("metadata"))
-            .and_then(|m| m.get(PROFILE))
-        else {
-            continue;
-        };
-        let text = value.as_str().ok_or_else(bad)?;
-        if named.replace(text.to_owned()).is_some() {
-            return Err(bad());
-        }
-    }
-    match named {
+    let metadata = &workflow.metadata;
+    match metadata.get(PROFILE) {
+        Some(MetadataValue::Text(name)) => ProfileRef::named(name),
+        Some(_) => Err(bad()),
+        // absent among the typed entries: the default only when every entry was typed (an untyped one might be the profile)
+        None if metadata.untyped() > 0 => Err(bad()),
         None => ProfileRef::named(DEFAULT.trim()),
-        Some(name) => ProfileRef::named(&name),
     }
 }

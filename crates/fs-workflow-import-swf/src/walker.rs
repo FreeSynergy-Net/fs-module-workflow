@@ -6,7 +6,7 @@ use std::fmt;
 use fs_types::MultilineText;
 use fs_types::WorkflowName;
 use fs_types::{BasicValue, CheckedName, Text};
-use fs_workflow::{Shown, Workflow};
+use fs_workflow::{Metadata, MetadataKey, MetadataValue, Shown, Workflow};
 use serde_norway::{Mapping, Value};
 
 use crate::FileReport;
@@ -135,6 +135,7 @@ impl Walker {
                 .and_then(|l| MultilineText::parse(&l).ok())
                 .map(Shown::Imported);
         }
+        workflow.metadata = read_metadata(document);
         let rest_of_document: Mapping = document
             .iter()
             .filter(|(k, _)| !matches!(k.as_str(), Some("name" | "title")))
@@ -183,4 +184,26 @@ fn part_of_key(key: &Value, body: &Value) -> Result<fs_workflow::Foreign, WalkPr
     let yaml = serde_norway::to_string(&Value::Mapping(one))
         .map_err(|_| WalkProblem::Text("top-level key"))?;
     foreign(&yaml, "not-in-model")
+}
+
+/// The typed entries of `document.metadata`: a scalar under a checked key is typed; anything else is counted untyped (it stays in the
+/// foreign `document` part, nothing is lost).
+fn read_metadata(document: &Mapping) -> Metadata {
+    let Some(entries) = document.get("metadata").and_then(Value::as_mapping) else {
+        return Metadata::none();
+    };
+    let mut metadata = Metadata::none();
+    for (key, value) in entries {
+        let typed = key.as_str().and_then(MetadataKey::parse).zip(match value {
+            Value::String(t) => Some(MetadataValue::Text(t.clone())),
+            Value::Bool(b) => Some(MetadataValue::Flag(*b)),
+            Value::Number(n) => n.as_i64().map(MetadataValue::Whole),
+            _ => None,
+        });
+        metadata = match typed {
+            Some((key, value)) => metadata.with(key, value),
+            None => metadata.with_untyped(),
+        };
+    }
+    metadata
 }

@@ -1,6 +1,6 @@
 //! Pattern: Composite (an ordered list of steps under one named root; the read slice builds it, nothing edits it yet).
 
-use crate::{Body, Foreign, Shown, Step, WorkflowProblem};
+use crate::{Body, Foreign, Metadata, Shown, Step, WorkflowProblem};
 use fs_kernel_types::WorkflowName;
 use fs_types::{MultilineText, Text};
 
@@ -18,6 +18,8 @@ pub struct Workflow {
     pub aliases: Vec<WorkflowName>,
     /// Parts of the source that belong to the whole workflow (the leading comment block, unknown top-level keys).
     pub foreign: Vec<Foreign>,
+    /// The typed entries of `document.metadata` (the importer reads them once; the whole mapping stays in a foreign part too).
+    pub metadata: Metadata,
     steps: Vec<Step>,
     body: Body,
 }
@@ -32,6 +34,7 @@ impl Workflow {
             summary: None,
             aliases: Vec::new(),
             foreign: Vec::new(),
+            metadata: Metadata::none(),
             steps: Vec::new(),
             body: Body::empty(),
         }

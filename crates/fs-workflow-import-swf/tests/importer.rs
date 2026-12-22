@@ -172,3 +172,27 @@ fn the_real_folder_is_read() {
         imported.report.failed
     );
 }
+
+/// `document.metadata` is typed once at the edge: scalars under checked keys are typed, anything else is counted untyped (and stays in
+/// the foreign `document` part).
+#[test]
+fn the_document_metadata_is_typed_once() {
+    use fs_workflow::MetadataValue;
+    let text = "document:\n  dsl: 1.0.3\n  namespace: n\n  name: a.b\n  version: 0.0.1\n  title: t\n  metadata:\n    k:text: x\n    k:n: 7\n    k:f: true\n    k:list: [1, 2]\n    k:nil:\ndo:\n  - s:\n      call: c:0.0.1@fs\n";
+    let workflow = Walker.walk(text, "a.b").expect("a workflow").workflow;
+    let m = &workflow.metadata;
+    assert_eq!(m.get("k:text"), Some(&MetadataValue::Text("x".into())));
+    assert_eq!(m.get("k:n"), Some(&MetadataValue::Whole(7)));
+    assert_eq!(m.get("k:f"), Some(&MetadataValue::Flag(true)));
+    assert_eq!(m.get("k:list"), None);
+    assert_eq!(m.untyped(), 2);
+    assert_eq!(m.text("k:text"), Some("x"));
+    assert_eq!(m.text("k:n"), None);
+    // nothing is lost: the whole mapping is still in the foreign part
+    assert!(
+        workflow
+            .foreign
+            .iter()
+            .any(|p| p.source().canonical().contains("k:list"))
+    );
+}

@@ -13,7 +13,7 @@ use fs_interfaces::object::{
 use fs_interfaces::owner::fake::person;
 use fs_kernel_types::CheckedName as _;
 use fs_rpc::{Caller, FixedActor, FixedPerson, Ports, Run, START_COMMAND, Seat};
-use fs_types::{BasicValue as _, CommandKey, Utc};
+use fs_types::{CommandKey, Utc};
 use fs_workflow::Workflow;
 use fs_workflow_client::{RunInput, RunReport, RunWorkflow, StartRequest, kit_run};
 use fs_workflow_door::{DoorRunner, RunLinks};
@@ -237,22 +237,55 @@ fn a_workflow_without_a_profile_asks_for_the_default() {
     assert_eq!(profile, ProfileRef::named("default").expect("a name"));
 }
 
-/// Fail closed: a foreign part that does not parse refuses the profile; it is never skipped into the default.
+fn imported(metadata: &str) -> Workflow {
+    let text = format!(
+        "document:\n  dsl: 1.0.3\n  namespace: freesynergy.net\n  name: kit.profiled\n  version: 0.0.1\n  title: kit\n  metadata:\n{metadata}\ndo:\n  - step:\n      call: update:0.0.1@fs\n"
+    );
+    Walker
+        .walk(&text, "kit.profiled")
+        .expect("a workflow")
+        .workflow
+}
+
+/// The profile is read from the typed metadata the importer made once.
 #[test]
-fn a_part_that_does_not_parse_refuses_and_never_defaults() {
-    use fs_workflow::{Foreign, Workflow};
-    let mut workflow: Workflow =
-        futures_executor::block_on(Files.workflow(
-            &fs_kernel_types::WorkflowName::parse("object.update.direct").expect("a name"),
-        ))
-        .expect("readable")
-        .expect("there");
-    let model = workflow.foreign[0].clone();
-    workflow.foreign.push(Foreign::new(
-        model.format().clone(),
-        fs_types::MultilineText::parse("document: [unclosed").expect("a text"),
-        model.reason().clone(),
-    ));
-    let refused = fs_workflow_door::profile_of(&workflow).expect_err("a bad part refuses");
+fn a_named_profile_is_read_from_the_typed_metadata() {
+    let workflow = imported("    freesynergy.net:profile: narrow.one");
+    assert_eq!(
+        fs_workflow_door::profile_of(&workflow).expect("a profile"),
+        ProfileRef::named("narrow.one").expect("a name")
+    );
+}
+
+/// Fail closed: an entry under the profile key that is not a text refuses; it is never the default.
+#[test]
+fn a_profile_that_is_not_a_text_refuses_and_never_defaults() {
+    for entry in [
+        "    freesynergy.net:profile: 7",
+        "    freesynergy.net:profile: true",
+        "    freesynergy.net:profile: [a, b]",
+    ] {
+        let refused = fs_workflow_door::profile_of(&imported(entry)).expect_err(entry);
+        assert_eq!(refused.detail(), "bad-profile", "{entry}");
+    }
+}
+
+/// Fail closed: an entry that could not be typed might have been the profile, so no entry typed for it means refusal, not default.
+#[test]
+fn an_untyped_entry_without_a_typed_profile_refuses() {
+    let workflow = imported("    freesynergy.net:note: {a: b}");
+    assert_eq!(workflow.metadata.untyped(), 1);
+    let refused = fs_workflow_door::profile_of(&workflow).expect_err("untyped entry");
     assert_eq!(refused.detail(), "bad-profile");
+}
+
+/// No metadata entry at all: the shipped default.
+#[test]
+fn no_entry_at_all_is_the_default() {
+    let workflow = imported("    freesynergy.net:for: Object");
+    assert_eq!(workflow.metadata.untyped(), 0);
+    assert_eq!(
+        fs_workflow_door::profile_of(&workflow).expect("a profile"),
+        ProfileRef::named("default").expect("a name")
+    );
 }
