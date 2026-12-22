@@ -87,10 +87,10 @@ fn targets(answer: Answer) -> CallTargets {
     };
     let declaration = || {
         let mut facts = Vec::new();
-        for word in ["start", "move", "end", "show", "finish", "reply", "undo"] {
+        for word in ["start", "move", "end", "reply", "undo"] {
             facts.push(fact("Match", word, "Update"));
         }
-        for word in ["play", "path"] {
+        for word in ["play", "path", "show"] {
             facts.push(fact("Scene", word, "Update"));
         }
         Declaration::of(facts).expect("a declaration")
@@ -160,8 +160,8 @@ fn each_passes_the_plan_check_with_only_the_three_task_keys() {
     }
 }
 
-/// CUT section 5a (A2 M1+M2): the state is ONE command (`match.move`: every rule inside, all or nothing); `match.finish` holds the
-/// state follow-ups and `match.reply` is the computer's state step: every state step comes BEFORE any picture; then the shows
+/// CUT section 5a (A2 M1+M2): the state is ONE command (`match.move`: every rule inside, all or nothing); `match.reply` is the
+/// computer's state step (the end check lives inside `match.move` and `match.reply`; the end effects come from the change feed, A2 ruling): every state step comes BEFORE any picture; then the shows
 /// play the committed moves in history order (the object itself answers
 /// "nothing to do" when the computer is not next; nothing asks it from outside).
 #[test]
@@ -170,13 +170,7 @@ fn a_move_is_one_state_command_then_every_state_step_then_the_shows() {
     assert!(matches!(outcome, RunOutcome::Finished));
     assert_eq!(
         sent,
-        [
-            "match.move",
-            "match.finish",
-            "match.reply",
-            "match.show",
-            "match.show"
-        ]
+        ["match.move", "match.reply", "scene.show", "scene.show"]
     );
 }
 
@@ -194,7 +188,7 @@ fn the_move_workflow_has_no_rule_of_its_own() {
     }
 }
 
-/// A refused move (turn, side, reach, legality, stale revision, match over) shows nothing and finishes nothing.
+/// A refused move (turn, side, reach, legality, stale revision, match over) shows nothing and replies nothing.
 #[test]
 fn a_refused_move_shows_nothing() {
     let (outcome, sent) = run("game.move.shown", Answer::Yes, Some("match.move"));
@@ -209,13 +203,13 @@ fn a_refused_move_shows_nothing() {
     );
 }
 
-/// A2 M1: a picture that fails skips nothing of the state: `match.finish` and `match.reply` ran before any show.
+/// A2 M1: a picture that fails skips nothing of the state: `match.reply` ran before any show.
 #[test]
 fn a_failed_show_skips_no_state_step() {
-    let (_, sent) = run("game.move.shown", Answer::Yes, Some("match.show"));
+    let (_, sent) = run("game.move.shown", Answer::Yes, Some("scene.show"));
     assert_eq!(
         sent,
-        ["match.move", "match.finish", "match.reply", "match.show"],
+        ["match.move", "match.reply", "scene.show"],
         "every state step comes before the first show"
     );
 }
@@ -223,7 +217,7 @@ fn a_failed_show_skips_no_state_step() {
 /// A failed show never undoes the move: the state command is sent once and no other state command follows.
 #[test]
 fn a_failed_show_never_undoes_the_move() {
-    let (_, sent) = run("game.move.shown", Answer::Yes, Some("match.show"));
+    let (_, sent) = run("game.move.shown", Answer::Yes, Some("scene.show"));
     assert_eq!(
         sent.iter().filter(|c| *c == "match.move").count(),
         1,
