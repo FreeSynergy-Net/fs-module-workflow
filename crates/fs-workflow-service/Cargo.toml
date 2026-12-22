@@ -20,14 +20,14 @@ path = "src/main.rs"
 fs-workflow = { version = "0.0.3", path = "../fs-workflow", registry = "freesynergy" }
 fs-workflow-import-swf = { version = "0.0.3", path = "../fs-workflow-import-swf", registry = "freesynergy" }
 # Versions from the registry `freesynergy`, by a range `0.N`; until 0.7.0 is tagged the root `[patch.freesynergy]` (dev only) answers.
-fs-rpc = { version = "0.9.2", registry = "freesynergy" }
-fs-kernel-rights = { version = "0.9.2", registry = "freesynergy" }
-fs-trusted-path = { version = "0.9", registry = "freesynergy" }
-fs-kernel-service-kit = { version = "0.9.2", registry = "freesynergy" }
-fs-kernel-service-shell = { version = "0.9.2", registry = "freesynergy" }
-fs-interfaces = { version = "0.7", registry = "freesynergy" }
-fs-module = { version = "0.7", registry = "freesynergy" }
-fs-types = { version = "0.1", registry = "freesynergy" }
+fs-rpc = { version = "0.14", registry = "freesynergy" }
+fs-kernel-rights = { version = "0.14", registry = "freesynergy" }
+fs-trusted-path = { version = "0.14", registry = "freesynergy" }
+fs-kernel-service-kit = { version = "0.14", registry = "freesynergy" }
+fs-kernel-service-shell = { version = "0.14", registry = "freesynergy" }
+fs-interfaces = { version = "0.8", registry = "freesynergy" }
+fs-module = { version = "0.8", registry = "freesynergy" }
+fs-types = { version = "0.2", registry = "freesynergy" }
 serde_json = "1"
 capnp = "0.27"
 tokio = { version = "1", features = ["rt", "sync", "time"] }
@@ -35,5 +35,5 @@ tokio = { version = "1", features = ["rt", "sync", "time"] }
 [dev-dependencies]
 tempfile = "3"
 # The conformance suite of the contract `module_v1` (tests/conformance.rs).
-fs-module = { version = "0.7", registry = "freesynergy", features = ["conformance"] }
+fs-module = { version = "0.8", registry = "freesynergy", features = ["conformance"] }
 tokio = { version = "1", features = ["rt", "net", "sync", "time", "macros"] }
