@@ -1,15 +1,15 @@
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
-  name: object-archive-direct
+  name: object.create.direct
   version: 0.0.1
-  title: workflow.title.object-archive-direct
+  title: workflow.title.object.create.direct
   metadata:
     freesynergy.net:for: Object
-    freesynergy.net:word: archive
+    freesynergy.net:word: create
 do:
-  - archive:
-      call: archive:0.0.1@fs
+  - create:
+      call: create:0.0.1@fs
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service

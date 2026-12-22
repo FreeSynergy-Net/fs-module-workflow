@@ -1,15 +1,15 @@
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
-  name: object-unarchive-direct
+  name: object.restore.direct
   version: 0.0.1
-  title: workflow.title.object-unarchive-direct
+  title: workflow.title.object.restore.direct
   metadata:
     freesynergy.net:for: Object
-    freesynergy.net:word: unarchive
+    freesynergy.net:word: restore
 do:
-  - unarchive:
-      call: unarchive:0.0.1@fs
+  - restore:
+      call: restore:0.0.1@fs
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service

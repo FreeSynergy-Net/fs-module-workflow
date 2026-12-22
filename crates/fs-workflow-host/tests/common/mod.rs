@@ -24,21 +24,21 @@ pub use fs_workflow_run::{
 pub const WORKFLOWS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../workflows");
 /// Every workflow the package ships (the four of life and the five of the second wave), sorted.
 pub const SHIPPED: [&str; 9] = [
-    "object-archive-direct",
-    "object-clone-direct",
-    "object-create-direct",
-    "object-delete-confirmed",
-    "object-link-direct",
-    "object-restore-direct",
-    "object-unarchive-direct",
-    "object-unlink-direct",
-    "object-update-direct",
+    "object.archive.direct",
+    "object.clone.direct",
+    "object.create.direct",
+    "object.delete.confirmed",
+    "object.link.direct",
+    "object.restore.direct",
+    "object.unarchive.direct",
+    "object.unlink.direct",
+    "object.update.direct",
 ];
 pub const FOUR: [&str; 4] = [
-    "object-create-direct",
-    "object-delete-confirmed",
-    "object-restore-direct",
-    "object-update-direct",
+    "object.create.direct",
+    "object.delete.confirmed",
+    "object.restore.direct",
+    "object.update.direct",
 ];
 
 pub fn who(actor: Actor) -> Context {

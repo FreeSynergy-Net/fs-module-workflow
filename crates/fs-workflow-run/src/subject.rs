@@ -1,6 +1,6 @@
 //! Pattern: Value Object – the typed subject of a run: the record it is about and the fields it brings, never raw strings that a step must interpret.
 //!
-//! A data workflow (`object-create-direct` …) is written once for every kind; WHAT it acts on comes from the run, not from the
+//! A data workflow (`object.create.direct` …) is written once for every kind; WHAT it acts on comes from the run, not from the
 //! file: the `call` step gets the subject merged into its arguments (a step's own `with` wins on the same field). Expressions stay
 //! refused; the subject is data the caller of the run hands in, and the door still judges every command it ends in.
 

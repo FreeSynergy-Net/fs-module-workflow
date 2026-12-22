@@ -88,7 +88,7 @@ fn the_runner_reads_the_resolved_workflow() {
     let store = MemoryStore::acting_as(who(Actor::Person));
     let files = shipped_from_dir(Path::new(WORKFLOWS), None).expect("a folder");
     block_on(StoreImporter::over(&store).import(&files.layers)).expect("imported");
-    let name = WorkflowName::parse("object-create-direct").expect("a name");
+    let name = WorkflowName::parse("object.create.direct").expect("a name");
     let own = OwnLayer {
         title: Some(fs_workflow::Shown::Imported(
             <fs_types::Text as fs_types::BasicValue>::parse("Mine").expect("text"),

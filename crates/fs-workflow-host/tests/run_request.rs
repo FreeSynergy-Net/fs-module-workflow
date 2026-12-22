@@ -27,10 +27,10 @@ fn command(record: Option<&str>, args: &[(&str, &str)]) -> Command {
 fn name_record_and_fields_become_a_typed_request() {
     let asked = command(
         Some("record-7"),
-        &[("name", "object-create-direct"), ("field.title", "Hello")],
+        &[("name", "object.create.direct"), ("field.title", "Hello")],
     );
     let request = RunRequest::read(&asked).expect("a request");
-    assert_eq!(request.name().as_str(), "object-create-direct");
+    assert_eq!(request.name().as_str(), "object.create.direct");
     assert_eq!(
         request.into_subject().record().map(RecordRef::as_str),
         Some("record-7")
@@ -77,7 +77,7 @@ fn a_request_runs_through_the_host_door_like_a_direct_start() {
     let door = FakeDoor::for_link(who(Actor::Person), host_declaration());
     let asked = command(
         Some("record-7"),
-        &[("name", "object-create-direct"), ("field.title", "Hello")],
+        &[("name", "object.create.direct"), ("field.title", "Hello")],
     );
     let (tasks, targets) = (TaskRegistry::standard(), targets());
     let runner = HostRunner::new(&shelf, &tasks, &targets, Budget::of([(STEPS, 10)]));

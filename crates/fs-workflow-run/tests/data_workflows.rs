@@ -20,18 +20,18 @@ use fs_workflow_run::{
 
 const WORKFLOWS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../workflows");
 const FOUR: [(&str, &str); 4] = [
-    ("object-create-direct", "create"),
-    ("object-update-direct", "update"),
-    ("object-delete-confirmed", "delete"),
-    ("object-restore-direct", "restore"),
+    ("object.create.direct", "create"),
+    ("object.update.direct", "update"),
+    ("object.delete.confirmed", "delete"),
+    ("object.restore.direct", "restore"),
 ];
 /// The five shared words of the second wave (CUT-object-layer section 15), all direct.
 const SECOND_WAVE: [(&str, &str); 5] = [
-    ("object-clone-direct", "clone"),
-    ("object-link-direct", "link"),
-    ("object-unlink-direct", "unlink"),
-    ("object-archive-direct", "archive"),
-    ("object-unarchive-direct", "unarchive"),
+    ("object.clone.direct", "clone"),
+    ("object.link.direct", "link"),
+    ("object.unlink.direct", "unlink"),
+    ("object.archive.direct", "archive"),
+    ("object.unarchive.direct", "unarchive"),
 ];
 
 fn all() -> impl Iterator<Item = (&'static str, &'static str)> {
@@ -128,7 +128,7 @@ fn each_passes_the_plan_check_with_only_the_three_task_keys() {
 
 #[test]
 fn a_delete_without_its_switch_is_refused_by_the_check() {
-    let mut plan = Plan::read(&load("object-delete-confirmed")).expect("a plan");
+    let mut plan = Plan::read(&load("object.delete.confirmed")).expect("a plan");
     plan.steps.retain(|s| s.id != id("route"));
     assert!(matches!(
         TaskRegistry::standard().check(&plan, &targets(Answer::Yes)),
@@ -159,13 +159,13 @@ fn the_direct_workflows_send_their_command() {
 
 #[test]
 fn a_delete_runs_only_after_a_yes() {
-    let (outcome, sent) = run("object-delete-confirmed", Answer::Yes);
+    let (outcome, sent) = run("object.delete.confirmed", Answer::Yes);
     assert!(matches!(outcome, RunOutcome::Finished));
     assert_eq!(sent, ["workflow.delete"]);
-    let (outcome, sent) = run("object-delete-confirmed", Answer::No);
+    let (outcome, sent) = run("object.delete.confirmed", Answer::No);
     assert!(matches!(outcome, RunOutcome::Finished));
     assert!(sent.is_empty(), "a no deleted: {sent:?}");
-    let (outcome, sent) = run("object-delete-confirmed", Answer::Open);
+    let (outcome, sent) = run("object.delete.confirmed", Answer::Open);
     assert!(matches!(outcome, RunOutcome::Waiting(_)));
     assert!(sent.is_empty(), "an open deleted: {sent:?}");
 }

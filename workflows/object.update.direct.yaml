@@ -1,15 +1,15 @@
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
-  name: object-clone-direct
+  name: object.update.direct
   version: 0.0.1
-  title: workflow.title.object-clone-direct
+  title: workflow.title.object.update.direct
   metadata:
     freesynergy.net:for: Object
-    freesynergy.net:word: clone
+    freesynergy.net:word: update
 do:
-  - clone:
-      call: clone:0.0.1@fs
+  - update:
+      call: update:0.0.1@fs
       metadata:
         freesynergy.net:actor: machine
         freesynergy.net:actor-type: Service
