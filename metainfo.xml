@@ -11,6 +11,7 @@
     <value key="fs:provides">workflow@0.0.1</value>
   </custom>
   <releases>
+    <release version="0.1.0"/>
     <release version="0.0.3"/>
     <release version="0.0.1"/>
   </releases>

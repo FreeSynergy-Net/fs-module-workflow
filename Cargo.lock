@@ -1134,7 +1134,7 @@ dependencies = [
 
 [[package]]
 name = "fs-workflow"
-version = "0.0.3"
+version = "0.1.0"
 dependencies = [
  "fs-actor-kinds",
  "fs-components-mf2",
@@ -1147,7 +1147,7 @@ dependencies = [
 
 [[package]]
 name = "fs-workflow-client"
-version = "0.0.3"
+version = "0.1.0"
 dependencies = [
  "fs-kernel-types 0.2.2",
  "futures-executor",
@@ -1155,7 +1155,7 @@ dependencies = [
 
 [[package]]
 name = "fs-workflow-door"
-version = "0.0.3"
+version = "0.1.0"
 dependencies = [
  "fs-interfaces",
  "fs-kernel-types 0.2.2",
@@ -1171,7 +1171,7 @@ dependencies = [
 
 [[package]]
 name = "fs-workflow-import-swf"
-version = "0.0.3"
+version = "0.1.0"
 dependencies = [
  "fs-interfaces",
  "fs-kernel-formats",
@@ -1186,7 +1186,7 @@ dependencies = [
 
 [[package]]
 name = "fs-workflow-run"
-version = "0.0.3"
+version = "0.1.0"
 dependencies = [
  "fs-interfaces",
  "fs-kernel-decision",
@@ -1199,7 +1199,7 @@ dependencies = [
 
 [[package]]
 name = "fs-workflow-service"
-version = "0.0.3"
+version = "0.1.0"
 dependencies = [
  "capnp",
  "fs-interfaces",

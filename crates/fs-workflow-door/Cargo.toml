@@ -13,9 +13,9 @@ rust-version.workspace = true
 name = "fs_workflow_door"
 
 [dependencies]
-fs-workflow = { version = "0.0.3", path = "../fs-workflow", registry = "freesynergy" }
-fs-workflow-run = { version = "0.0.3", path = "../fs-workflow-run", registry = "freesynergy" }
-fs-workflow-client = { version = "0.0.3", path = "../fs-workflow-client", registry = "freesynergy" }
+fs-workflow = { version = "0.1.0", path = "../fs-workflow", registry = "freesynergy" }
+fs-workflow-run = { version = "0.1.0", path = "../fs-workflow-run", registry = "freesynergy" }
+fs-workflow-client = { version = "0.1.0", path = "../fs-workflow-client", registry = "freesynergy" }
 fs-rpc = { version = "0.14", registry = "freesynergy" }
 fs-interfaces = { version = "0.8", registry = "freesynergy" }
 fs-types = { version = "0.2", registry = "freesynergy" }
@@ -25,5 +25,5 @@ sha2 = "0.11"
 [dev-dependencies]
 futures-executor = "0.3"
 fs-interfaces = { version = "0.8", registry = "freesynergy", features = ["fake"] }
-fs-workflow-import-swf = { version = "0.0.3", path = "../fs-workflow-import-swf", registry = "freesynergy" }
-fs-workflow-run = { version = "0.0.3", path = "../fs-workflow-run", registry = "freesynergy", features = ["conformance"] }
+fs-workflow-import-swf = { version = "0.1.0", path = "../fs-workflow-import-swf", registry = "freesynergy" }
+fs-workflow-run = { version = "0.1.0", path = "../fs-workflow-run", registry = "freesynergy", features = ["conformance"] }
