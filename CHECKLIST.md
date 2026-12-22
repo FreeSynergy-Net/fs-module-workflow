@@ -159,3 +159,5 @@ What is left to complete THIS repo (see the rules of the central checklist; an i
 - [x] 22.12. K1 (A4, slice 2b) done 22.12.2026 (C9, check_inputs + row `an_over_budget_case_refuses_before_any_step_runs`): `test-terms` is checked only when the `switch` runs, so a plan over the budget runs its earlier steps (with effects) before it is refused; check every case's `Test::terms()` against the counter before step one, next to the R1 check.
 - [x] 22.12. K2 (A4, slice 2b) done 22.12.2026: the doc of `Case` in `task_step.rs` still describes the old `of`/`on` shape and says "no expression language"; rewrite it for `Test`.
 - [ ] 22.12. K3 (A4, slice 2b): `Mismatch::saying` returns bare English sentences; make them text objects when the refusal texts move.
+- [ ] 22.12. Card (A4, `set`): when the TAINT card lands, a value copied by `set` keeps the taint of its source result.
+- [ ] 22.12. Card (A4, slice 2c): the new FORBIDDEN refusal text of the plan-time `test-terms` check joins K3 (text objects).
