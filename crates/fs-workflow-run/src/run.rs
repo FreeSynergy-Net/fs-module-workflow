@@ -58,6 +58,8 @@ pub struct Run {
     /// Who started the run, as the host handed it in (never from a flow file or the subject); `None` = nobody said.
     initiator: Option<Initiator>,
     results: Results,
+    /// The step that reported a result since [`Run::clear_noted`] (what THIS pass of a step reported).
+    noted: Option<StepId>,
     entered: u64,
     reached: Option<StepId>,
 }
@@ -75,6 +77,7 @@ impl Run {
             input: Subject::none(),
             initiator: None,
             results: Results::default(),
+            noted: None,
             entered: 0,
             reached: None,
         }
@@ -100,7 +103,22 @@ impl Run {
 
     /// Notes what a step reported.
     pub fn note_result(&mut self, step: StepId, result: crate::StepResult) {
+        self.noted = Some(step.clone());
         self.results.note(step, result);
+    }
+
+    /// Forgets which step reported (called before a step runs).
+    pub(crate) fn clear_noted(&mut self) {
+        self.noted = None;
+    }
+
+    /// What `step` reported in THIS pass: its result when it reported since [`Run::clear_noted`], else nothing.
+    pub(crate) fn reported_by(&self, step: &StepId) -> crate::StepResult {
+        if self.noted.as_ref() == Some(step) {
+            self.results.of(step).cloned().unwrap_or_default()
+        } else {
+            crate::StepResult::none()
+        }
     }
 
     /// What the run is about.
@@ -139,5 +157,36 @@ impl Run {
             )));
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use fs_interfaces::object::Budget;
+    use fs_types::CheckedName as _;
+    use fs_workflow::{MetadataValue, StepId};
+
+    use super::*;
+    use crate::FieldName;
+
+    /// Row `run.reported-by-is-this-pass` (A4 M4): what a step reported in an EARLIER pass is not what this pass reported.
+    #[test]
+    fn a_later_pass_that_reports_nothing_records_nothing() {
+        let name = fs_types::WorkflowName::parse("a.flow").unwrap();
+        let mut run = Run::begin(name, Budget::default(), Trail::default());
+        let step = StepId::parse("one").unwrap();
+        let field = FieldName::parse("n").unwrap();
+        let result = crate::StepResult::none()
+            .with(field.clone(), MetadataValue::Whole(1))
+            .unwrap();
+        run.clear_noted();
+        run.note_result(step.clone(), result.clone());
+        assert_eq!(run.reported_by(&step), result);
+        run.clear_noted();
+        assert_eq!(run.reported_by(&step), crate::StepResult::none());
+        assert!(
+            run.results().of(&step).is_some(),
+            "the earlier result stays readable"
+        );
     }
 }

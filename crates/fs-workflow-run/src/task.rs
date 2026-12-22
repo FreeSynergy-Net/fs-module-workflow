@@ -58,17 +58,15 @@ impl<'a> World<'a> {
             };
             // the history is written BEFORE the step does anything (H9): a step whose start cannot be kept is not done
             if let Some((store, id)) = self.store {
-                let started = crate::StepRecord {
+                let started = crate::StepRecord::Started {
                     step: step.id.clone(),
                     key: step.key.clone(),
-                    phase: crate::Phase::Started,
-                    answer: None,
-                    result: crate::StepResult::none(),
                 };
                 if let Err(why) = store.append(id, started).await {
                     return TaskOutcome::Refused(Box::new(why));
                 }
             }
+            run.clear_noted();
             let outcome = task.run(step, &mut *run, self).await;
             run.trace.push(StepTrace {
                 step: step.id.clone(),
@@ -76,12 +74,17 @@ impl<'a> World<'a> {
                 answer: run.answers.get(&step.id),
             });
             if let Some((store, id)) = self.store {
-                let finished = crate::StepRecord {
+                let end = match &outcome {
+                    TaskOutcome::Next(_) => crate::StepEnd::Continued,
+                    TaskOutcome::Waiting(_) => crate::StepEnd::Waiting,
+                    TaskOutcome::Refused(_) => crate::StepEnd::Refused,
+                };
+                let finished = crate::StepRecord::Finished {
                     step: step.id.clone(),
                     key: step.key.clone(),
-                    phase: crate::Phase::Finished,
+                    end,
                     answer: run.answers.get(&step.id),
-                    result: run.results().of(&step.id).cloned().unwrap_or_default(),
+                    result: run.reported_by(&step.id),
                 };
                 if let Err(why) = store.append(id, finished).await {
                     return TaskOutcome::Refused(Box::new(why));

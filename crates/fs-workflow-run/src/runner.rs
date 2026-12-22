@@ -18,7 +18,7 @@ pub struct Runner<'a> {
     source: &'a dyn WorkflowSource,
     budget: Budget,
     initiator: Option<Initiator>,
-    store: Option<&'a dyn crate::RunStore>,
+    store: Option<(&'a dyn crate::RunStore, crate::RunOrigin)>,
 }
 
 impl<'a> Runner<'a> {
@@ -49,10 +49,10 @@ impl<'a> Runner<'a> {
         self
     }
 
-    /// The same runner, keeping the history of every run in `store` (a record before and after each step, the state of the run).
+    /// The same runner, keeping the history of every run in `store`, started from `origin` (a record before and after each step, the state of the run).
     #[must_use]
-    pub fn with_store(mut self, store: &'a dyn crate::RunStore) -> Self {
-        self.store = Some(store);
+    pub fn with_store(mut self, store: &'a dyn crate::RunStore, origin: crate::RunOrigin) -> Self {
+        self.store = Some((store, origin));
         self
     }
 
@@ -99,9 +99,9 @@ impl<'a> Runner<'a> {
             let at = Some(unknown.step().clone());
             return refused(plan.name.clone(), at, not_runnable(&unknown), run);
         }
-        let stored = match self.store {
-            Some(store) => match store.begin(&plan.name).await {
-                Ok(id) => Some((store, id)),
+        let stored = match &self.store {
+            Some((store, origin)) => match store.begin(&plan.name, origin.clone()).await {
+                Ok(id) => Some((*store, id)),
                 Err(why) => return refused(plan.name.clone(), None, why, run),
             },
             None => None,

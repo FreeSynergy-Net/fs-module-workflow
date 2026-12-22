@@ -11,10 +11,10 @@ use fs_workflow::{CallRef, MetadataValue, Workflow};
 use fs_workflow_import_swf::Walker;
 use fs_workflow_run::kit::MemoryRunStore;
 use fs_workflow_run::kit::exec::block_on;
-use fs_workflow_run::kit::fake::{FakeLink, LinkTarget, NoSource};
+use fs_workflow_run::kit::fake::{AskTarget, FakeLink, LinkTarget, NoSource};
 use fs_workflow_run::{
-    CallTarget, CallTargets, Called, Calling, FieldName, Plan, RunOutcome, Runner, StepResult,
-    TaskRegistry,
+    CallTarget, CallTargets, Called, Calling, FieldName, Plan, RunOrigin, RunOutcome, Runner,
+    StepResult, TaskRegistry,
 };
 
 const HEAD: &str =
@@ -98,6 +98,12 @@ impl<'a> Setup<'a> {
         }
     }
 
+    /// The link refuses the n-th command (counted from 1) and every one after it.
+    pub fn refuse_from(mut self, n: usize) -> Self {
+        self.refuse_from = n;
+        self
+    }
+
     /// Keep the history in `store`.
     pub fn store(mut self, store: Rc<MemoryRunStore>) -> Self {
         self.store = Some(store);
@@ -124,13 +130,22 @@ impl<'a> Setup<'a> {
             .register(Box::new(Shared(rec.clone(), peek)))
             .expect("one");
         targets.register(Box::new(LinkTarget)).expect("one");
+        targets
+            .register(Box::new(AskTarget(fs_kernel_decision::Answer::Open)))
+            .expect("one");
         let link = FakeLink::default();
         link.refuse_from.set(self.refuse_from);
         let mut all = vec![(STEPS, 10)];
         all.extend(self.counters.iter().copied());
         let runner = Runner::new(&registry, &targets, &link, &NoSource, Budget::of(all));
         let runner = match &self.store {
-            Some(store) => runner.with_store(&**store),
+            Some(store) => runner.with_store(
+                &**store,
+                RunOrigin {
+                    workflow_digest: "digest-1".into(),
+                    profile: "run.profile".into(),
+                },
+            ),
             None => runner,
         };
         let report = block_on(runner.run_plan(&plan));

@@ -42,28 +42,68 @@ impl RunState {
     }
 }
 
-/// Which side of a step this record is.
+/// How a step ended (only a `Finished` record has it). A resume reads it: `Continued` is done and skipped, `Waiting` runs again after the
+/// answer (nothing was done), `Refused` ended the run.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Phase {
-    /// Written BEFORE the step does anything; no `Finished` after it means the step may have acted (never sent again blindly, H9).
-    Started,
-    /// Written after the step ended, with its answer and typed result.
-    Finished,
+pub enum StepEnd {
+    /// The step did its work and the run went on.
+    Continued,
+    /// The step waits for an answer: NOTHING was done.
+    Waiting,
+    /// The step was refused.
+    Refused,
 }
 
-/// One appended record of a step.
+/// One appended record of a step. The phase carries its own data: a `Started` record has no answer and no result.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct StepRecord {
-    /// The step.
-    pub step: StepId,
-    /// Its task key.
-    pub key: StepKindWord,
-    /// Before or after.
-    pub phase: Phase,
-    /// What it answered (`Finished` only; a step that never asked has none).
-    pub answer: Option<Answer>,
-    /// What it reported (`Finished` only).
-    pub result: StepResult,
+pub enum StepRecord {
+    /// Written BEFORE the step does anything; no `Finished` after it means the step may have acted (never sent again blindly, H9).
+    Started {
+        /// The step.
+        step: StepId,
+        /// Its task key.
+        key: StepKindWord,
+    },
+    /// Written after the step ended.
+    Finished {
+        /// The step.
+        step: StepId,
+        /// Its task key.
+        key: StepKindWord,
+        /// How it ended.
+        end: StepEnd,
+        /// What it answered (a step that never asked has none).
+        answer: Option<Answer>,
+        /// What THIS pass reported (empty when it reported nothing: an earlier pass of a loop is never recorded as this one).
+        result: StepResult,
+    },
+}
+
+impl StepRecord {
+    /// The step this record is about.
+    #[must_use]
+    pub fn step(&self) -> &StepId {
+        match self {
+            Self::Started { step, .. } | Self::Finished { step, .. } => step,
+        }
+    }
+
+    /// Whether this is the `Started` side.
+    #[must_use]
+    pub fn is_started(&self) -> bool {
+        matches!(self, Self::Started { .. })
+    }
+}
+
+/// What a run was started FROM: the workflow as it was (a version or digest the host computes) and the NAME of the permit profile.
+/// The store keeps both so a resume can refuse a changed workflow (H8) and re-read the profile as it is now (H11); the runner never
+/// invents them.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RunOrigin {
+    /// The version or digest of the workflow at the start.
+    pub workflow_digest: String,
+    /// The name of the profile the run was started under.
+    pub profile: String,
 }
 
 /// The name of a stored run, made by the store.
@@ -89,6 +129,8 @@ impl RunId {
 pub struct RunHistory {
     /// The workflow that runs.
     pub workflow: WorkflowName,
+    /// What it was started from.
+    pub origin: RunOrigin,
     /// Where the run is.
     pub state: RunState,
     /// Every record, in the order they were appended.
@@ -97,8 +139,8 @@ pub struct RunHistory {
 
 /// Pattern: Port – the history of runs. Append-only: there is no word that changes or removes a record.
 pub trait RunStore {
-    /// A new run of `workflow`, state `Running`, no records.
-    fn begin<'a>(&'a self, workflow: &'a WorkflowName) -> Stored<'a, RunId>;
+    /// A new run of `workflow` started from `origin`, state `Running`, no records.
+    fn begin<'a>(&'a self, workflow: &'a WorkflowName, origin: RunOrigin) -> Stored<'a, RunId>;
 
     /// Appends one record. Refused when the run is ended (its history never grows).
     fn append<'a>(&'a self, run: &'a RunId, record: StepRecord) -> Stored<'a, ()>;

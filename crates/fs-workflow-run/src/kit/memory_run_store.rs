@@ -6,7 +6,7 @@ use std::cell::{Cell, RefCell};
 use fs_interfaces::module::{Refusal, kinds};
 use fs_types::WorkflowName;
 
-use crate::{RunHistory, RunId, RunState, RunStore, StepRecord, Stored};
+use crate::{RunHistory, RunId, RunOrigin, RunState, RunStore, StepRecord, Stored};
 
 /// The fake store.
 #[derive(Default)]
@@ -40,11 +40,12 @@ fn gone() -> Refusal {
 }
 
 impl RunStore for MemoryRunStore {
-    fn begin<'a>(&'a self, workflow: &'a WorkflowName) -> Stored<'a, RunId> {
+    fn begin<'a>(&'a self, workflow: &'a WorkflowName, origin: RunOrigin) -> Stored<'a, RunId> {
         Box::pin(async move {
             let id = RunId::of(&format!("run-{}", self.runs.borrow().len() + 1));
             let history = RunHistory {
                 workflow: workflow.clone(),
+                origin,
                 state: RunState::Running,
                 steps: Vec::new(),
             };
