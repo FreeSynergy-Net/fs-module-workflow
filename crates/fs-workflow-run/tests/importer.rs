@@ -67,7 +67,7 @@ fn rows_hold_for_nobody_else() {
 #[test]
 fn the_files_of_the_module_import_as_shipped_layers() {
     let files = shipped_from_dir(Path::new(WORKFLOWS), None).expect("a folder");
-    assert_eq!(files.layers.len(), 9, "{:?}", files.report);
+    assert_eq!(files.layers.len(), 15, "{:?}", files.report);
     assert!(files.layers.iter().all(|l| l.version.is_some()));
     assert!(
         files

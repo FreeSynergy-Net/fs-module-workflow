@@ -22,8 +22,14 @@ pub use fs_workflow_run::{
 };
 
 pub const WORKFLOWS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../workflows");
-/// Every workflow the package ships (the four of life and the five of the second wave), sorted.
-pub const SHIPPED: [&str; 9] = [
+/// Every workflow the package ships (the four of life, the five of the second wave, the three of a game and the three shows of an encounter), sorted.
+pub const SHIPPED: [&str; 15] = [
+    "encounter.fight-small-big.show",
+    "encounter.jump-on-head.show",
+    "encounter.sit-on.show",
+    "game.end.direct",
+    "game.move.shown",
+    "game.start.direct",
     "object.archive.direct",
     "object.clone.direct",
     "object.create.direct",

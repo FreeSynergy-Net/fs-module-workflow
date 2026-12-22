@@ -1,0 +1,24 @@
+document:
+  dsl: 1.0.3
+  namespace: freesynergy.net
+  name: encounter.sit-on.show
+  version: 0.0.1
+  title: workflow.title.encounter.sit-on.show
+  metadata:
+    freesynergy.net:for: Encounter
+    freesynergy.net:word: sit-on
+do:
+  - approach:
+      call: path:0.0.1@scene
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+  - sit:
+      call: play:0.0.1@scene
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective

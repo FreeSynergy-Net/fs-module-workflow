@@ -6,3 +6,4 @@ fs command
 forms command
 notification command
 operator operator
+scene command

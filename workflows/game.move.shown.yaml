@@ -1,0 +1,31 @@
+document:
+  dsl: 1.0.3
+  namespace: freesynergy.net
+  name: game.move.shown
+  version: 0.0.1
+  title: workflow.title.game.move.shown
+  metadata:
+    freesynergy.net:for: Match
+    freesynergy.net:word: move
+do:
+  - move:
+      call: move:0.0.1@fs
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+  - show:
+      call: show:0.0.1@fs
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+  - finish:
+      call: finish:0.0.1@fs
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective

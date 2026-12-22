@@ -1,0 +1,45 @@
+document:
+  dsl: 1.0.3
+  namespace: freesynergy.net
+  name: encounter.fight-small-big.show
+  version: 0.0.1
+  title: workflow.title.encounter.fight-small-big.show
+  metadata:
+    freesynergy.net:for: Encounter
+    freesynergy.net:word: fight-small-big
+do:
+  - approach:
+      call: path:0.0.1@scene
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+  - strike:
+      call: play:0.0.1@scene
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+  - hit:
+      call: play:0.0.1@scene
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+  - fall:
+      call: play:0.0.1@scene
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
+  - leave:
+      call: path:0.0.1@scene
+      metadata:
+        freesynergy.net:actor: machine
+        freesynergy.net:actor-type: Service
+        freesynergy.net:gate: none
+        freesynergy.net:kind: objective
