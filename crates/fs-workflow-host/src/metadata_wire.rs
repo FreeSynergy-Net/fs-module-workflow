@@ -8,6 +8,9 @@ use fs_interfaces::module::{Refusal, kinds};
 use fs_workflow::{Metadata, MetadataKey, MetadataValue};
 use serde_json::{Value, json};
 
+/// The most untyped entries a stored record may claim: a floor, not a profile value (a damaged or hostile count must not stall a load).
+const UNTYPED_MAX: u64 = 4096;
+
 fn unreadable() -> Refusal {
     Refusal::saying(&kinds::BAD_ARGUMENTS, "stored-record")
 }
@@ -15,20 +18,22 @@ fn unreadable() -> Refusal {
 /// The wire texts of `metadata`, entries first, the untyped count last.
 #[must_use]
 pub fn metadata_to_wire(metadata: &Metadata) -> Vec<String> {
-    let mut texts: Vec<String> = metadata
-        .entries()
-        .iter()
-        .map(|(key, value)| {
-            let (kind, value) = match value {
-                MetadataValue::Text(text) => ("text", json!(text)),
-                MetadataValue::Whole(whole) => ("whole", json!(whole)),
-                MetadataValue::Flag(flag) => ("flag", json!(flag)),
-                _ => ("unknown", Value::Null),
-            };
-            json!({"k": key.as_str(), "t": kind, "v": value}).to_string()
-        })
-        .collect();
-    texts.push(json!({"untyped": metadata.untyped()}).to_string());
+    // never write what the reader refuses: a value of a kind this codec does not know counts as untyped (it stays in the foreign part)
+    let mut unwritten = 0_usize;
+    let mut texts: Vec<String> = Vec::new();
+    for (key, value) in metadata.entries() {
+        let (kind, value) = match value {
+            MetadataValue::Text(text) => ("text", json!(text)),
+            MetadataValue::Whole(whole) => ("whole", json!(whole)),
+            MetadataValue::Flag(flag) => ("flag", json!(flag)),
+            _ => {
+                unwritten += 1;
+                continue;
+            }
+        };
+        texts.push(json!({"k": key.as_str(), "t": kind, "v": value}).to_string());
+    }
+    texts.push(json!({"untyped": metadata.untyped() + unwritten}).to_string());
     texts
 }
 
@@ -43,7 +48,11 @@ pub fn metadata_from_wire(texts: &[String]) -> Result<Metadata, Refusal> {
             return Err(unreadable());
         };
         if let Some(count) = map.get("untyped") {
-            for _ in 0..count.as_u64().ok_or_else(unreadable)? {
+            let count = count
+                .as_u64()
+                .filter(|n| *n <= UNTYPED_MAX)
+                .ok_or_else(unreadable)?;
+            for _ in 0..count {
                 metadata = metadata.with_untyped();
             }
             continue;
@@ -100,5 +109,23 @@ mod tests {
         ] {
             assert!(metadata_from_wire(&[bad.to_owned()]).is_err(), "{bad}");
         }
+    }
+
+    /// Row `codec.metadata-bounded` (A2 W2): a huge stored untyped count is refused, not looped over.
+    #[test]
+    fn a_huge_untyped_count_is_refused() {
+        assert!(metadata_from_wire(&[json!({"untyped": u64::MAX}).to_string()]).is_err());
+        assert!(metadata_from_wire(&[json!({"untyped": UNTYPED_MAX + 1}).to_string()]).is_err());
+        assert!(metadata_from_wire(&[json!({"untyped": UNTYPED_MAX}).to_string()]).is_ok());
+    }
+
+    /// Row `codec.metadata-never-writes-unreadable` (A2 W1): every text the writer produces reads back (a value of an unknown kind
+    /// is counted untyped, never written as a text the reader refuses).
+    #[test]
+    fn everything_written_reads_back() {
+        let texts =
+            metadata_to_wire(&Metadata::none().with(key("a:b"), MetadataValue::Flag(false)));
+        assert!(metadata_from_wire(&texts).is_ok());
+        assert!(texts.iter().all(|t| !t.contains("unknown")));
     }
 }
