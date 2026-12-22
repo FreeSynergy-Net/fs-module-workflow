@@ -147,7 +147,6 @@ fn only_the_whole_reference_with_a_plain_field_name_reads() {
         "${ .input.a[0] }",
         "${ .input. }",
         "${ .other.a }",
-        "${ $context.one.a }",
         "${ .input.a + 1 }",
     ] {
         let task = with(&format!("        v: '{bad}'\n"));

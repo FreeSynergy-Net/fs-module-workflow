@@ -15,7 +15,7 @@ use fs_types::{BasicValue as _, CheckedName};
 use fs_workflow::{Step, StepId};
 use serde_norway::{Mapping, Value as Yaml};
 
-use crate::{Arg, InputRef};
+use crate::{Arg, ContextRef, InputRef};
 
 use crate::{Case, Next};
 
@@ -65,7 +65,7 @@ pub fn read(step: &Step) -> Result<Parts, &'static str> {
     })
 }
 
-/// `with`: a mapping of scalars; a string that holds `${` must BE `${ .input.<field> }` whole (F1: no text around it, no other form).
+/// `with`: a mapping of scalars; a string that holds `${` must BE `${ .input.<field> }` or `${ $context.<step>.<field> }` whole (F1: no text around it, no other form).
 fn with(value: &Yaml) -> Result<Vec<Arg>, &'static str> {
     let Yaml::Mapping(map) = value else {
         return Err("with");
@@ -77,6 +77,7 @@ fn with(value: &Yaml) -> Result<Vec<Arg>, &'static str> {
                 Yaml::String(text) if text.contains("${") => {
                     return InputRef::parse(text)
                         .map(|reference| Arg::input(path, reference))
+                        .or_else(|| ContextRef::parse(text).map(|r| Arg::context(path, r)))
                         .ok_or("with");
                 }
                 Yaml::String(text) => text.clone(),

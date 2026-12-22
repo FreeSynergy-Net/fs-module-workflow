@@ -11,7 +11,8 @@ use std::sync::Arc;
 
 use fs_interfaces::module::{Initiator, Refusal, Value, kinds};
 
-use crate::{FieldName, InputRef, Subject};
+use crate::{FieldName, InputRef, Results, Subject};
+use fs_workflow::StepId;
 
 /// What an argument may read: the subject of the run and who started it.
 #[derive(Clone, Copy, Debug)]
@@ -20,6 +21,8 @@ pub struct Sources<'a> {
     pub subject: &'a Subject,
     /// Who started it, as the host handed it in; `None` = nobody said, which refuses (fail closed).
     pub initiator: Option<Initiator>,
+    /// What the steps that ran reported.
+    pub results: &'a Results,
 }
 
 /// Pattern: Strategy – one kind of argument source.
@@ -37,6 +40,11 @@ pub trait ArgSource: fmt::Debug + Send + Sync {
     /// How many input references this source is (0 for a literal): the count a profile limits per step.
     fn references(&self) -> usize {
         0
+    }
+
+    /// The step whose result this source reads, if it reads one (the start check demands that step dominates the reader).
+    fn context_step(&self) -> Option<&StepId> {
+        None
     }
 }
 
@@ -126,6 +134,18 @@ impl Arg {
     #[must_use]
     pub fn references(&self) -> usize {
         self.source.references()
+    }
+
+    /// The step whose result the argument reads, if it reads one.
+    #[must_use]
+    pub fn context_step(&self) -> Option<&StepId> {
+        self.source.context_step()
+    }
+
+    /// The argument `path` = a field an earlier step reported.
+    #[must_use]
+    pub fn context(path: &str, reference: crate::ContextRef) -> Self {
+        Self::from_source(path, crate::Context(reference))
     }
 
     /// The argument with its value.

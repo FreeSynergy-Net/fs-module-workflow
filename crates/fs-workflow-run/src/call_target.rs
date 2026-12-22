@@ -18,6 +18,8 @@ pub struct Called {
     pub answer: Answer,
     /// For `Open`: what the answer waits for; kept in the run's outcome.
     pub waiting: Option<Pending>,
+    /// The typed fields the call reported (turned from the target's output ONCE, at its edge); read only by later `with` and `switch`.
+    pub result: crate::StepResult,
 }
 
 impl Called {
@@ -28,6 +30,7 @@ impl Called {
             applied: Some(applied),
             answer: Answer::Yes,
             waiting: None,
+            result: crate::StepResult::none(),
         }
     }
 
@@ -38,6 +41,7 @@ impl Called {
             applied: None,
             answer,
             waiting: None,
+            result: crate::StepResult::none(),
         }
     }
 
@@ -48,7 +52,15 @@ impl Called {
             applied: None,
             answer: Answer::Open,
             waiting: Some(pending),
+            result: crate::StepResult::none(),
         }
+    }
+
+    /// The same call, with what it reported.
+    #[must_use]
+    pub fn with_result(mut self, result: crate::StepResult) -> Self {
+        self.result = result;
+        self
     }
 
     /// What an `Open` answer waits for; a target that did not say gets the need `answer`.

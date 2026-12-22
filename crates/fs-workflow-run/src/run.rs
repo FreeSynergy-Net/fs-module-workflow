@@ -10,7 +10,7 @@ use fs_workflow::StepId;
 
 use fs_interfaces::module::Initiator;
 
-use crate::{StepTrace, Subject};
+use crate::{Results, StepTrace, Subject};
 
 /// The answers of the steps that ran, by step id (what a `switch` reads).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -57,6 +57,7 @@ pub struct Run {
     input: Subject,
     /// Who started the run, as the host handed it in (never from a flow file or the subject); `None` = nobody said.
     initiator: Option<Initiator>,
+    results: Results,
     entered: u64,
     reached: Option<StepId>,
 }
@@ -73,6 +74,7 @@ impl Run {
             trail,
             input: Subject::none(),
             initiator: None,
+            results: Results::default(),
             entered: 0,
             reached: None,
         }
@@ -90,6 +92,17 @@ impl Run {
         self
     }
 
+    /// The results of the steps that ran (written only by [`Run::note_result`]).
+    #[must_use]
+    pub fn results(&self) -> &Results {
+        &self.results
+    }
+
+    /// Notes what a step reported.
+    pub fn note_result(&mut self, step: StepId, result: crate::StepResult) {
+        self.results.note(step, result);
+    }
+
     /// What the run is about.
     #[must_use]
     pub fn input(&self) -> &Subject {
@@ -102,6 +115,7 @@ impl Run {
         crate::Sources {
             subject: &self.input,
             initiator: self.initiator,
+            results: &self.results,
         }
     }
 

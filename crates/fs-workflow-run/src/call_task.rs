@@ -1,9 +1,13 @@
 //! Pattern: Interpreter – the task key `call`: asks a call target under the caller's own link.
 
+use fs_interfaces::module::{Refusal, kinds};
 use fs_interfaces::object::Keyed;
 use fs_kernel_decision::Answer;
 
-use crate::{Next, Run, Running, Task, TaskOutcome, TaskStep, World};
+use crate::{
+    Next, RESULT_FIELD_BYTES, RESULT_FIELDS, RESULT_RUN_BYTES, Run, Running, StepResult, Task,
+    TaskOutcome, TaskStep, World,
+};
 
 /// Pattern: Interpreter – `call`. A refusal stops the run; `Open` waits and the action is NOT done; `Yes` and `No` are noted so a
 /// later `switch` can route on them.
@@ -43,6 +47,13 @@ impl Task for CallTask {
                 Err(why) => TaskOutcome::Refused(Box::new(why)),
                 Ok(called) => {
                     run.answers.note(step.id.clone(), called.answer);
+                    if called.answer != Answer::Open {
+                        // an `Open` step has no result yet (R4): reading it refuses until it is settled
+                        if let Err(why) = within_limits(step, run, &called.result) {
+                            return TaskOutcome::Refused(Box::new(why));
+                        }
+                        run.note_result(step.id.clone(), called.result.clone());
+                    }
                     let pending = called.pending();
                     run.applied.extend(called.applied);
                     match called.answer {
@@ -53,4 +64,30 @@ impl Task for CallTask {
             }
         })
     }
+}
+
+/// The limits on what a step may report (M-d): budget counters, a counter that is not listed allows none; over a limit the step is
+/// refused, never truncated, and the message names the step, never a value.
+#[allow(clippy::result_large_err)] // `Refusal` is the one refusal type of the contract
+fn within_limits(step: &TaskStep, run: &Run, result: &StepResult) -> Result<(), Refusal> {
+    if result.is_empty() {
+        return Ok(());
+    }
+    let over = |what: &str| {
+        Refusal::saying(
+            &kinds::FORBIDDEN,
+            &format!("step `{}` reported {what} than the run may keep", step.id),
+        )
+    };
+    let fields = u64::try_from(result.len()).unwrap_or(u64::MAX);
+    if fields > run.budget.limit(RESULT_FIELDS) {
+        return Err(over("more fields"));
+    }
+    if result.widest() > run.budget.limit(RESULT_FIELD_BYTES) {
+        return Err(over("a longer field"));
+    }
+    if run.results().bytes().saturating_add(result.bytes()) > run.budget.limit(RESULT_RUN_BYTES) {
+        return Err(over("more bytes"));
+    }
+    Ok(())
 }
