@@ -8,6 +8,7 @@ use std::rc::Rc;
 
 use fs_interfaces::module::{Applied, Value};
 use fs_interfaces::object::{Budget, Dispatch, Keyed, STEPS};
+use fs_types::CheckedName as _;
 use fs_workflow::{CallRef, MetadataValue, Workflow};
 use fs_workflow_import_swf::Walker;
 use fs_workflow_run::kit::exec::block_on;
@@ -211,4 +212,22 @@ fn only_the_whole_context_reference_reads() {
             .workflow;
         assert!(Plan::read(&walked).is_err(), "{bad}");
     }
+}
+
+/// Row `ctx.live-bytes` (A3 K1): a step that ran again replaces its result; the run counts the live bytes, a loop does not exhaust it.
+#[test]
+fn a_step_that_runs_again_replaces_its_result_in_the_count() {
+    let mut results = fs_workflow_run::Results::default();
+    let id = fs_workflow::StepId::parse("loop").expect("an id");
+    let one = |text: &str| {
+        StepResult::none()
+            .with(name("out"), MetadataValue::Text(text.into()))
+            .expect("one field")
+    };
+    for _ in 0..1000 {
+        results.note(id.clone(), one("12345678"));
+    }
+    assert_eq!(results.bytes(), 8, "the live result, not 1000 runs of it");
+    results.note(id, one("12"));
+    assert_eq!(results.bytes(), 2);
 }

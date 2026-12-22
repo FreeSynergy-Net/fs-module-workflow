@@ -100,8 +100,12 @@ pub struct Results {
 impl Results {
     /// Notes the result of a step.
     pub fn note(&mut self, step: StepId, result: StepResult) {
-        self.bytes = self.bytes.saturating_add(result.bytes());
-        self.by_step.insert(step, result);
+        let added = result.bytes();
+        if let Some(replaced) = self.by_step.insert(step, result) {
+            // a step that ran again (a loop) replaces its result: count the LIVE results, never the sum of every run
+            self.bytes = self.bytes.saturating_sub(replaced.bytes());
+        }
+        self.bytes = self.bytes.saturating_add(added);
     }
 
     /// The result of a step, if it ran and reported.
