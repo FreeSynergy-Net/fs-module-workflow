@@ -15,6 +15,7 @@ use fs_types::{CheckedName as _, MultilineText, Text};
 use fs_workflow::{Shown, Workflow};
 use fs_workflow_run::{OwnLayer, ShippedLayer, ShippedVersion, WorkflowRecord};
 
+use crate::metadata_wire::{metadata_from_wire, metadata_to_wire};
 use crate::wire::{ShownWire, foreign_from_wire, foreign_to_wire, step_from_wire, step_to_wire};
 
 const TITLE: &str = "title";
@@ -23,6 +24,7 @@ const ALIASES: &str = "aliases";
 const STEPS: &str = "steps";
 const FOREIGN: &str = "foreign";
 const VERSION: &str = "shippedVersion";
+const METADATA: &str = "metadata";
 
 fn unreadable() -> Refusal {
     Refusal::saying(&kinds::BAD_ARGUMENTS, "stored-record")
@@ -51,6 +53,7 @@ pub fn shipped_fields(layer: &ShippedLayer) -> Fields {
     fields.insert(STEPS.into(), steps.collect());
     let foreign = workflow.foreign.iter().map(foreign_to_wire);
     fields.insert(FOREIGN.into(), foreign.collect());
+    fields.insert(METADATA.into(), metadata_to_wire(&workflow.metadata));
     if let Some(version) = &layer.version {
         fields.insert(VERSION.into(), vec![version.to_string()]);
     }
@@ -96,6 +99,7 @@ fn shipped_from(name: &WorkflowName, fields: &Fields) -> Result<ShippedLayer, Re
         .iter()
         .map(|t| foreign_from_wire(t))
         .collect::<Result<_, _>>()?;
+    workflow.metadata = metadata_from_wire(&many(fields, METADATA).unwrap_or_default())?;
     for text in many(fields, STEPS).unwrap_or_default() {
         workflow
             .add_step(step_from_wire(&text)?)

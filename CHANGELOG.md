@@ -4,6 +4,8 @@ Version = tag.
 
 ## Unreleased
 
+- Changed (build + behaviour; AI-written, Claude Sonnet 5.5, c9): `fs-workflow-host` is back in the workspace (siblings 0.2.0, fs-interfaces 0.8, fs-types 0.2, fs-object-host 0.4, fs-record-words 0.14, fs-kernel-formats 0.8; no source change was needed to build). Its codec now keeps the typed `document.metadata` of a workflow (field `metadata` of the shipped layer, one JSON text per typed entry plus the untyped count); before, a stored shipped layer lost its metadata, so a refresh saw every workflow as changed.
+
 - Added (additive; AI-written, Claude Sonnet 5.5, c9; runner slice 2b, rows A2 + A4 musts S1-S4): the task `set` keeps ONE typed value in the run's own context (`set: {<field>: <literal> | ${ $context.<step>.<field> }}`; text, whole number or flag; never `answer`), as the step's own result under the result budgets; a reference must dominate (R1); a `set` that runs again replaces its own value. `TaskStep` gets the field `set`, `Parts` the part `set`. A `set` ref to `answer`, and a `set` part beside another task, are refused when the plan is read.
 
 - Changed (behaviour; AI-written, Claude Sonnet 5.5, c9; runner slice 2b, A4 K1): a `switch` case over the `test-terms` budget refuses the plan BEFORE step one (it used to be refused only when the switch ran, after earlier steps had effects). `Case` docs describe the closed `Test`. Changed (behaviour): a workflow with a `set` step the runner cannot read (an expression, several fields, a part beside another task) is now a description only in the viewer status (it used to show runnable although no task object ran it). Tests: `tests/switch_door.rs` (a switch cannot route around the door) and the shared fixture `tests/support/mod.rs`.
