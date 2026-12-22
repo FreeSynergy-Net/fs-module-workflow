@@ -1,3 +1,4 @@
+//! (The row "the real adapter passes the kit" is real now: `crates/fs-workflow-door/tests/door.rs`, Person and Bot seats; an AI and a module seat are bots for the door until the host attests them.)
 //! Kit rows that need the real host, written down and PENDING (workflow.run, first slice): each turns real with the adapter over
 //! the door and the host runner on the new interface line (catch-up pin round).
 
@@ -36,12 +37,5 @@ fn a_wire_handle_is_an_unguessable_token_bound_to_its_connection() {
 #[test]
 #[ignore = "until the door adapter on the new interface line (workflow.run adapter)"]
 fn a_poisoned_book_refuses_and_never_panics() {
-    unreachable!("{UNTIL}");
-}
-
-/// The adapter over `Ports::start_run` passes every row of the kit.
-#[test]
-#[ignore = "until the door adapter on the new interface line (workflow.run adapter)"]
-fn the_real_adapter_passes_the_kit() {
     unreachable!("{UNTIL}");
 }

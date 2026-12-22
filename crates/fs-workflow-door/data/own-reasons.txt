@@ -1,0 +1,4 @@
+# The detail words of a refusal of the door that the client port keeps as their own code (A2 K1). Every other `forbidden` is the
+# word `forbidden`. One word a line; `loop` (too deep) is mapped to `too-deep` in code.
+unknown-run
+run-start-not-listed

@@ -11,7 +11,7 @@ use crate::kit::permit;
 use crate::{CommandWord, RunInput, RunReport, RunWorkflow, Seat, StartRequest, WorkflowName};
 
 fn ask() -> StartRequest {
-    StartRequest::new(WorkflowName::parse("game.move.shown").expect("a workflow name"))
+    StartRequest::new(WorkflowName::parse("object.update.direct").expect("a workflow name"))
 }
 
 fn refused_with(report: &RunReport, code: &str) -> bool {

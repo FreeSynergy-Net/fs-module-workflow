@@ -1154,6 +1154,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-workflow-door"
+version = "0.0.3"
+dependencies = [
+ "fs-interfaces",
+ "fs-kernel-types 0.2.2",
+ "fs-rpc",
+ "fs-types 0.2.2",
+ "fs-workflow",
+ "fs-workflow-client",
+ "fs-workflow-import-swf",
+ "fs-workflow-run",
+ "futures-executor",
+ "serde_norway",
+]
+
+[[package]]
 name = "fs-workflow-import-swf"
 version = "0.0.3"
 dependencies = [
