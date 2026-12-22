@@ -136,6 +136,13 @@ impl TaskStep {
             step: step.id().clone(),
             part,
         })?;
+        // a `set` part belongs to a `set` step only, and a `set` step has one (A2 K2): never silently ignored
+        if parts.set.is_some() != (key.as_str() == "set") {
+            return Err(UnknownTask::BadPart {
+                step: step.id().clone(),
+                part: "set",
+            });
+        }
         Ok(Self {
             id: step.id().clone(),
             key,

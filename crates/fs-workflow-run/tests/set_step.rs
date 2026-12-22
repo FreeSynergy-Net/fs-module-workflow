@@ -64,6 +64,7 @@ fn a_set_outside_the_closed_shapes_is_refused_at_plan_time() {
         "set:\n        a: '${ .input.x }'",
         "set:\n        a: 'x ${ $context.one.n }'",
         "set: hello",
+        "set:\n        a: '${ $context.one.answer }'",
     ] {
         let steps = format!("  - one:\n      call: act:1.0.0@rec\n  - s:\n      {bad}\n");
         assert!(Plan::read(&parsed(&steps)).is_err(), "{bad}");
@@ -125,4 +126,13 @@ fn two_steps_may_use_one_field_name() {
         (sent(&got, "x"), sent(&got, "y")),
         (vec!["first".to_owned()], vec!["second".to_owned()])
     );
+}
+
+/// Row `set.only-on-a-set-step` (A2 K2): a `set` beside a `call` is refused, and a `set` step without its part is refused.
+#[test]
+fn a_set_part_belongs_to_a_set_step_only() {
+    for bad in ["call: act:1.0.0@rec\n      set:\n        a: 1", "set: {}"] {
+        let steps = format!("  - s:\n      {bad}\n");
+        assert!(Plan::read(&parsed(&steps)).is_err(), "{bad}");
+    }
 }

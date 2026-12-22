@@ -226,7 +226,11 @@ fn set_part(value: &Yaml) -> Result<SetPart, &'static str> {
         .ok_or("set")?;
     let value = match value {
         Yaml::String(text) if text.contains("${") => {
-            SetValue::Context(ContextRef::parse(text).ok_or("set")?)
+            // a reference to the reserved `answer` is the decision of a step, never a copyable value (A2 K1)
+            let reference = ContextRef::parse(text)
+                .filter(|r| r.field().as_str() != RESERVED_ANSWER)
+                .ok_or("set")?;
+            SetValue::Context(reference)
         }
         Yaml::String(text) => SetValue::Literal(MetadataValue::Text(text.clone())),
         Yaml::Bool(flag) => SetValue::Literal(MetadataValue::Flag(*flag)),
