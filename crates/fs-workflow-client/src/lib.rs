@@ -8,6 +8,7 @@
 //! workflow asks for is only a REQUEST; what the link may do is the meet of it and the starter's permit.
 
 mod fake;
+mod handle;
 pub mod kit;
 mod link;
 mod permit;
@@ -16,6 +17,7 @@ mod request;
 mod seat;
 
 pub use fake::FakeDoor;
+pub use handle::{HandleBook, RunHandle};
 pub use link::RunLink;
 pub use permit::{CommandKey, Permit};
 pub use port::{Refused, RunStarter};

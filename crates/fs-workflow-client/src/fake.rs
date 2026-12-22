@@ -2,12 +2,13 @@
 //!
 //! Pattern: Fake (Test Double) of the port; the rows of [`crate::kit`] hold it to the contract.
 
-use crate::{Permit, Refused, RunLink, RunStarter, Seat, StartRequest};
+use crate::{HandleBook, Permit, Refused, RunLink, RunStarter, Seat, StartRequest};
 
 /// The starter's own permit for a first run and how deep runs may go.
 pub struct FakeDoor {
     starter: Permit,
     depth_limit: u32,
+    book: HandleBook,
 }
 
 impl FakeDoor {
@@ -17,26 +18,30 @@ impl FakeDoor {
         Self {
             starter,
             depth_limit,
+            book: HandleBook::new(),
         }
     }
 }
 
 impl RunStarter for FakeDoor {
     fn start(&self, by: &Seat, request: &StartRequest) -> Result<RunLink, Refused> {
-        let link = match by {
-            Seat::Person => RunLink::new(self.starter.meet(request.asked()), 1),
-            Seat::InRun(parent) => {
-                if !parent.permit().lists(&Permit::start_command()) {
+        let (permit, depth) = match by {
+            Seat::Person => (self.starter.meet(request.asked()), 1),
+            Seat::InRun(handle) => {
+                // what the run has is what the DOOR's book says, never what the caller says
+                let Some((parent, depth)) = self.book.lookup(handle) else {
+                    return Err(Refused::Forbidden("unknown-run"));
+                };
+                if !parent.lists(&Permit::start_command()) {
                     return Err(Refused::Forbidden("run-start-not-listed"));
                 }
-                // a child is limited by the permit of the run above AND the request, and sits one deeper
-                RunLink::new(parent.permit().meet(request.asked()), parent.depth() + 1)
+                (parent.meet(request.asked()), depth + 1)
             }
             _ => return Err(Refused::Forbidden("no-profile")),
         };
-        if link.depth() > self.depth_limit {
+        if depth > self.depth_limit {
             return Err(Refused::TooDeep);
         }
-        Ok(link)
+        Ok(self.book.issue(permit, depth))
     }
 }

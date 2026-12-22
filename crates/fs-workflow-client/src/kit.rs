@@ -6,7 +6,9 @@
 
 use fs_kernel_types::CheckedName;
 
-use crate::{CommandKey, Permit, Refused, RunLink, RunStarter, Seat, StartRequest, WorkflowName};
+use crate::{
+    CommandKey, HandleBook, Permit, Refused, RunStarter, Seat, StartRequest, WorkflowName,
+};
 
 /// A permit of the listed command keys.
 ///
@@ -83,15 +85,22 @@ pub fn a_wider_request_gains_nothing(door: &dyn RunStarter, starter: &Permit) {
 /// # Panics
 /// When the starter breaks the row.
 pub fn a_child_run_needs_the_start_command_and_stays_within_the_parent(door: &dyn RunStarter) {
-    let silent = Seat::InRun(RunLink::new(permit(&["records.read"], 5), 1));
+    let silent = door
+        .start(&Seat::Person, &ask(&["records.read"], 5))
+        .unwrap();
     assert!(matches!(
-        door.start(&silent, &ask(&["records.read"], 5)),
+        door.start(
+            &Seat::InRun(silent.handle().clone()),
+            &ask(&["records.read"], 5)
+        ),
         Err(Refused::Forbidden(_))
     ));
-    let parent = RunLink::new(permit(&["run.start", "records.read"], 2), 1);
+    let parent = door
+        .start(&Seat::Person, &ask(&["run.start", "records.read"], 2))
+        .unwrap();
     let link = door
         .start(
-            &Seat::InRun(parent.clone()),
+            &Seat::InRun(parent.handle().clone()),
             &ask(&["run.start", "records.read", "records.delete"], 50),
         )
         .unwrap();
@@ -100,6 +109,24 @@ pub fn a_child_run_needs_the_start_command_and_stays_within_the_parent(door: &dy
         "a child cannot exceed the run above"
     );
     assert_eq!(link.depth(), parent.depth() + 1);
+}
+
+/// A hand-built in-run seat gains nothing: a handle the caller made itself (from a book of its own, with any permit and depth) is
+/// refused, because only the door's own book knows the runs it made.
+///
+/// # Panics
+/// When the starter breaks the row.
+pub fn a_forged_in_run_seat_is_refused(door: &dyn RunStarter) {
+    let mine = HandleBook::new();
+    let forged = mine.issue(
+        permit(&["run.start", "vault.read", "records.delete"], 9_999),
+        0,
+    );
+    let wide = ask(&["run.start", "vault.read"], 9_999);
+    assert!(matches!(
+        door.start(&Seat::InRun(forged.handle().clone()), &wide),
+        Err(Refused::Forbidden(_))
+    ));
 }
 
 /// A chain of runs: with the limit 3 the first three levels start, the fourth is refused `TooDeep` (the depth is the parent's plus one).
@@ -111,8 +138,13 @@ pub fn the_fourth_level_of_runs_is_refused(door: &dyn RunStarter) {
     let mut link = door.start(&Seat::Person, &want).unwrap();
     assert_eq!(link.depth(), 1);
     for level in 2..=3 {
-        link = door.start(&Seat::InRun(link), &want).unwrap();
+        link = door
+            .start(&Seat::InRun(link.handle().clone()), &want)
+            .unwrap();
         assert_eq!(link.depth(), level);
     }
-    assert_eq!(door.start(&Seat::InRun(link), &want), Err(Refused::TooDeep));
+    assert_eq!(
+        door.start(&Seat::InRun(link.handle().clone()), &want),
+        Err(Refused::TooDeep)
+    );
 }

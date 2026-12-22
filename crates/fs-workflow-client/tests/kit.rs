@@ -35,6 +35,11 @@ fn a_child_run_needs_the_start_command_and_stays_within_the_parent() {
 }
 
 #[test]
+fn a_forged_in_run_seat_is_refused() {
+    kit::a_forged_in_run_seat_is_refused(&FakeDoor::new(starter(), 3));
+}
+
+#[test]
 fn the_fourth_level_of_runs_is_refused() {
     kit::the_fourth_level_of_runs_is_refused(&FakeDoor::new(starter(), 3));
 }
