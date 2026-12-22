@@ -1,6 +1,6 @@
 //! Pattern: Specification – the one rule "lower-case words joined by `-`" that several checked names share (define once).
 
-use fs_types::TypeProblem;
+use fs_kernel_types::TypeProblem;
 
 /// Whether `text` is `[a-z0-9]` words joined by single `-`, starting with a letter, at most `max` bytes.
 ///

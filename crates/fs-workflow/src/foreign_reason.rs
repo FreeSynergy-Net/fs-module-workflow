@@ -1,7 +1,7 @@
 //! Pattern: Value Object under the Layer Supertype `CheckedName` – why a part is kept as Foreign; the reasons are DATA.
 
 use crate::words::lower_words;
-use fs_types::{CheckedName, TypeProblem};
+use fs_kernel_types::{CheckedName, TypeProblem};
 
 /// The shipped reasons, one per line (`data/foreign-reasons.txt`).
 const SHIPPED: &str = include_str!("../data/foreign-reasons.txt");

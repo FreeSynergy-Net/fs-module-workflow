@@ -13,7 +13,7 @@ rust-version.workspace = true
 name = "fs_workflow_client"
 
 [dependencies]
-fs-kernel-types = { version = "0.2.2", registry = "freesynergy" }
+fs-kernel-types = { version = "0.2.5", registry = "freesynergy" }
 
 [dev-dependencies]
 futures-executor = "0.3"

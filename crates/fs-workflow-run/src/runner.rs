@@ -1,8 +1,8 @@
 //! Pattern: Facade over the Interpreter – the one object a component or a host starts a workflow through.
 
-use fs_interfaces::module::{Initiator, Refusal, kinds};
-use fs_interfaces::object::{Budget, Dispatch, ProfileRef, Trail};
-use fs_types::WorkflowName;
+use fs_kernel_interfaces::module::{Initiator, Refusal, kinds};
+use fs_kernel_interfaces::object::{Budget, Dispatch, ProfileRef, Trail};
+use fs_kernel_types::WorkflowName;
 
 use crate::{
     CallTargets, Plan, Run, RunOutcome, RunReport, Subject, TaskOutcome, TaskRegistry, UnknownTask,

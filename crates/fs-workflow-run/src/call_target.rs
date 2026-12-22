@@ -3,9 +3,9 @@
 use std::future::Future;
 use std::pin::Pin;
 
-use fs_interfaces::module::{Applied, Refusal, Value, kinds};
-use fs_interfaces::object::{Dispatch, Keyed, Refused, Registry};
 use fs_kernel_decision::{Answer, NeedKey, Needed, Pending};
+use fs_kernel_interfaces::module::{Applied, Refusal, Value, kinds};
+use fs_kernel_interfaces::object::{Dispatch, Keyed, Refused, Registry};
 use fs_workflow::CallRef;
 
 /// What a call brought back. A command that was applied is `Yes`; an operator brings its own answer; `Open` is not done and never yes.

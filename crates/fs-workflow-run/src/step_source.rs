@@ -11,7 +11,7 @@
 //! * `then`: `continue`, `end` / `exit`, or the id of a step.
 
 use fs_kernel_decision::Answer;
-use fs_types::{BasicValue as _, CheckedName};
+use fs_kernel_types::{BasicValue as _, CheckedName};
 use fs_workflow::{MetadataValue, Step, StepId};
 use serde_norway::{Mapping, Value as Yaml};
 

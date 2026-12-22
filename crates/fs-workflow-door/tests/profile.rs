@@ -2,7 +2,7 @@
 //!
 //! Pattern: Specification asked over imported workflows; the door's own rows (the kit) are in `door.rs`.
 
-use fs_interfaces::object::ProfileRef;
+use fs_kernel_interfaces::object::ProfileRef;
 use fs_kernel_types::CheckedName as _;
 use fs_workflow::Workflow;
 use fs_workflow_import_swf::Walker;

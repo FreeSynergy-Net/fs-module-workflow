@@ -1,6 +1,6 @@
 //! Pattern: Value Object under the Layer Supertype `CheckedName` – the task key of a step, from a list that is DATA.
 
-use fs_types::{CheckedName, TypeProblem};
+use fs_kernel_types::{CheckedName, TypeProblem};
 
 /// The words of the format, one per line (`data/step-kinds.txt`).
 const WORDS: &str = include_str!("../data/step-kinds.txt");

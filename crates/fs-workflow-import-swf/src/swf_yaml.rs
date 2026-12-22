@@ -2,16 +2,16 @@
 
 use std::io::{Read, Write};
 
-use fs_interfaces::object::{
+use fs_kernel_formats::{FormatSpec, KindKey};
+use fs_kernel_interfaces::object::{
     Format, FormatProblem, Keyed, LeftOut, Node, ReadLimits, Reading, Written,
 };
-use fs_kernel_formats::{FormatSpec, KindKey};
 
 use crate::made::reading_of;
 use crate::spec::declaration;
 use crate::{WalkProblem, Walked, Walker};
 
-/// Pattern: Adapter – the one object behind `fs_interfaces::object::Format` for Serverless Workflow YAML. It reads only: it
+/// Pattern: Adapter – the one object behind `fs_kernel_interfaces::object::Format` for Serverless Workflow YAML. It reads only: it
 /// has no store, no clock and no path; the host hands it the bytes.
 #[derive(Clone, Debug)]
 pub struct SwfYaml {

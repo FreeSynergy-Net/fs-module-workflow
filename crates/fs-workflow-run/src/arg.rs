@@ -9,7 +9,7 @@
 use std::fmt;
 use std::sync::Arc;
 
-use fs_interfaces::module::{Initiator, Refusal, Value, kinds};
+use fs_kernel_interfaces::module::{Initiator, Refusal, Value, kinds};
 
 use crate::{FieldName, InputRef, Results, Subject};
 use fs_workflow::StepId;

@@ -1,6 +1,6 @@
 //! Pattern: Interpreter – the task key `do`: runs its steps in order.
 
-use fs_interfaces::object::Keyed;
+use fs_kernel_interfaces::object::Keyed;
 
 use crate::{Next, Run, Running, Task, TaskOutcome, TaskStep, World};
 

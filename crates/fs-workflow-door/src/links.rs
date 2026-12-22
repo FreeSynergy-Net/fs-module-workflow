@@ -6,7 +6,7 @@
 
 use std::rc::Rc;
 
-use fs_interfaces::object::Dispatch;
+use fs_kernel_interfaces::object::Dispatch;
 use fs_rpc::Run;
 
 /// Makes the link of a started run.

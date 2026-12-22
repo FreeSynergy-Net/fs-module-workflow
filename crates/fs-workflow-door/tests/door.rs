@@ -4,16 +4,16 @@ use std::fs;
 use std::path::Path;
 use std::rc::Rc;
 
-use fs_interfaces::module::{
+use fs_kernel_interfaces::module::{
     Actor, Applied, CommandFacts, Declaration, Page, PageQuery, Refusal, kinds,
 };
-use fs_interfaces::object::{
+use fs_kernel_interfaces::object::{
     Budget, Command, Dispatch, KindName, Node, Permit, Permits, ProfileRef, Reply, STEPS, TreeAsk,
 };
-use fs_interfaces::owner::fake::person;
+use fs_kernel_interfaces::owner::fake::person;
 use fs_kernel_types::CheckedName as _;
+use fs_kernel_types::{CommandKey, Utc};
 use fs_rpc::{Caller, FixedActor, FixedPerson, Ports, Run, START_COMMAND, Seat};
-use fs_types::{CommandKey, Utc};
 use fs_workflow::Workflow;
 use fs_workflow_client::{RunInput, RunReport, RunWorkflow, StartRequest, kit_run};
 use fs_workflow_door::{DoorRunner, RunLinks};

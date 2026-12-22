@@ -3,8 +3,8 @@
 //! Pattern: Adapter (a `Workflow` as the values by the field names of `catalog/forms.json`). The comment block of the file
 //! (the rules text of the flow) is the content; the old names and the counts are fields.
 
-use fs_interfaces::module::{RecordView, Value};
-use fs_types::{BasicValue as _, CheckedName as _};
+use fs_kernel_interfaces::module::{RecordView, Value};
+use fs_kernel_types::{BasicValue as _, CheckedName as _};
 use fs_workflow::Workflow;
 
 use crate::rows::row;

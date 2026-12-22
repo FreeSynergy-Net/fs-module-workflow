@@ -4,8 +4,8 @@
 //! move, create or remove. The order of a card is its position in the file; the raw parts that have no object (nested tasks,
 //! expressions) are shown as text after the summary.
 
-use fs_interfaces::module::{RecordView, Value};
-use fs_types::{BasicValue as _, CheckedName as _};
+use fs_kernel_interfaces::module::{RecordView, Value};
+use fs_kernel_types::{BasicValue as _, CheckedName as _};
 use fs_workflow::{Step, Workflow};
 
 use crate::column::Column;

@@ -1,7 +1,7 @@
 //! Pattern: Registry – the task objects by task key; fail closed on a plan nobody can run.
 
-use fs_interfaces::object::{Refused, Registry};
-use fs_types::CheckedName;
+use fs_kernel_interfaces::object::{Refused, Registry};
+use fs_kernel_types::CheckedName;
 use fs_workflow::{CallRef, StepId, StepKindWord};
 
 use fs_kernel_decision::Answer;

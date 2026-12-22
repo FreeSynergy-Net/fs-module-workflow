@@ -1,8 +1,8 @@
 //! Pattern: Registry entry – the declaration of the format package and its place in the format registry.
 
-use fs_interfaces::object::{Format, Refused, Registry};
 use fs_kernel_formats::{Ending, FormatSpec, KindKey, MediaType, Openness};
-use fs_types::CheckedName;
+use fs_kernel_interfaces::object::{Format, Refused, Registry};
+use fs_kernel_types::CheckedName;
 
 use crate::{MEDIA_TYPE, SwfYaml};
 

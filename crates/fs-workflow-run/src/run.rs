@@ -2,13 +2,13 @@
 
 use std::collections::BTreeMap;
 
-use fs_interfaces::module::{Applied, Refusal, kinds};
-use fs_interfaces::object::{Budget, STEPS, Trail};
 use fs_kernel_decision::Answer;
-use fs_types::WorkflowName;
+use fs_kernel_interfaces::module::{Applied, Refusal, kinds};
+use fs_kernel_interfaces::object::{Budget, STEPS, Trail};
+use fs_kernel_types::WorkflowName;
 use fs_workflow::StepId;
 
-use fs_interfaces::module::Initiator;
+use fs_kernel_interfaces::module::Initiator;
 
 use crate::{Results, StepTrace, Subject};
 
@@ -181,8 +181,8 @@ impl Run {
 
 #[cfg(test)]
 mod tests {
-    use fs_interfaces::object::Budget;
-    use fs_types::CheckedName as _;
+    use fs_kernel_interfaces::object::Budget;
+    use fs_kernel_types::CheckedName as _;
     use fs_workflow::{MetadataValue, StepId};
 
     use super::*;
@@ -191,7 +191,7 @@ mod tests {
     /// Row `run.reported-by-is-this-pass` (A4 M4): what a step reported in an EARLIER pass is not what this pass reported.
     #[test]
     fn a_later_pass_that_reports_nothing_records_nothing() {
-        let name = fs_types::WorkflowName::parse("a.flow").unwrap();
+        let name = fs_kernel_types::WorkflowName::parse("a.flow").unwrap();
         let mut run = Run::begin(name, Budget::default(), Trail::default());
         let step = StepId::parse("one").unwrap();
         let field = FieldName::parse("n").unwrap();
@@ -213,7 +213,7 @@ mod tests {
     /// before its children ran keeps its own result (a mark per step, not one slot).
     #[test]
     fn the_pass_marks_are_per_step() {
-        let name = fs_types::WorkflowName::parse("a.flow").unwrap();
+        let name = fs_kernel_types::WorkflowName::parse("a.flow").unwrap();
         let mut run = Run::begin(name, Budget::default(), Trail::default());
         let (parent, child) = (
             StepId::parse("parent").unwrap(),

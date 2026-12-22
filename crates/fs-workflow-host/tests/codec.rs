@@ -10,8 +10,8 @@ fn host_name(of: &str) -> RecordName {
     RecordName::parse(of).expect("a record name")
 }
 
-fn kind() -> fs_interfaces::object::KindName {
-    fs_interfaces::object::KindName::parse("Workflow").expect("a kind")
+fn kind() -> fs_kernel_interfaces::object::KindName {
+    fs_kernel_interfaces::object::KindName::parse("Workflow").expect("a kind")
 }
 
 #[test]

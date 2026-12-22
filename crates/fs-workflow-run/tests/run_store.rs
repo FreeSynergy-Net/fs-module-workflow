@@ -9,7 +9,7 @@ mod support;
 use std::rc::Rc;
 
 use fs_kernel_decision::Answer;
-use fs_types::CheckedName as _;
+use fs_kernel_types::CheckedName as _;
 use fs_workflow::MetadataValue;
 use fs_workflow_run::kit::MemoryRunStore;
 use fs_workflow_run::{
@@ -28,7 +28,7 @@ fn origin_of(steps: &str) -> fs_workflow_run::RunOrigin {
     let plan = fs_workflow_run::Plan::read(&parsed(steps)).expect("a plan");
     fs_workflow_run::RunOrigin::new(
         fs_workflow_run::WorkflowDigest::of(&plan),
-        fs_interfaces::object::ProfileRef::named("run.profile").expect("a profile"),
+        fs_kernel_interfaces::object::ProfileRef::named("run.profile").expect("a profile"),
     )
 }
 

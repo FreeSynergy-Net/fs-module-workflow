@@ -58,7 +58,7 @@ impl Column {
 
 #[cfg(test)]
 mod tests {
-    use fs_types::CheckedName as _;
+    use fs_kernel_types::CheckedName as _;
     use fs_workflow::{Step, StepActor, StepId};
 
     use super::Column;

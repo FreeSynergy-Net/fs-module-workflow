@@ -5,8 +5,8 @@
 
 use std::cell::RefCell;
 
-use fs_interfaces::module::{Applied, Initiator, Value};
-use fs_interfaces::object::{Budget, Dispatch, Keyed, STEPS};
+use fs_kernel_interfaces::module::{Applied, Initiator, Value};
+use fs_kernel_interfaces::object::{Budget, Dispatch, Keyed, STEPS};
 use fs_workflow::{CallRef, Workflow};
 use fs_workflow_import_swf::Walker;
 use fs_workflow_run::kit::exec::block_on;

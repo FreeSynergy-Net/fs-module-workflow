@@ -1,6 +1,6 @@
 //! Pattern: Value Object under the Layer Supertype `CheckedName` – the id of a step, free text of the source, case kept.
 
-use fs_types::{CheckedName, TypeProblem};
+use fs_kernel_types::{CheckedName, TypeProblem};
 
 /// The longest id of a step, in characters.
 pub const STEP_ID_MAX: usize = 128;

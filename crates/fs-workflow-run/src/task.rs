@@ -3,9 +3,9 @@
 use std::future::Future;
 use std::pin::Pin;
 
-use fs_interfaces::module::{Refusal, kinds};
-use fs_interfaces::object::{Dispatch, Keyed};
 use fs_kernel_decision::Pending;
+use fs_kernel_interfaces::module::{Refusal, kinds};
+use fs_kernel_interfaces::object::{Dispatch, Keyed};
 
 use crate::{CallTargets, Next, Plan, Run, StepTrace, TaskRegistry, TaskStep};
 
@@ -28,7 +28,7 @@ impl TaskOutcome {
     }
 }
 
-/// A step that is running: a boxed local future (modules run in a `LocalSet`), like `fs_interfaces::object::Reply`.
+/// A step that is running: a boxed local future (modules run in a `LocalSet`), like `fs_kernel_interfaces::object::Reply`.
 pub type Running<'a> = Pin<Box<dyn Future<Output = TaskOutcome> + 'a>>;
 
 /// Pattern: Parameter Object – what a task may reach: the caller's link, the call targets, the registry (a `do` runs other steps) and

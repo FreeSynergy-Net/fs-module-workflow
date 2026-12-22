@@ -3,8 +3,8 @@
 //! Pattern: Rule test – each test is the proof of one rule of the cut (name check, case kept, unknown word kept as foreign, unique id).
 
 use fs_kernel_formats::MediaType;
-use fs_types::WorkflowName;
-use fs_types::{BasicValue, CheckedName, MultilineText, ObjectName, Text, TypeProblem};
+use fs_kernel_types::WorkflowName;
+use fs_kernel_types::{BasicValue, CheckedName, MultilineText, ObjectName, Text, TypeProblem};
 use fs_workflow::{
     ActorType, Body, CallRef, Foreign, ForeignReason, GateName, STEP_ID_MAX, Shown, Step,
     StepActor, StepId, StepKindWord, Workflow, WorkflowProblem,

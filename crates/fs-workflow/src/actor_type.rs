@@ -1,6 +1,6 @@
 //! Pattern: Value Object (a closed set of a standard) – the ActivityStreams 2 type of the actor of a step.
 
-use fs_types::TypeProblem;
+use fs_kernel_types::TypeProblem;
 
 /// The AS2 actor types (`https://www.w3.org/TR/activitystreams-vocabulary/#actor-types`, a standard vocabulary): a closed set.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]

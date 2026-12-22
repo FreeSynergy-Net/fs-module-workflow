@@ -1,8 +1,8 @@
 //! Pattern: Result Object – how a run ended, and the trail of it for the component (history = the run).
 
-use fs_interfaces::module::{Applied, Refusal};
 use fs_kernel_decision::{Answer, Pending};
-use fs_types::WorkflowName;
+use fs_kernel_interfaces::module::{Applied, Refusal};
+use fs_kernel_types::WorkflowName;
 use fs_workflow::{StepId, StepKindWord};
 
 /// How a run ended. A closed set of three: the logic over it stands here.

@@ -7,7 +7,7 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
-use fs_types::CheckedName as _;
+use fs_kernel_types::CheckedName as _;
 use fs_workflow::Workflow;
 use fs_workflow_import_swf::{FileReport, ImportReport, import_dir, import_shipped};
 

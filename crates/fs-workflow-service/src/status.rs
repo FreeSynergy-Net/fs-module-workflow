@@ -37,8 +37,8 @@ impl Status {
 #[cfg(test)]
 mod tests {
     use super::Status;
-    use fs_types::WorkflowName;
-    use fs_types::{BasicValue as _, CheckedName as _, Text};
+    use fs_kernel_types::WorkflowName;
+    use fs_kernel_types::{BasicValue as _, CheckedName as _, Text};
     use fs_workflow::{Shown, Step, StepId, StepKindWord, Workflow};
 
     fn workflow(kind: Option<&str>) -> Workflow {

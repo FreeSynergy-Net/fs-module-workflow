@@ -1,8 +1,8 @@
 //! Pattern: Adapter (over the foreign part of a workflow) – reads the binding of a workflow record (`for`, `word`) from its document data.
 
-use fs_interfaces::object::KindName;
-use fs_types::CheckedName as _;
-use fs_types::contract_name::CommandWord;
+use fs_kernel_interfaces::object::KindName;
+use fs_kernel_types::CheckedName as _;
+use fs_kernel_types::contract_name::CommandWord;
 use fs_workflow::Workflow;
 
 use crate::ActionBinding;

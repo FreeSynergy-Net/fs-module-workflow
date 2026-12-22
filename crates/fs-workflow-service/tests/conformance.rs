@@ -10,9 +10,9 @@ mod common;
 use std::path::Path;
 
 use common::serve;
-use fs_interfaces::formsource_capnp::form_source;
-use fs_module::conformance::run_conformance;
-use fs_module::{
+use fs_kernel_interfaces::formsource_capnp::form_source;
+use fs_kernel_module::conformance::run_conformance;
+use fs_kernel_module::{
     CommandKind, DeclaredCommand, DeclaredForm, FormSourceFixture, Sample, read_commands,
 };
 use fs_workflow_service::{LEVEL, PROVIDER};

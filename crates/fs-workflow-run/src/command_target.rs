@@ -1,8 +1,8 @@
 //! Pattern: Strategy (the module-command target) – a `call` of a module command goes over the caller's own link; the kind and the
 //! activity come from the command's own declaration, never from the workflow.
 
-use fs_interfaces::module::{Declaration, Refusal, Value, kinds};
-use fs_interfaces::object::{Command, Dispatch, Keyed};
+use fs_kernel_interfaces::module::{Declaration, Refusal, Value, kinds};
+use fs_kernel_interfaces::object::{Command, Dispatch, Keyed};
 use fs_workflow::CallRef;
 
 use crate::{CallTarget, Called, Calling, RECORD_FIELD};
@@ -36,7 +36,7 @@ impl CommandTarget {
         self
     }
 
-    fn facts(&self, function: &str) -> Option<&fs_interfaces::module::CommandFacts> {
+    fn facts(&self, function: &str) -> Option<&fs_kernel_interfaces::module::CommandFacts> {
         self.declaration.get(function).or_else(|| {
             let prefix = self.prefix.as_deref()?;
             self.declaration.get(&format!("{prefix}.{function}"))

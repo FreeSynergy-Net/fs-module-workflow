@@ -1,9 +1,9 @@
 //! Pattern: Value Object (parse, don't validate) – what a `workflow.run` command asks for, checked ONCE at the edge: the workflow
 //! name and the typed subject the run is about. Nothing here holds a right: the run goes out on a link and the door judges it.
 
-use fs_interfaces::module::{Refusal, kinds};
-use fs_interfaces::object::Command;
-use fs_types::{CheckedName as _, WorkflowName};
+use fs_kernel_interfaces::module::{Refusal, kinds};
+use fs_kernel_interfaces::object::Command;
+use fs_kernel_types::{CheckedName as _, WorkflowName};
 use fs_workflow_run::{RecordRef, Subject};
 
 /// The argument that names the workflow to run.

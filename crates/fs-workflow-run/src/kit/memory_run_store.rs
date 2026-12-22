@@ -3,8 +3,8 @@
 
 use std::cell::{Cell, RefCell};
 
-use fs_interfaces::module::{Refusal, kinds};
-use fs_types::WorkflowName;
+use fs_kernel_interfaces::module::{Refusal, kinds};
+use fs_kernel_types::WorkflowName;
 
 use crate::{RunHistory, RunId, RunOrigin, RunState, RunStore, StepRecord, Stored};
 

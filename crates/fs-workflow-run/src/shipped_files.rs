@@ -6,7 +6,7 @@
 
 use std::path::Path;
 
-use fs_types::{BasicValue as _, CheckedName as _};
+use fs_kernel_types::{BasicValue as _, CheckedName as _};
 use fs_workflow::Workflow;
 use fs_workflow_import_swf::{ImportReport, import_dir_flat};
 use serde_norway::Value as Yaml;

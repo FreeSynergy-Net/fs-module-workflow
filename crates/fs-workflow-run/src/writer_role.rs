@@ -8,8 +8,8 @@
 //! link stamps the identity (the host that implements [`LayerStore`](crate::LayerStore) brings its install identity by implementing
 //! this trait; this crate mints none).
 
-use fs_interfaces::module::{Context, Refusal};
-use fs_interfaces::object::refuse_profile_write;
+use fs_kernel_interfaces::module::{Context, Refusal};
+use fs_kernel_interfaces::object::refuse_profile_write;
 
 /// Pattern: Strategy (Capability) – asks a writer identity for its right to change one layer of a workflow record.
 pub trait WriterRole {

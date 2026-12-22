@@ -2,7 +2,7 @@
 
 use crate::ForeignReason;
 use fs_kernel_formats::MediaType;
-use fs_types::MultilineText;
+use fs_kernel_types::MultilineText;
 
 /// Pattern: Value Object – a part that has no object (a comment block, an expression beyond a path, an unknown task, a call
 /// without a command): its source format, its source text as it stands and the reason. It is shown, exported back unchanged and

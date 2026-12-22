@@ -1,8 +1,8 @@
 //! Pattern: Interpreter – the task key `call`: asks a call target under the caller's own link.
 
-use fs_interfaces::module::{Refusal, kinds};
-use fs_interfaces::object::Keyed;
 use fs_kernel_decision::Answer;
+use fs_kernel_interfaces::module::{Refusal, kinds};
+use fs_kernel_interfaces::object::Keyed;
 
 use crate::{
     Next, RESULT_FIELD_BYTES, RESULT_FIELDS, RESULT_RUN_BYTES, Run, Running, StepResult, Task,

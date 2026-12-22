@@ -3,8 +3,8 @@
 //! Pattern: Adapter (over the typed metadata of a workflow) – reads `freesynergy.net:profile` from `document.metadata`; a workflow that names none asks for the shipped default (data, `data/default-profile.txt`). An unreadable
 //! name is NOT replaced by the default: it is refused (a profile never widens by a typo).
 
-use fs_interfaces::module::{Refusal, kinds};
-use fs_interfaces::object::ProfileRef;
+use fs_kernel_interfaces::module::{Refusal, kinds};
+use fs_kernel_interfaces::object::ProfileRef;
 use fs_workflow::{MetadataValue, Workflow};
 
 /// The document metadata key that names the profile of a workflow.

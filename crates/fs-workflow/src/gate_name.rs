@@ -1,7 +1,7 @@
 //! Pattern: Value Object under the Layer Supertype `CheckedName` – the name of a gate a step stands behind.
 
 use crate::words::lower_words;
-use fs_types::{CheckedName, TypeProblem};
+use fs_kernel_types::{CheckedName, TypeProblem};
 
 /// The longest name of a gate, in bytes.
 pub const GATE_NAME_MAX: usize = 64;

@@ -2,9 +2,9 @@
 //!
 //! Pattern: Scenario test over `tests/fixtures/nested.yaml` (two levels, sibling references in `then` and in a `switch` test).
 
-use fs_interfaces::object::{Budget, STEPS};
 use fs_kernel_decision::Answer;
-use fs_types::CheckedName;
+use fs_kernel_interfaces::object::{Budget, STEPS};
+use fs_kernel_types::CheckedName;
 use fs_workflow::{StepId, Workflow};
 use fs_workflow_import_swf::{WalkProblem, Walker};
 use fs_workflow_run::kit::exec::block_on;

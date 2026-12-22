@@ -7,11 +7,11 @@
 use std::fmt::Write as _;
 use std::rc::Rc;
 
-use fs_interfaces::module::{Actor, Refusal};
-use fs_interfaces::object::{Budget, Frame};
+use fs_kernel_interfaces::module::{Actor, Refusal};
+use fs_kernel_interfaces::object::{Budget, Frame};
+use fs_kernel_types::Utc;
 use fs_kernel_types::{CheckedName, CommandWord};
 use fs_rpc::{Ports, START_COMMAND, Seat};
-use fs_types::Utc;
 use fs_workflow::Workflow;
 use fs_workflow_client::{FieldValue, RunHandle, RunInput, RunReport, RunWorkflow, StartRequest};
 use fs_workflow_run::{CallTargets, RunOutcome, Runner, TaskRegistry, WorkflowSource};
@@ -84,7 +84,7 @@ impl DoorRunner<'_> {
     async fn load(
         &self,
         request: &StartRequest,
-    ) -> Result<(Workflow, fs_interfaces::object::ProfileRef), RunReport> {
+    ) -> Result<(Workflow, fs_kernel_interfaces::object::ProfileRef), RunReport> {
         let workflow = match self.source.workflow(request.workflow()).await {
             Ok(Some(workflow)) => workflow,
             Ok(None) => {

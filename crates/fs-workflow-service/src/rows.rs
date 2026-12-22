@@ -2,8 +2,8 @@
 //!
 //! Pattern: Adapter (a `Workflow` as the values by the field names of `catalog/forms.json`).
 
-use fs_interfaces::module::{RecordView, Value};
-use fs_types::CheckedName as _;
+use fs_kernel_interfaces::module::{RecordView, Value};
+use fs_kernel_types::CheckedName as _;
 use fs_workflow::Workflow;
 
 use crate::family::Family;

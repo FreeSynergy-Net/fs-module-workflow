@@ -4,7 +4,7 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the one refusal type of the contract
 
-use fs_interfaces::module::{Refusal, kinds};
+use fs_kernel_interfaces::module::{Refusal, kinds};
 use fs_workflow::{Metadata, MetadataKey, MetadataValue};
 use serde_json::{Value, json};
 

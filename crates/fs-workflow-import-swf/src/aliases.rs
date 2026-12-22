@@ -1,6 +1,6 @@
 //! Pattern: Value Object – the alias table `workflow-aliases.tsv`: old name, tab, new name; `#` lines are comments.
 
-use fs_types::WorkflowName;
+use fs_kernel_types::WorkflowName;
 
 /// The rows of the table that read, and the lines that do not.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -15,7 +15,7 @@ impl AliasTable {
     /// Reads the table text.
     #[must_use]
     pub fn parse(text: &str) -> Self {
-        use fs_types::CheckedName;
+        use fs_kernel_types::CheckedName;
         let mut table = Self::default();
         for (n, line) in text.lines().enumerate() {
             if line.trim().is_empty() || line.starts_with('#') {

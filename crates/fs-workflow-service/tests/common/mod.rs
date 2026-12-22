@@ -5,8 +5,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tokio::task::LocalSet;
 
-use fs_interfaces::common_capnp::cursor;
-use fs_interfaces::formsource_capnp::form_source;
+use fs_kernel_interfaces::common_capnp::cursor;
+use fs_kernel_interfaces::formsource_capnp::form_source;
 use fs_rpc::Ports;
 use fs_workflow_service::{Library, Sources, WorkflowCore, door, sample_owner};
 use tokio::sync::oneshot;
