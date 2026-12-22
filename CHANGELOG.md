@@ -2,7 +2,10 @@
 
 Version = tag.
 
-## Unreleased
+## 0.3.0 - 22.12.2026
+
+0.1.0 and 0.2.0 were tagged but their release runs failed: 0.1.0 because the pinned blueprint did not know `rights` in commands.toml, 0.2.0 because `catalog/commands.json` was made with an older blueprint than the pinned one (the pinned `fs-blueprint commands` also writes the `ai_access` fact of each kind). The first released version of this line is 0.3.0; it holds everything below (0.2.0, 0.1.0) and the slice 2c items. `catalog/commands.json` is regenerated with the blueprint of fs-tool-release f99a18f2, the exact pin of the callers. Written with AI help, Claude Sonnet 5.5.
+
 
 - Added (additive; AI-written, Claude Sonnet 5.5, c9; runner slice 2b, rows A2 + A4 musts S1-S4): the task `set` keeps ONE typed value in the run's own context (`set: {<field>: <literal> | ${ $context.<step>.<field> }}`; text, whole number or flag; never `answer`), as the step's own result under the result budgets; a reference must dominate (R1); a `set` that runs again replaces its own value. `TaskStep` gets the field `set`, `Parts` the part `set`. A `set` ref to `answer`, and a `set` part beside another task, are refused when the plan is read.
 

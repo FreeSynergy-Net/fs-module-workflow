@@ -42,6 +42,7 @@
   "generated": "by `fs-blueprint commands` from commands.toml: do not edit",
   "kinds": [
     {
+      "ai_access": "no",
       "extends": [
         "Object"
       ],
@@ -144,6 +145,7 @@
       "standard": "workflow"
     },
     {
+      "ai_access": "no",
       "extends": [
         "Object"
       ],
@@ -249,5 +251,5 @@
   "module": "workflow",
   "rights": "owner-only",
   "scope": "own-contract",
-  "version": "0.2.0"
+  "version": "0.3.0"
 }
