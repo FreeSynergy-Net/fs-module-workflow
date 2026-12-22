@@ -6,11 +6,15 @@ use fs_workflow_client::{
     RunWorkflow, Scripted, Seat, StartRequest, WorkflowName, kit, kit_run,
 };
 
+fn runner_for(seat: Seat) -> FakeRunner {
+    FakeRunner::new(
+        FakeDoor::new(kit::permit(&["records.read", "run.start"], 10), 3),
+        seat,
+    )
+}
+
 fn runner() -> FakeRunner {
-    FakeRunner::new(FakeDoor::new(
-        kit::permit(&["records.read", "run.start"], 10),
-        3,
-    ))
+    runner_for(Seat::Person)
 }
 
 fn word(text: &str) -> CommandWord {
@@ -26,28 +30,80 @@ fn ask(name: &str) -> StartRequest {
 
 #[test]
 fn a_seat_the_door_refuses_gets_forbidden() {
-    kit_run::a_seat_the_door_refuses_gets_forbidden(&runner());
+    kit_run::a_seat_the_door_refuses_gets_forbidden(runner_for);
 }
 
 #[test]
 fn a_person_is_not_refused_by_the_door() {
-    kit_run::a_person_is_not_refused_by_the_door(&runner());
+    kit_run::a_person_is_not_refused_by_the_door(runner_for);
 }
 
 #[test]
-fn may_start_agrees_with_the_run() {
-    kit_run::may_start_agrees_with_the_run(&runner());
+fn may_run_agrees_with_the_run() {
+    kit_run::may_run_agrees_with_the_run(runner_for);
+}
+
+#[test]
+fn a_forged_handle_is_refused_as_unknown_run() {
+    kit_run::a_forged_handle_is_refused_as_unknown_run(runner_for);
+}
+
+#[test]
+fn the_depth_limit_keeps_its_own_code() {
+    let r = FakeRunner::new(
+        FakeDoor::new(kit::permit(&["run.start"], 10), 1),
+        Seat::Person,
+    );
+    let listing = StartRequest::new(
+        WorkflowName::parse("game.move.shown").expect("a name"),
+        kit::permit(&["run.start"], 5),
+    );
+    let first = r.start(&Seat::Person, &listing).expect("a first run");
+    let report = r.run(&listing, &RunInput::none(), Some(first.handle()));
+    assert_eq!(
+        report,
+        RunReport::Refused {
+            code: word("too-deep"),
+            params: Vec::new()
+        }
+    );
+}
+
+#[test]
+fn a_run_inside_a_run_without_the_start_command_keeps_its_own_code() {
+    let r = runner();
+    let silent = r
+        .start(
+            &Seat::Person,
+            &StartRequest::new(
+                WorkflowName::parse("game.move.shown").expect("a name"),
+                kit::permit(&["records.read"], 5),
+            ),
+        )
+        .expect("a first run");
+    let report = r.run(
+        &ask("game.move.shown"),
+        &RunInput::none(),
+        Some(silent.handle()),
+    );
+    assert_eq!(
+        report,
+        RunReport::Refused {
+            code: word("run-start-not-listed"),
+            params: Vec::new()
+        }
+    );
 }
 
 #[test]
 fn a_refused_seat_starts_nothing_and_may_start_makes_no_run() {
     let r = runner();
     for seat in [Seat::Ai, Seat::Bot, Seat::Module] {
-        let _ = r.run(&seat, &ask("game.move.shown"), &RunInput::none());
+        let _ = runner_for(seat).run(&ask("game.move.shown"), &RunInput::none(), None);
     }
-    let _ = r.may_start(&Seat::Person, &ask("game.move.shown"));
+    let _ = r.may_run(&ask("game.move.shown"), None);
     assert_eq!(r.runs_started(), 0, "a refusal or a question made a run");
-    let _ = r.run(&Seat::Person, &ask("game.move.shown"), &RunInput::none());
+    let _ = r.run(&ask("game.move.shown"), &RunInput::none(), None);
     assert_eq!(r.runs_started(), 1);
 }
 
@@ -63,7 +119,7 @@ fn a_refusal_keeps_its_code_and_params_unchanged() {
         Scripted::Refuses(word("match-changed"), params.clone()),
     );
     assert_eq!(
-        r.run(&Seat::Person, &ask("game.move.shown"), &RunInput::none()),
+        r.run(&ask("game.move.shown"), &RunInput::none(), None),
         RunReport::Refused {
             code: word("match-changed"),
             params
@@ -83,7 +139,7 @@ fn choice_needed_is_a_refusal_with_the_options_as_params() {
         Scripted::Refuses(word("choice-needed"), options.clone()),
     );
     let RunReport::Refused { code, params } =
-        r.run(&Seat::Person, &ask("game.move.shown"), &RunInput::none())
+        r.run(&ask("game.move.shown"), &RunInput::none(), None)
     else {
         panic!("choice-needed is a refusal");
     };
@@ -99,11 +155,7 @@ fn a_waiting_run_names_the_step_a_person_must_confirm() {
         Scripted::Waits(word("confirm")),
     );
     assert_eq!(
-        r.run(
-            &Seat::Person,
-            &ask("object.delete.confirmed"),
-            &RunInput::none()
-        ),
+        r.run(&ask("object.delete.confirmed"), &RunInput::none(), None),
         RunReport::Waiting {
             step: word("confirm")
         }
@@ -118,7 +170,7 @@ fn the_input_arrives_as_given_objects_by_reference() {
         .with_ref(word("piece"), piece)
         .with_field(word("to"), FieldValue::Text("c4".to_owned()))
         .with_field(word("expect"), FieldValue::Whole(7));
-    let _ = r.run(&Seat::Person, &ask("game.move.shown"), &input);
+    let _ = r.run(&ask("game.move.shown"), &input, None);
     assert_eq!(r.last_input(), Some(input));
 }
 
