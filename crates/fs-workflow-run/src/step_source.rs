@@ -12,12 +12,12 @@
 
 use fs_kernel_decision::Answer;
 use fs_types::{BasicValue as _, CheckedName};
-use fs_workflow::{Step, StepId};
+use fs_workflow::{MetadataValue, Step, StepId};
 use serde_norway::{Mapping, Value as Yaml};
 
 use crate::{Arg, ContextRef, InputRef};
 
-use crate::{Case, Next};
+use crate::{Case, Compare, Next, Test};
 
 /// What the standard step cannot carry, read from its raw task.
 #[derive(Debug, Default)]
@@ -124,23 +124,63 @@ fn case(entry: &Yaml) -> Result<Case, &'static str> {
         return Err("switch");
     };
     let when = body.get("when").and_then(Yaml::as_str).ok_or("switch")?;
-    let (of, on) = answer_test(when).ok_or("switch")?;
+    let test = parse_test(when).ok_or("switch")?;
     let then = body.get("then").ok_or("switch").and_then(flow)?;
-    Ok(Case { of, on, then })
+    Ok(Case { test, then })
 }
 
-/// `${ $context.<step>.answer == "yes" }`: the one test a `switch` makes.
-fn answer_test(when: &str) -> Option<(StepId, Answer)> {
+/// `${ <term> && <term> }`: the closed tests of a `switch` (answer, or one typed field), joined by `&&`.
+fn parse_test(when: &str) -> Option<Test> {
     let inner = when.trim().strip_prefix("${")?.strip_suffix('}')?.trim();
-    let (left, right) = inner.split_once("==")?;
-    let step = left
-        .trim()
-        .strip_prefix("$context.")?
-        .strip_suffix(".answer")?;
-    Some((
-        StepId::parse(step).ok()?,
-        answer(right.trim().trim_matches('"'))?,
-    ))
+    let mut parts = inner
+        .split("&&")
+        .map(|term| term_test(term.trim()))
+        .collect::<Option<Vec<_>>>()?;
+    match parts.len() {
+        0 => None,
+        1 => parts.pop(),
+        _ => Some(Test::And(parts)),
+    }
+}
+
+/// One term: `$context.<step>.answer == "yes"` or `$context.<step>.<field> ==|!=|>= <value>`.
+fn term_test(term: &str) -> Option<Test> {
+    let (left, op, right) = ["==", "!=", ">="].into_iter().find_map(|op| {
+        term.split_once(op)
+            .map(|(left, right)| (left.trim(), op, right.trim()))
+    })?;
+    let reference = ContextRef::parse(&format!("${{ {left} }}"));
+    if op == "==" && left.ends_with(".answer") {
+        let step = left.strip_prefix("$context.")?.strip_suffix(".answer")?;
+        return Some(Test::Answer {
+            of: StepId::parse(step).ok()?,
+            on: answer(right.trim_matches('"'))?,
+        });
+    }
+    let reference = reference?;
+    let compare = match op {
+        "==" => Compare::Equals(typed(right)?),
+        "!=" => Compare::NotEquals(typed(right)?),
+        _ => Compare::AtLeast(right.parse().ok()?),
+    };
+    Some(Test::Field {
+        of: reference.step().clone(),
+        field: reference.field().clone(),
+        compare,
+        default: None,
+    })
+}
+
+/// A literal: `"text"`, a whole number or `true` / `false`.
+fn typed(text: &str) -> Option<MetadataValue> {
+    if let Some(quoted) = text.strip_prefix('"').and_then(|t| t.strip_suffix('"')) {
+        return Some(MetadataValue::Text(quoted.to_owned()));
+    }
+    match text {
+        "true" => Some(MetadataValue::Flag(true)),
+        "false" => Some(MetadataValue::Flag(false)),
+        number => number.parse().ok().map(MetadataValue::Whole),
+    }
 }
 
 /// The three words of an answer (a closed set of three, read in this one place).

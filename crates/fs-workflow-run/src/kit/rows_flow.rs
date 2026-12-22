@@ -9,7 +9,7 @@ use fs_types::WorkflowName;
 
 use super::exec::block_on;
 use super::fake::{FakeLink, NoSource, call, id, targets};
-use crate::{Case, Next, Plan, RunOutcome, RunReport, Runner, TaskRegistry, TaskStep};
+use crate::{Case, Next, Plan, RunOutcome, RunReport, Runner, TaskRegistry, TaskStep, Test};
 
 pub(super) fn go(registry: &TaskRegistry, link: &FakeLink, steps: Vec<TaskStep>) -> RunReport {
     let plan = Plan::new(WorkflowName::parse("kit-run").expect("a name"), steps);
@@ -33,8 +33,7 @@ pub(super) fn fs(step: &str, function: &str) -> TaskStep {
 /// A `switch` over the answer of `of` with a branch for every answer.
 pub(super) fn guard(step: &str, of: &str, yes: Next, no: Next, open: Next) -> TaskStep {
     let case = |on, then| Case {
-        of: id(of),
-        on,
+        test: Test::Answer { of: id(of), on },
         then,
     };
     TaskStep::switch(

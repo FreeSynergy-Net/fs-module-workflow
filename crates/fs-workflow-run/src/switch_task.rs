@@ -23,13 +23,18 @@ impl Task for SwitchTask {
         _world: &'a World<'a>,
     ) -> Running<'a> {
         Box::pin(async move {
-            if let Some(case) = step.cases.iter().find(|c| run.answers.of(&c.of) == c.on) {
-                return TaskOutcome::Next(case.then.clone());
+            for case in &step.cases {
+                match case.test.holds(run) {
+                    Ok(true) => return TaskOutcome::Next(case.then.clone()),
+                    Ok(false) => {}
+                    Err(mismatch) => return TaskOutcome::bad(mismatch.saying()),
+                }
             }
             if step
                 .cases
                 .iter()
-                .any(|c| run.answers.of(&c.of) == Answer::Open)
+                .flat_map(|c| c.test.reads())
+                .any(|of| run.answers.of(of) == Answer::Open)
             {
                 return TaskOutcome::Waiting(Pending::missing(Needed::of(NeedKey::fixed(
                     "answer",

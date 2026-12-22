@@ -142,7 +142,7 @@ impl TaskRegistry {
             let mut named: Vec<&StepId> = step
                 .body
                 .iter()
-                .chain(step.cases.iter().map(|c| &c.of))
+                .chain(step.cases.iter().flat_map(|c| c.test.reads()))
                 .collect();
             let nexts = step.cases.iter().map(|c| &c.then).chain(step.then.as_ref());
             named.extend(nexts.filter_map(|n| match n {

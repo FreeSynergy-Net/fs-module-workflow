@@ -4,7 +4,7 @@ use fs_kernel_decision::Answer;
 use fs_types::CheckedName;
 use fs_workflow::{StepId, Workflow};
 use fs_workflow_import_swf::Walker;
-use fs_workflow_run::{Next, Plan, TaskStep, UnknownTask};
+use fs_workflow_run::{Next, Plan, TaskStep, Test, UnknownTask};
 
 fn parsed(text: &str) -> Workflow {
     Walker
@@ -41,13 +41,14 @@ fn a_do_body_is_the_ordered_ids() {
 fn switch_cases_name_the_answer_and_the_target() {
     let plan = plan();
     let route = plan.get(&id("route")).expect("the step");
-    let cases: Vec<_> = route.cases.iter().map(|c| (&c.of, c.on, &c.then)).collect();
+    let answer = |of: &str, on| Test::Answer { of: id(of), on };
+    let cases: Vec<_> = route.cases.iter().map(|c| (&c.test, &c.then)).collect();
     assert_eq!(
         cases,
         [
-            (&id("ask"), Answer::Yes, &Next::Goto(id("group"))),
-            (&id("ask"), Answer::No, &Next::End),
-            (&id("ask"), Answer::Open, &Next::End),
+            (&answer("ask", Answer::Yes), &Next::Goto(id("group"))),
+            (&answer("ask", Answer::No), &Next::End),
+            (&answer("ask", Answer::Open), &Next::End),
         ]
     );
 }

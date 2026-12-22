@@ -2,6 +2,10 @@
 
 Version = tag.
 
+## Unreleased
+
+- Added + Changed (breaking for fs-workflow-run, no shim; AI-written, Claude Sonnet 5.5, c9; runner slice 2b, rows A2 + A3): `Case` holds a closed `Test` (`Answer`, `Field` with `Compare::{Equals, NotEquals, AtLeast}` and an optional default, `And`) instead of the fields `of` / `on`; a `switch` `when` reads `${ $context.<step>.answer == "yes" }`, `${ $context.<step>.<field> ==|!=|>= <value> }` and `&&` of those; a field of another type or a missing field REFUSES the run (R2, never coerced); the number of field tests is the budget counter `test-terms` (not listed = none); only a whole `Answer` test counts for the decision guard. Fixed: a step that runs again no longer counts its old result against `result-run-bytes`.
+
 ## 0.1.0 - 22.12.2026
 
 - Added (additive on the slice 1 line; AI-written, Claude Sonnet 5.5, c9; runner slice 2a, rows A2 + A3 musts R1-R4, M-a..M-d): step RESULTS and the reference `${ $context.<step>.<field> }`. A call target reports typed fields once at its edge (`Called::with_result(StepResult)`, values are `fs_workflow::MetadataValue`: text, whole, flag); the run keeps them (`Results`) for later `with` of the same run and nowhere else (`Debug` shows names, never values). `ContextRef`/`Context` is a second `ArgSource` (same whole-value floors); at the START of the run the referenced step must dominate the reading step on every path (`Dominators`), so a step a `switch` can skip is no source; a field not reported refuses at run time naming step and field; an `Open` step has no result. Limits are budget counters `result-fields`, `result-field-bytes`, `result-run-bytes` (a counter that is not listed allows none; over a limit the step is refused, never truncated). Any initiator reads results; taint marking is a card before input opens to AI seats. Next: switch tests as a closed `Test` object (R2: a type mismatch refuses), `set`, `run`.

@@ -8,7 +8,7 @@ use fs_types::WorkflowName;
 
 use super::fake::{FakeLink, id, targets};
 use super::rows_flow::{ask, fs, go, guard};
-use crate::{Case, Next, Plan, RunOutcome, TaskRegistry, TaskStep, UnknownTask};
+use crate::{Case, Next, Plan, RunOutcome, TaskRegistry, TaskStep, Test, UnknownTask};
 
 /// Row `check.decision-needs-switch`: a decision call (an operator) must be followed at once by a `switch` with a branch for yes, no
 /// AND open; otherwise `check` refuses the plan and nothing runs. A call that is not a decision is not asked for a `switch`.
@@ -37,8 +37,7 @@ pub fn decision_needs_switch(registry: &TaskRegistry) {
         "row check.decision-needs-switch: a command was sent"
     );
     let case = |on| Case {
-        of: id("c"),
-        on,
+        test: Test::Answer { of: id("c"), on },
         then: Next::End,
     };
     let partial = vec![

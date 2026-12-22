@@ -33,6 +33,12 @@ impl ContextRef {
         })
     }
 
+    /// The field it reads.
+    #[must_use]
+    pub fn field(&self) -> &FieldName {
+        &self.field
+    }
+
     /// The step it reads.
     #[must_use]
     pub fn step(&self) -> &StepId {

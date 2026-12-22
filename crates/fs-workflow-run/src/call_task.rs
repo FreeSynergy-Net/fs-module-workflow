@@ -86,7 +86,10 @@ fn within_limits(step: &TaskStep, run: &Run, result: &StepResult) -> Result<(), 
     if result.widest() > run.budget.limit(RESULT_FIELD_BYTES) {
         return Err(over("a longer field"));
     }
-    if run.results().bytes().saturating_add(result.bytes()) > run.budget.limit(RESULT_RUN_BYTES) {
+    // a step that runs again REPLACES its result: only the other steps' live bytes count (A3 card, 22.12.)
+    let replaced = run.results().of(&step.id).map_or(0, StepResult::bytes);
+    let others = run.results().bytes().saturating_sub(replaced);
+    if others.saturating_add(result.bytes()) > run.budget.limit(RESULT_RUN_BYTES) {
         return Err(over("more bytes"));
     }
     Ok(())

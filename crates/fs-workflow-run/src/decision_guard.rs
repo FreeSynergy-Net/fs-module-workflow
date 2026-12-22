@@ -37,7 +37,7 @@ pub fn check(plan: &Plan, targets: &CallTargets) -> Result<(), UnknownTask> {
             if !guard
                 .cases
                 .iter()
-                .any(|c| c.of == step.id && c.on == answer)
+                .any(|c| c.test.is_answer(&step.id, answer))
             {
                 return Err(UnknownTask::DecisionUncovered {
                     step: step.id.clone(),

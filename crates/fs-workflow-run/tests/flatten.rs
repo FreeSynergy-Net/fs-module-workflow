@@ -9,7 +9,7 @@ use fs_workflow::{StepId, Workflow};
 use fs_workflow_import_swf::{WalkProblem, Walker};
 use fs_workflow_run::kit::exec::block_on;
 use fs_workflow_run::kit::fake::{FakeLink, NoSource, targets};
-use fs_workflow_run::{Next, Plan, RunOutcome, Runner, TaskRegistry};
+use fs_workflow_run::{Next, Plan, RunOutcome, Runner, TaskRegistry, Test};
 
 const NESTED: &str = include_str!("fixtures/nested.yaml");
 
@@ -86,13 +86,21 @@ fn the_plan_reads_flat_bodies_and_sibling_references() {
         ["work.prepare", "work.inner", "work.ask", "work.gate"]
     );
     let gate = plan.get(&id("work.gate")).expect("work.gate");
-    assert_eq!(gate.cases[0].of, id("work.ask"));
-    assert_eq!(gate.cases[0].on, Answer::Yes);
+    assert_eq!(
+        gate.cases[0].test,
+        Test::Answer {
+            of: id("work.ask"),
+            on: Answer::Yes
+        }
+    );
     assert_eq!(gate.cases[0].then, Next::Goto(id("work.prepare")));
     let outer = plan.get(&id("route")).expect("route");
     assert_eq!(
-        outer.cases[0].of,
-        id("ask"),
+        outer.cases[0].test,
+        Test::Answer {
+            of: id("ask"),
+            on: Answer::Yes
+        },
         "an outer test is left as written"
     );
     assert_eq!(outer.cases[0].then, Next::Goto(id("work")));

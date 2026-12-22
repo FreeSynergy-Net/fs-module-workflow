@@ -1,12 +1,11 @@
 //! Pattern: Value Object – one step of a workflow as the runner reads it, and the flat plan of steps (nested bodies are step ids).
 
 use fs_interfaces::module::Value;
-use fs_kernel_decision::Answer;
 use fs_types::CheckedName;
 use fs_types::WorkflowName;
 use fs_workflow::{CallRef, StepId, StepKindWord, Workflow};
 
-use crate::{Arg, UnknownTask};
+use crate::{Arg, Test, UnknownTask};
 
 /// Pattern: Value Object (closed set of three) – where the run goes after a step.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -23,10 +22,8 @@ pub enum Next {
 /// the [`Answer`] of an earlier step (`yes` / `no` / `open`); a `ConditionSpec` may come later as an additive variant.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Case {
-    /// The earlier step whose answer is read.
-    pub of: StepId,
-    /// The answer this branch is for.
-    pub on: Answer,
+    /// The test of this branch.
+    pub test: Test,
     /// Where to go.
     pub then: Next,
 }
