@@ -21,6 +21,7 @@ fs-interfaces = { version = "0.8", registry = "freesynergy" }
 fs-types = { version = "0.2", registry = "freesynergy" }
 fs-kernel-types = { version = "0.2.2", registry = "freesynergy" }
 serde_norway = "=0.9.42"
+sha2 = "0.11"
 
 [dev-dependencies]
 futures-executor = "0.3"

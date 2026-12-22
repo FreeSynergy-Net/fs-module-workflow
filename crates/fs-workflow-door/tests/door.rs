@@ -13,7 +13,7 @@ use fs_interfaces::object::{
 use fs_interfaces::owner::fake::person;
 use fs_kernel_types::CheckedName as _;
 use fs_rpc::{Caller, FixedActor, FixedPerson, Ports, Run, START_COMMAND, Seat};
-use fs_types::{CommandKey, Utc};
+use fs_types::{BasicValue as _, CommandKey, Utc};
 use fs_workflow::Workflow;
 use fs_workflow_client::{RunInput, RunReport, RunWorkflow, StartRequest, kit_run};
 use fs_workflow_door::{DoorRunner, RunLinks};
@@ -46,7 +46,7 @@ struct Files;
 impl WorkflowSource for Files {
     fn workflow<'a>(
         &'a self,
-        name: &'a fs_workflow::WorkflowName,
+        name: &'a fs_kernel_types::WorkflowName,
     ) -> Reading<'a, Option<Workflow>> {
         let path = Path::new(WORKFLOWS).join(format!("{}.yaml", name.as_str()));
         let found = fs::read_to_string(path).ok().map(|text| {
@@ -227,11 +227,32 @@ fn a_missing_workflow_is_not_found() {
 /// The profile comes from the workflow object; one that names none asks for the shipped default.
 #[test]
 fn a_workflow_without_a_profile_asks_for_the_default() {
-    let workflow = futures_executor::block_on(
-        Files.workflow(&fs_workflow::WorkflowName::parse("object.update.direct").expect("a name")),
-    )
-    .expect("readable")
-    .expect("there");
+    let workflow =
+        futures_executor::block_on(Files.workflow(
+            &fs_kernel_types::WorkflowName::parse("object.update.direct").expect("a name"),
+        ))
+        .expect("readable")
+        .expect("there");
     let profile = fs_workflow_door::profile_of(&workflow).expect("a profile");
     assert_eq!(profile, ProfileRef::named("default").expect("a name"));
+}
+
+/// Fail closed: a foreign part that does not parse refuses the profile; it is never skipped into the default.
+#[test]
+fn a_part_that_does_not_parse_refuses_and_never_defaults() {
+    use fs_workflow::{Foreign, Workflow};
+    let mut workflow: Workflow =
+        futures_executor::block_on(Files.workflow(
+            &fs_kernel_types::WorkflowName::parse("object.update.direct").expect("a name"),
+        ))
+        .expect("readable")
+        .expect("there");
+    let model = workflow.foreign[0].clone();
+    workflow.foreign.push(Foreign::new(
+        model.format().clone(),
+        fs_types::MultilineText::parse("document: [unclosed").expect("a text"),
+        model.reason().clone(),
+    ));
+    let refused = fs_workflow_door::profile_of(&workflow).expect_err("a bad part refuses");
+    assert_eq!(refused.detail(), "bad-profile");
 }

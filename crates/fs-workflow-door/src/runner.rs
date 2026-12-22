@@ -4,6 +4,7 @@
 //! `fs-workflow-run`. The seat is the one the door stamped on the CONNECTION (this adapter is built per connection and holds it);
 //! the profile comes from the workflow object; the caller names only the workflow and its input. It runs the same kit as the fake.
 
+use std::fmt::Write as _;
 use std::rc::Rc;
 
 use fs_interfaces::module::{Actor, Refusal};
@@ -12,8 +13,9 @@ use fs_kernel_types::{CheckedName, CommandWord};
 use fs_rpc::{Ports, START_COMMAND, Seat};
 use fs_types::Utc;
 use fs_workflow::Workflow;
-use fs_workflow_client::{RunHandle, RunInput, RunReport, RunWorkflow, StartRequest};
+use fs_workflow_client::{FieldValue, RunHandle, RunInput, RunReport, RunWorkflow, StartRequest};
 use fs_workflow_run::{CallTargets, RunOutcome, Runner, TaskRegistry, WorkflowSource};
+use sha2::{Digest, Sha256};
 
 use crate::{RunLinks, code_of, profile_of, subject_of};
 
@@ -48,23 +50,33 @@ fn refused(refusal: &Refusal) -> RunReport {
     }
 }
 
-/// The fingerprint of an input for the loop guard of the trail: FNV-1a over the canonical text, hex (equal input = equal text).
+/// The fingerprint of an input for the loop guard of the trail: SHA-256 over a canonical, length-prefixed encoding (kind byte, name,
+/// value), hex. Equal input = equal bytes; no two inputs share an encoding.
 fn fingerprint(input: &RunInput) -> String {
-    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
-    let mut feed = |bytes: &[u8]| {
-        for b in bytes {
-            hash = (hash ^ u64::from(*b)).wrapping_mul(0x0100_0000_01b3);
+    fn field(hash: &mut Sha256, kind: u8, name: &str, value: &[u8]) {
+        hash.update([kind]);
+        for part in [name.as_bytes(), value] {
+            hash.update((part.len() as u64).to_be_bytes());
+            hash.update(part);
         }
-    };
+    }
+    let mut hash = Sha256::new();
     for (name, value) in input.fields() {
-        feed(name.as_str().as_bytes());
-        feed(format!("{value:?}").as_bytes());
+        let (kind, bytes) = match value {
+            FieldValue::Text(t) => (b't', t.as_bytes().to_vec()),
+            FieldValue::Whole(n) => (b'w', n.to_be_bytes().to_vec()),
+            FieldValue::Flag(b) => (b'f', vec![u8::from(*b)]),
+            _ => (b'?', Vec::new()),
+        };
+        field(&mut hash, kind, name.as_str(), &bytes);
     }
     for (name, id) in input.refs() {
-        feed(name.as_str().as_bytes());
-        feed(&id.0);
+        field(&mut hash, b'r', name.as_str(), &id.0);
     }
-    format!("{hash:016x}")
+    hash.finalize().iter().fold(String::new(), |mut text, b| {
+        let _ = write!(text, "{b:02x}");
+        text
+    })
 }
 
 impl DoorRunner<'_> {
@@ -87,8 +99,9 @@ impl DoorRunner<'_> {
         Ok((workflow, profile))
     }
 
-    /// A handle given for a run inside a run is only believed when this connection IS a run's seat: the client's handle is a
-    /// door-made token that the real door does not hold, so what counts is the seat's own run.
+    /// A handle given for a run inside a run is only believed when this connection IS a run's seat. The handle itself is NOT
+    /// matched: it is a token of the client crate's own book, which the real door does not hold, so the seat's own run decides
+    /// (the door judges the run lineage from the seat, never from a handle a caller holds).
     fn inside_without_a_run(&self, within: Option<&RunHandle>) -> bool {
         within.is_some() && self.seat.run().is_none()
     }

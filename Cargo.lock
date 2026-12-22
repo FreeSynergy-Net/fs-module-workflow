@@ -1167,6 +1167,7 @@ dependencies = [
  "fs-workflow-run",
  "futures-executor",
  "serde_norway",
+ "sha2",
 ]
 
 [[package]]
