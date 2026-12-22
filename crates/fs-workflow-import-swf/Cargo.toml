@@ -14,9 +14,9 @@ name = "fs_workflow_import_swf"
 
 [dependencies]
 fs-workflow = { version = "0.0.3", path = "../fs-workflow", registry = "freesynergy" }
-fs-types = { version = "0.1", registry = "freesynergy" }
-fs-interfaces = { version = "0.7", registry = "freesynergy" }
-fs-kernel-formats = { version = "0.7", registry = "freesynergy" }
+fs-types = { version = "0.2", registry = "freesynergy" }
+fs-interfaces = { version = "0.8", registry = "freesynergy" }
+fs-kernel-formats = { version = "0.8", registry = "freesynergy" }
 # The file reader: ordered values, every key kept. Same crate and major as fs-release (`0.9`), pinned exactly.
 serde_norway = "=0.9.42"
 serde_json = "1"
@@ -29,4 +29,4 @@ libc = "0.2"
 
 [dev-dependencies]
 tempfile = "3"
-fs-interfaces = { version = "0.7", registry = "freesynergy", features = ["conformance"] }
+fs-interfaces = { version = "0.8", registry = "freesynergy", features = ["conformance"] }
