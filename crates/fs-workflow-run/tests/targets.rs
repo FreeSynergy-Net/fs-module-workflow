@@ -53,7 +53,7 @@ fn declaration() -> Declaration {
 fn the_namespaces_are_data_and_each_gets_a_target() {
     let listed = namespaces();
     let keys: Vec<_> = listed.iter().map(|n| n.key).collect();
-    assert_eq!(keys, ["fs", "forms", "notification", "operator", "scene"]);
+    assert_eq!(keys, ["fs", "build", "forms", "notification", "operator", "scene"]);
     let mut targets = CallTargets::new();
     for Namespace { key, sort } in listed {
         let target: Box<dyn CallTarget> = match sort {

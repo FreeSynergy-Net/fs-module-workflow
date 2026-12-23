@@ -4,6 +4,7 @@ Version = tag.
 
 ## Unreleased
 
+- Added (additive; AI-written, Claude Sonnet 5.5, C9; card of C10, coding-studio B2): the call namespace `build` (sort command) in `fs-workflow-run/data/call-namespaces.txt`, so a flow of `fs-module-build` can call its own word `build.run:0.0.1@build`; the composition root registers a `CommandTarget` over that module's declaration like for `fs`. Row in `tests/targets.rs` lists it.
 ## 0.4.0 - 23.12.2026
 
 - Changed (build; AI-written, Claude Sonnet 5.5, C9): `fs-workflow-service` is not published to the registry (`publish = false`): it is the service binary of the module package (no crate depends on it), and it reads the module's `catalog/commands.json` from the repository root (`include_str!("../../../catalog/commands.json")`), which a packaged crate cannot (index dry run of v0.4.0: `couldn't read src/../../../catalog/commands.json`). The package is built from the repository as before.

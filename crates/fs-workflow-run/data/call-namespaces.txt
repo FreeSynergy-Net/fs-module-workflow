@@ -3,6 +3,7 @@
 # operator = the call asks a decision of an operator; its answer is yes, no or open, so a `switch` must read it (checked before the run).
 # The composition root registers one call target per line; a namespace that is not listed here has no target and the plan is refused.
 fs command
+build command
 forms command
 notification command
 operator operator
