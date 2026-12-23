@@ -1,4 +1,5 @@
 {
+  "catalog_version": "1.0.0",
   "commands": [
     {
       "access": "read",
@@ -359,5 +360,5 @@
   "module": "workflow",
   "rights": "owner-only",
   "scope": "own-contract",
-  "version": "0.4.1"
+  "version": "0.4.2"
 }

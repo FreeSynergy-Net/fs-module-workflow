@@ -11,6 +11,7 @@
     <value key="fs:provides">workflow@0.0.1</value>
   </custom>
   <releases>
+    <release version="0.4.2" date="2026-12-23"/>
     <release version="0.4.1" date="2026-12-23"/>
     <release version="0.4.0" date="2026-12-23"/>
     <release version="0.3.0" date="2026-12-22"/>
