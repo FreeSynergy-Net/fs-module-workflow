@@ -7,7 +7,7 @@
 use std::fmt::Write as _;
 use std::rc::Rc;
 
-use fs_kernel_interfaces::module::Refusal;
+use fs_kernel_interfaces::module::{Actor, Refusal};
 use fs_kernel_interfaces::object::{Budget, Frame};
 use fs_kernel_types::Utc;
 use fs_kernel_types::{CheckedName, CommandWord};
@@ -112,6 +112,13 @@ impl DoorRunner<'_> {
             .await
     }
 
+    /// INTERIM (Advisor4, M3): until the run's profile is proven a subset of the starter's rights (card at fs-rpc `start_run`), a ROOT
+    /// seat that is not a person is refused here, as the door's own start refuses it. A run's seat (a child) is judged by the word and
+    /// `run.start`. Delete this with the fs-rpc card.
+    fn root_is_not_a_person(&self) -> bool {
+        self.seat.run().is_none() && self.seat.context().actor() != Actor::Person
+    }
+
     /// A handle given for a run inside a run is only believed when this connection IS a run's seat. The handle itself is NOT
     /// matched: it is a token of the client crate's own book, which the real door does not hold, so the seat's own run decides
     /// (the door judges the run lineage from the seat, never from a handle a caller holds).
@@ -132,6 +139,9 @@ impl RunWorkflow for DoorRunner<'_> {
                 code: word("unknown-run"),
                 params: Vec::new(),
             };
+        }
+        if self.root_is_not_a_person() {
+            return refused(&Refusal::forbidden("no-profile"));
         }
         let (workflow, profile) = match self.load(request).await {
             Ok(loaded) => loaded,
@@ -183,6 +193,9 @@ impl RunWorkflow for DoorRunner<'_> {
         use fs_workflow_client::Refused;
         if self.inside_without_a_run(within) {
             return Err(Refused::Forbidden("unknown-run"));
+        }
+        if self.root_is_not_a_person() {
+            return Err(Refused::Forbidden("no-profile"));
         }
         let (workflow, _) = self
             .load(request)

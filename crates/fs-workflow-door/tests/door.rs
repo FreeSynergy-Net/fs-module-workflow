@@ -282,3 +282,19 @@ fn a_person_clears_both_kinds_of_word() {
         );
     }
 }
+
+/// Interim (M3): a non-person ROOT seat is refused by the runner itself, in may_run and in run, whatever the word says (open or
+/// human-only), until the run's profile is proven a subset of the starter's rights.
+#[test]
+fn a_bot_root_seat_is_refused_by_the_runner_for_every_word() {
+    for human_only in [false, true] {
+        let c = connection(Actor::Bot, human_only);
+        let request = ask("object.update.direct");
+        assert_eq!(
+            futures_executor::block_on(c.runner().may_run(&request, None)),
+            Err(fs_workflow_client::Refused::Forbidden("no-profile"))
+        );
+        let report = futures_executor::block_on(c.runner().run(&request, &RunInput::none(), None));
+        assert!(matches!(report, RunReport::Refused { code, .. } if code.as_str() == "forbidden"));
+    }
+}
