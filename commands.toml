@@ -80,7 +80,7 @@ field = [
 ]
 
 # Run history (CUT-run-history slice 1, rows of Advisor2 H1-H11). `workflow-runs` is the record of a run: only the runner writes it (no shared write word),
-# `state` moves forward only by the runner's native (slice 3). `started`, `deadline` and the initiator are stamped by the host and the door, never client values.
+# `state` moves forward only by the runner's native (slice 3). TODAY NO WORD WRITES A RUN (no shared write word, no native yet): the record is read only and empty until slice 3, where `started`, `deadline` and the initiator are stamped by the host and the door, never client values.
 # The task reference (`task`) comes when the kind Task is released and resolves as a target (an unknown target fails the start).
 [[kinds]]
 kind = "workflow-runs"
@@ -91,7 +91,7 @@ sets = [{ set = "records.read", version = 1 }]
 # Who sees a run (A1 must 1, 23.12.): its initiator (the person the field names; the owner by the host rule), nobody else. No AI reads or writes it (A1 must 2).
 sees = [{ via = "initiator" }]
 ai_access = "no"
-# The list of runs (read only): the kit's read rows and the run list of a pane need a form. The initiator column shows the display name through the person module (A1 must 3).
+# The list of runs (read only): the kit's read rows and the run list of a pane need a form. The form is derived from the kind (typed: dateTime, reference, choice), NO hand entry in catalog/forms.json (A2 M1: one definition); the initiator column shows the display name through the person module (A1 must 3).
 forms = ["run-rows@1.0.0"]
 field = [
   { name = "workflow", basic = "key", required = true, read_only = true, label = "run.workflow" },

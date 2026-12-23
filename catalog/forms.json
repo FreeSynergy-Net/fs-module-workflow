@@ -87,26 +87,5 @@
       "actorType": "text",
       "workflow": "text"
     }
-  },
-  {
-    "name": "run-rows",
-    "version": "1.0.0",
-    "type": "WorkflowRun",
-    "map": {
-      "items": "WorkflowRun",
-      "label": "workflow",
-      "columns": [
-        "workflow",
-        "state",
-        "started",
-        "initiator"
-      ]
-    },
-    "fields": {
-      "workflow": "text",
-      "state": "text",
-      "started": "text",
-      "initiator": "text"
-    }
   }
 ]
