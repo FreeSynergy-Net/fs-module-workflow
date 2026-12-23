@@ -3,6 +3,8 @@
 What is left to complete THIS repo (see the rules of the central checklist; an item that changes two or more repos stays there).
 
 ## Open
+- [ ] 24.12. Card N2 (Advisor1): `fs-workflow-short` builds `Plan::new` directly (short_toml.rs:267), so an import accepts a `then` to a missing step and the runner refuses it later; run the same `goto_targets_exist` check at import (make it public on `Plan` or build through `Plan::read`). Row. Owner C9 (S2 changes the short form anyway; do it with the first touch).
+- [ ] 24.12. Card (Advisor1, row 2064e93a): the host's real `RunRecords` adapter must judge `PutOwn.expect` like `MemoryRunRecords` (a mismatch is `moved`), with a row on the host head. Owner C5 / C9.
 - [ ] 24.12. `ActionStarter` implementer (T9 item 4): a thin struct over `RunWorkflow` using `fs_workflow_client::request_of` / `shown_of`; needs `fs-components-actions` in the registry on the interfaces 0.9.0 line (C14's components 0.17.0, local). Signature unchanged (C14, 24.12.). Rows against the display's fake. Owner C9.
 - [ ] 24.12. Card (Supervisor, plan section 7): follow upstream Serverless Workflow, now named "Open Workflow Specification", newest 1.1.0 (we import 1.0.3): check the delta and move the importer in a short fixed rhythm. Owner C9.
 - [ ] 24.12. Card (Supervisor, plan section 7): `fs-format-dmn` import later (DMN is the standard for decisions: typed inputs, decision table, named result; its FEEL expressions are never run). Goes to the format repo when it exists. Owner C9 with the format wave.
