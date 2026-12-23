@@ -13,7 +13,7 @@ rust-version.workspace = true
 name = "fs_workflow_import_swf"
 
 [dependencies]
-fs-workflow = { version = "0.3.0", path = "../fs-workflow", registry = "freesynergy" }
+fs-workflow = { version = "0.4.0", path = "../fs-workflow", registry = "freesynergy" }
 fs-kernel-types = { version = "0.2.5", registry = "freesynergy" }
 fs-kernel-interfaces = { version = "0.8.6", registry = "freesynergy" }
 fs-kernel-formats = { version = "0.8.6", registry = "freesynergy" }

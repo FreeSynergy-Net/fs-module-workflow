@@ -4,6 +4,11 @@ Version = tag.
 
 ## Unreleased
 
+## 0.4.0 - 23.12.2026
+
+- Changed (breaking; AI-written, Claude Sonnet 5.5, C9): `fs-workflow-run`: the struct `World` (`task.rs`) has a new field `store` (run history, slice 2), so a caller that builds a `World` by a struct expression must name it (cargo-semver-checks, `constructible_struct_adds_field`); the other crates only gain items. Released as 0.4.0 for all crates of the workspace (lockstep).
+- Fixed (the reason of this release; AI-written, Claude Sonnet 5.5, C9): the module package 0.3.0 shipped no flow files, so the workflows window showed an empty list; the package now ships the 17 files of `workflows/` (the release tool pin names the commit that packs them). The window then lists them.
+
 - Added (additive; AI-written, Claude Sonnet 5.5, C9; run history slice 1, rows of Advisor1 23.12.): the read-only form `run-rows@1.0.0` of the kind `workflow-runs` (columns workflow, state, started, initiator), `sees = [{ via = "initiator" }]`, `ai_access = "no"`; the host kit now makes 9 read rows for the kind (all ok on host 0.4.6; the 4 FAILs of the kind `workflows` stay until host 0.4.7/0.4.8).
 - Fixed (build; AI-written, Claude Sonnet 5.5, C9; finding of C3 on the dnf package 0.3.0): the module package 0.3.0 shipped no `workflows/` flat files because the workflows pinned the release tool at f99a18f2, which does not yet pack the module's `workflows/` folder (`pack_workflows`, tool commit 9c9d941f). Every `uses:` line now names tool 7ace83d7 (`pin-refs.sh --dir`, pin chain green). Also: `rust-version` 1.95 (the 0.8.6 kernel crates need it).
 - Added (AI-written, Claude Sonnet 5.5, C9; additive): `RunInput::about(RunTarget)` and `RunInput::target()` in `fs-workflow-client`: the record an action is about as a typed target (`TargetType` + `RecordId` of `fs-kernel-interfaces`), not two texts; `RunTarget::new(kind, record)`. New dependency `fs-kernel-interfaces` 0.8.6. Rows `the_target_of_an_action_arrives_typed`, `a_kind_only_target_has_no_record` (`RunTarget::of_kind`, `record()` is an option). For the action starter of C14.
