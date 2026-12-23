@@ -74,3 +74,37 @@ fn the_link_of_a_live_run_answers_and_the_link_of_an_ended_run_refuses() {
         );
     });
 }
+
+/// Card K1 of A4: a profile that lacks the command word of a step refuses THAT step (the run's link answers only what its profile lists).
+struct ListsStartOnly;
+
+impl Permits for ListsStartOnly {
+    fn permit<'a>(&'a self, _: &'a ProfileRef) -> Reply<'a, Permit> {
+        let keys = [START_COMMAND]
+            .into_iter()
+            .filter_map(|k| CommandKey::parse(k).ok());
+        Box::pin(std::future::ready(Permit::of(
+            keys,
+            Vec::new(),
+            Budget::of([(STEPS, 10)]),
+        )))
+    }
+}
+
+#[test]
+fn a_profile_without_the_step_word_refuses_that_step() {
+    futures_executor::block_on(async {
+        let ports = Ports::new(
+            FixedActor(Actor::Person),
+            FixedPerson(person("urn:uuid:018f0000-0000-7000-8000-000000000001")),
+        )
+        .with_permits(ListsStartOnly);
+        let guarded = Guarded::new(OwnerOnlyModule::new(), ports);
+        let run = started(guarded.ports()).await;
+        let links = GuardedRunLinks::over(guarded);
+        assert!(
+            links.link(run).send(create()).await.is_err(),
+            "the create word is not in the profile of the run"
+        );
+    });
+}
