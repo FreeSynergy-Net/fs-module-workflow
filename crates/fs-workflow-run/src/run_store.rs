@@ -200,6 +200,10 @@ pub trait RunStore {
     /// Appends one record. Refused when the run is ended (its history never grows).
     fn append<'a>(&'a self, run: &'a RunId, record: StepRecord) -> Stored<'a, ()>;
 
+    /// Appends the `Finished` record that ENDS the run and moves the run to `to`, in ONE write: both or neither (no half-run). Refused
+    /// like [`append`](Self::append) and [`move_to`](Self::move_to) refuse; `record` must be a `Finished`.
+    fn finish<'a>(&'a self, run: &'a RunId, record: StepRecord, to: RunState) -> Stored<'a, ()>;
+
     /// Moves the run to `to`; refused when [`RunState::may_become`] says no.
     fn move_to<'a>(&'a self, run: &'a RunId, to: RunState) -> Stored<'a, ()>;
 

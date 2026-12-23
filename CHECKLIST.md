@@ -3,6 +3,8 @@
 What is left to complete THIS repo (see the rules of the central checklist; an item that changes two or more repos stays there).
 
 ## Open
+- [ ] 24.12. Card (Supervisor, plan section 7): follow upstream Serverless Workflow, now named "Open Workflow Specification", newest 1.1.0 (we import 1.0.3): check the delta and move the importer in a short fixed rhythm. Owner C9.
+- [ ] 24.12. Card (Supervisor, plan section 7): `fs-format-dmn` import later (DMN is the standard for decisions: typed inputs, decision table, named result; its FEEL expressions are never run). Goes to the format repo when it exists. Owner C9 with the format wave.
 - [ ] 24.12. Card K3 (Advisor1): the tests use `fs-os-unix-way` and `fs-kernel-way` (both retiring into fs-kernel-os); move them with the kernel wave. Owner C9.
 - [ ] 24.12. Card K2 (Advisor1): `may_run` then `run` charges a run seat twice (both ask the door for the same word and `run.start`); make the pair one door call or let `run` reuse the clearance. Owner C9.
 - [ ] 24.12. GATE (a) (Advisor1): `DoorRunner.owners` must be wired to the host's installed sheets (never this module's own commands.json, never the caller) before `DoorRunner` is used anywhere; the table type `OwnerTable` is the fake. Owner C9 with C5.

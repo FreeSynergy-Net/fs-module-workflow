@@ -197,6 +197,12 @@ impl Plan {
         self.steps.iter().position(|s| &s.id == id)
     }
 
+    /// Whether the step with this id is a place of the flat plan itself, not the body of a `do`.
+    #[must_use]
+    pub fn is_top_level(&self, id: &StepId) -> bool {
+        !self.steps.iter().any(|s| s.body.contains(id))
+    }
+
     /// The first place at or after `from` whose step is not the body of a `do` (those run inside their `do`).
     #[must_use]
     pub fn top_from(&self, from: usize) -> Option<usize> {

@@ -16,9 +16,9 @@ use fs_kernel_types::{CheckedName as _, WorkflowName};
 use fs_workflow::{MetadataValue, StepId, StepKindWord};
 
 use crate::{
-    FieldName, Given, Op, RUN_KIND, RecordName, RunHistory, RunId, RunOrigin, RunRecords, RunState,
-    RunStore, STEP_KIND, Stamp, StepEnd, StepRecord, StepResult, Stored, StoredRecord,
-    WorkflowDigest,
+    FieldName, Given, NewRecord, Op, RUN_KIND, RecordName, RunHistory, RunId, RunOrigin,
+    RunRecords, RunState, RunStore, STEP_KIND, Stamp, StepEnd, StepRecord, StepResult, Stored,
+    StoredRecord, WorkflowDigest,
 };
 
 /// The run store over the host's records.
@@ -209,56 +209,37 @@ impl<R: RunRecords> RunStore for RecordRunStore<R> {
             if state_in(&header)?.ended() {
                 return Err(Refusal::saying(&kinds::FORBIDDEN, "the run is ended"));
             }
-            let reference = RecordName::of(run.as_str());
-            let new = match &record {
-                StepRecord::Started { step, key } => crate::NewRecord {
-                    kind: STEP_KIND,
-                    fields: vec![
-                        ("run", Given::Reference(reference)),
-                        ("phase", text("started")),
-                        ("step", text(step.as_str())),
-                        ("key", text(key.as_str())),
-                        (
-                            "position",
-                            Given::Stamped(Stamp::Sequence { within: "run" }),
-                        ),
-                        ("at", Given::Stamped(Stamp::Now)),
-                    ],
-                    names: &["run", "position", "phase"],
-                    parts: Vec::new(),
-                },
-                StepRecord::Finished {
-                    step,
-                    key,
-                    end,
-                    answer,
-                    result,
-                } => {
-                    let position = self.open_position(run, step).await?;
-                    let mut fields = vec![
-                        ("run", Given::Reference(reference)),
-                        ("phase", text("finished")),
-                        ("step", text(step.as_str())),
-                        ("key", text(key.as_str())),
-                        ("position", Given::Value(MetadataValue::Whole(position))),
-                        ("end", text(end_word(*end))),
-                        ("at", Given::Stamped(Stamp::Now)),
-                    ];
-                    if let Some(answer) = answer {
-                        fields.push(("answer", text(answer_word(*answer))));
-                    }
-                    crate::NewRecord {
-                        kind: STEP_KIND,
-                        fields,
-                        names: &["run", "position", "phase"],
-                        parts: result
-                            .entries()
-                            .map(|(n, v)| (n.as_str().to_owned(), v.clone()))
-                            .collect(),
-                    }
-                }
-            };
+            let new = self.step_record(run, &record).await?;
             self.records.write(vec![Op::Create(new)]).await.map(|_| ())
+        })
+    }
+
+    fn finish<'a>(&'a self, run: &'a RunId, record: StepRecord, to: RunState) -> Stored<'a, ()> {
+        Box::pin(async move {
+            let header = self.run_record(run).await?;
+            let state = state_in(&header)?;
+            if state.ended() {
+                return Err(Refusal::saying(&kinds::FORBIDDEN, "the run is ended"));
+            }
+            if record.is_started() || !state.may_become(to) {
+                return Err(Refusal::saying(
+                    &kinds::FORBIDDEN,
+                    "a run only moves forward",
+                ));
+            }
+            let new = self.step_record(run, &record).await?;
+            // ONE write: the finished record and the state of the run, both or neither
+            self.records
+                .write(vec![
+                    Op::Create(new),
+                    Op::PutOwn {
+                        record: header.name,
+                        field: "state",
+                        value: MetadataValue::Text(state_word(to).to_owned()),
+                    },
+                ])
+                .await
+                .map(|_| ())
         })
     }
 
@@ -315,6 +296,62 @@ impl<R: RunRecords> RunStore for RecordRunStore<R> {
                 steps,
             }))
         })
+    }
+}
+
+impl<R: RunRecords> RecordRunStore<R> {
+    /// The record of one step phase to create (the position of a finished is read from the stored open started).
+    async fn step_record(&self, run: &RunId, record: &StepRecord) -> Result<NewRecord, Refusal> {
+        let reference = RecordName::of(run.as_str());
+        let new = match record {
+            StepRecord::Started { step, key } => crate::NewRecord {
+                kind: STEP_KIND,
+                fields: vec![
+                    ("run", Given::Reference(reference)),
+                    ("phase", text("started")),
+                    ("step", text(step.as_str())),
+                    ("key", text(key.as_str())),
+                    (
+                        "position",
+                        Given::Stamped(Stamp::Sequence { within: "run" }),
+                    ),
+                    ("at", Given::Stamped(Stamp::Now)),
+                ],
+                names: &["run", "position", "phase"],
+                parts: Vec::new(),
+            },
+            StepRecord::Finished {
+                step,
+                key,
+                end,
+                answer,
+                result,
+            } => {
+                let position = self.open_position(run, step).await?;
+                let mut fields = vec![
+                    ("run", Given::Reference(reference)),
+                    ("phase", text("finished")),
+                    ("step", text(step.as_str())),
+                    ("key", text(key.as_str())),
+                    ("position", Given::Value(MetadataValue::Whole(position))),
+                    ("end", text(end_word(*end))),
+                    ("at", Given::Stamped(Stamp::Now)),
+                ];
+                if let Some(answer) = answer {
+                    fields.push(("answer", text(answer_word(*answer))));
+                }
+                crate::NewRecord {
+                    kind: STEP_KIND,
+                    fields,
+                    names: &["run", "position", "phase"],
+                    parts: result
+                        .entries()
+                        .map(|(n, v)| (n.as_str().to_owned(), v.clone()))
+                        .collect(),
+                }
+            }
+        };
+        Ok(new)
     }
 }
 

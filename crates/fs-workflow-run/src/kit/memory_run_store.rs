@@ -71,6 +71,30 @@ impl RunStore for MemoryRunStore {
         })
     }
 
+    fn finish<'a>(&'a self, run: &'a RunId, record: StepRecord, to: RunState) -> Stored<'a, ()> {
+        Box::pin(async move {
+            self.appended.set(self.appended.get() + 1);
+            let from = self.fail_append_from.get();
+            if from != 0 && self.appended.get() >= from {
+                return Err(Refusal::saying(&kinds::FORBIDDEN, "the store refuses"));
+            }
+            let mut runs = self.runs.borrow_mut();
+            let (_, history) = runs.iter_mut().find(|(id, _)| id == run).ok_or_else(gone)?;
+            if history.state.ended() {
+                return Err(Refusal::saying(&kinds::FORBIDDEN, "the run is ended"));
+            }
+            if record.is_started() || !history.state.may_become(to) {
+                return Err(Refusal::saying(
+                    &kinds::FORBIDDEN,
+                    "a run only moves forward",
+                ));
+            }
+            history.steps.push(record);
+            history.state = to;
+            Ok(())
+        })
+    }
+
     fn move_to<'a>(&'a self, run: &'a RunId, to: RunState) -> Stored<'a, ()> {
         Box::pin(async move {
             let mut runs = self.runs.borrow_mut();

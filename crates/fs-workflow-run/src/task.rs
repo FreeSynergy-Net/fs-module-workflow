@@ -47,6 +47,34 @@ pub struct World<'a> {
 }
 
 impl<'a> World<'a> {
+    /// The state the run ends in when `outcome` of the top-level `step` ends it, else `None` (a step inside a `do` never ends the run
+    /// by itself: its `do` ends it).
+    fn run_ends_after(&self, step: &TaskStep, outcome: &TaskOutcome) -> Option<crate::RunState> {
+        if !self.plan.is_top_level(&step.id) {
+            return None;
+        }
+        match outcome {
+            TaskOutcome::Waiting(_) => Some(crate::RunState::Waiting),
+            TaskOutcome::Refused(_) => Some(crate::RunState::Refused),
+            TaskOutcome::Next(next) => {
+                let next = match (next, &step.then) {
+                    (Next::Continue, Some(then)) => then,
+                    (other, _) => other,
+                };
+                let over = match next {
+                    Next::End => true,
+                    Next::Continue => self
+                        .plan
+                        .index_of(&step.id)
+                        .and_then(|i| self.plan.top_from(i + 1))
+                        .is_none(),
+                    Next::Goto(id) => self.plan.index_of(id).is_none(),
+                };
+                over.then_some(crate::RunState::Done)
+            }
+        }
+    }
+
     /// Runs one step: counts it against the budget, finds its task by key, runs it, notes the trace, applies the flow directive `then`.
     pub fn execute(&'a self, step: &'a TaskStep, run: &'a mut Run) -> Running<'a> {
         Box::pin(async move {
@@ -86,8 +114,17 @@ impl<'a> World<'a> {
                     answer: run.answered_by(&step.id),
                     result: run.reported_by(&step.id),
                 };
-                if let Err(why) = store.append(id, finished).await {
+                // a TOP-LEVEL step that ends the run ends it in the SAME write as its finished record: no half-run
+                let ends = self.run_ends_after(step, &outcome);
+                let kept = match ends {
+                    Some(state) => store.finish(id, finished, state).await,
+                    None => store.append(id, finished).await,
+                };
+                if let Err(why) = kept {
                     return TaskOutcome::Refused(Box::new(why));
+                }
+                if let Some(state) = ends {
+                    run.state_kept = Some(state);
                 }
             }
             match (outcome, &step.then) {

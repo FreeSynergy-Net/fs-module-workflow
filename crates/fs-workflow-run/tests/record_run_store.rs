@@ -221,3 +221,31 @@ fn a_refused_write_changes_nothing() {
     let history = block(store.history(&run)).expect("read").expect("a run");
     assert!(history.steps.is_empty());
 }
+
+/// The run ends in the SAME write as its last finished record: one write, both or neither; a refused write leaves the run running.
+#[test]
+fn the_last_finished_record_and_the_end_state_are_one_write() {
+    let host = MemoryRunRecords::default();
+    let store = RecordRunStore::new(&host);
+    let run = start(&store);
+    block(store.append(&run, started("one"))).expect("started");
+    let before = host.writes();
+    host.fail_write_from.set(before + 1);
+    assert!(
+        block(store.finish(&run, finished("one", StepEnd::Continued), RunState::Done)).is_err()
+    );
+    host.fail_write_from.set(0);
+    let history = block(store.history(&run)).expect("read").expect("a run");
+    assert_eq!(history.state, RunState::Running, "neither half was kept");
+    assert_eq!(history.steps, vec![started("one")]);
+    let before = host.writes();
+    block(store.finish(&run, finished("one", StepEnd::Continued), RunState::Done)).expect("finish");
+    assert_eq!(host.writes(), before + 1, "one write");
+    let history = block(store.history(&run)).expect("read").expect("a run");
+    assert_eq!(history.state, RunState::Done);
+    assert_eq!(history.steps.len(), 2);
+    // an ended run takes nothing more, and a started record never ends a run
+    assert!(block(store.append(&run, started("two"))).is_err());
+    let other = start(&store);
+    assert!(block(store.finish(&other, started("x"), RunState::Done)).is_err());
+}

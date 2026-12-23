@@ -144,7 +144,12 @@ impl<'a> Runner<'a> {
                     RunOutcome::Waiting(_) => crate::RunState::Waiting,
                     RunOutcome::Refused { .. } => crate::RunState::Refused,
                 };
-                match store.move_to(id, state).await {
+                let moved = if run.state_kept == Some(state) {
+                    Ok(())
+                } else {
+                    store.move_to(id, state).await
+                };
+                match moved {
                     Ok(()) => outcome,
                     Err(why) => RunOutcome::Refused {
                         at: run.reached().cloned(),

@@ -25,6 +25,12 @@ fn refused(detail: &str) -> Refusal {
 }
 
 impl MemoryRunRecords {
+    /// How many writes were asked so far (a unit of work counts once).
+    #[must_use]
+    pub fn writes(&self) -> usize {
+        self.writes.get()
+    }
+
     /// Every record, in creation order.
     #[must_use]
     pub fn all(&self) -> Vec<StoredRecord> {

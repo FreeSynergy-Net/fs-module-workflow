@@ -64,6 +64,8 @@ pub struct Run {
     answered: std::collections::BTreeSet<StepId>,
     entered: u64,
     reached: Option<StepId>,
+    /// The state the store already holds because a finished record ended the run in the same write (the runner moves nothing then).
+    pub state_kept: Option<crate::RunState>,
 }
 
 impl Run {
@@ -83,6 +85,7 @@ impl Run {
             answered: std::collections::BTreeSet::new(),
             entered: 0,
             reached: None,
+            state_kept: None,
         }
     }
 
