@@ -5,6 +5,7 @@ Version = tag.
 ## Unreleased
 
 - Added (additive; AI-written, Claude Sonnet 5.5, C9; card of C10, coding-studio B2): the call namespace `build` (sort command) in `fs-workflow-run/data/call-namespaces.txt`, so a flow of `fs-module-build` can call its own word `build.run:0.0.1@build`; the composition root registers a `CommandTarget` over that module's declaration like for `fs`. Row in `tests/targets.rs` lists it.
+- Added (AI-written, Claude Sonnet 5.5, C15; additive, request of Advisor4 M1): `Arg::literal_text() -> Option<&str>` and the defaulted `ArgSource::literal()` in `fs-workflow-run`: the typed answer for a writer (a literal gives its text byte for byte, an input or context reference gives `None`), so no code parses `Debug` text. Rows in `tests/literal_text.rs`.
 - `fs-workflow-short`: the WRITER of the short TOML form, `short_write::write_flow(plan, profile, comments)` (the inverse of `read_flow`; written with AI help, Claude Sonnet 5.5): one canonical text per plan, comments kept as `#` lines, a step kind, argument source or test the short form has no key for yet is refused with a sentence. Round-trip rows in `tests/round_trip.rs` (TOML -> plan -> TOML -> plan equal; the text is canonical). Not CI-proven.
 
 ## 0.4.0 - 23.12.2026
