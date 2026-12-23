@@ -19,12 +19,12 @@ conformance = []
 
 [dependencies]
 sha2 = "0.11"
-fs-workflow = { version = "0.4.0", path = "../fs-workflow", registry = "freesynergy" }
+fs-workflow = { version = "0.4.1", path = "../fs-workflow", registry = "freesynergy" }
 fs-kernel-types = { version = "0.2.5", registry = "freesynergy" }
 fs-kernel-interfaces = { version = "0.8.6", registry = "freesynergy" }
 fs-kernel-decision = { version = "0.8.6", registry = "freesynergy" }
 # The format package reads the shipped files (flat steps) into workflows.
-fs-workflow-import-swf = { version = "0.4.0", path = "../fs-workflow-import-swf", registry = "freesynergy" }
+fs-workflow-import-swf = { version = "0.4.1", path = "../fs-workflow-import-swf", registry = "freesynergy" }
 # Reads the raw task a step keeps as a foreign part (same crate and pin as the format package).
 serde_norway = "=0.9.42"
 
