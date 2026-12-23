@@ -4,12 +4,14 @@
 //! (`Ports::start_run`) and the plan runner of `fs-workflow-run`; the fake of the client crate implements the same port and the
 //! same kit rows (`fs_workflow_client::kit_run`) hold both to it. The port is async without `Send` (the door's `Rc<Run>` is not).
 
+mod bound;
 mod code;
 mod links;
 mod profile;
 mod runner;
 mod subject;
 
+pub use bound::bound_word_of;
 pub use code::code_of;
 pub use links::{GuardedRunLinks, RunLinks};
 pub use profile::profile_of;

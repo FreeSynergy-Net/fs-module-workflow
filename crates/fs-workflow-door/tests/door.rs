@@ -32,7 +32,9 @@ struct Everything;
 
 impl Permits for Everything {
     fn permit<'a>(&'a self, _: &'a ProfileRef) -> Reply<'a, Permit> {
-        let keys = CommandKey::parse(START_COMMAND).into_iter();
+        let keys = [START_COMMAND, "object.update"]
+            .into_iter()
+            .filter_map(|key| CommandKey::parse(key).ok());
         Box::pin(std::future::ready(Permit::of(
             keys,
             Vec::new(),
@@ -87,11 +89,27 @@ impl RunLinks for AppliesLinks {
 struct Connection {
     ports: Ports,
     seat: Seat,
+    declared: Declaration,
     tasks: TaskRegistry,
     targets: CallTargets,
 }
 
-fn connection(actor: Actor) -> Connection {
+/// The declaration of the module that owns the bound word `object.update`; `human_only` is the word's own fact.
+fn bound_word(human_only: bool) -> Declaration {
+    let facts = CommandFacts::new(
+        CommandKey::parse("object.update").expect("a key"),
+        KindName::parse("Object").expect("a kind"),
+        "Update",
+    );
+    let facts = if human_only {
+        facts.for_people_only()
+    } else {
+        facts
+    };
+    Declaration::of(vec![facts]).expect("a declaration")
+}
+
+fn connection(actor: Actor, human_only: bool) -> Connection {
     let ports = Ports::new(
         FixedActor(actor),
         FixedPerson(person("urn:uuid:018f0000-0000-7000-8000-000000000001")),
@@ -101,6 +119,7 @@ fn connection(actor: Actor) -> Connection {
     Connection {
         ports,
         seat,
+        declared: bound_word(human_only),
         tasks: TaskRegistry::standard(),
         targets: targets(),
     }
@@ -157,6 +176,7 @@ impl Connection {
         DoorRunner {
             ports: &self.ports,
             seat: &self.seat,
+            declared: &self.declared,
             source: &Files,
             links: &AppliesLinks,
             tasks: &self.tasks,
@@ -170,10 +190,13 @@ impl Connection {
 #[allow(clippy::needless_pass_by_value)] // the kit hands the seat by value
 fn make(seat: fs_workflow_client::Seat) -> Connection {
     // The door knows two actors: a person, and a bot (an AI and a module seat are bots, narrowed or attested by the host).
-    connection(match seat {
-        fs_workflow_client::Seat::Person => Actor::Person,
-        _ => Actor::Bot,
-    })
+    connection(
+        match seat {
+            fs_workflow_client::Seat::Person => Actor::Person,
+            _ => Actor::Bot,
+        },
+        true,
+    )
 }
 
 #[test]
@@ -223,4 +246,35 @@ fn a_missing_workflow_is_not_found() {
     let report =
         futures_executor::block_on(c.run(&ask("no.such.workflow"), &RunInput::none(), None));
     assert!(matches!(report, RunReport::Refused { code, .. } if code.as_str() == "not-found"));
+}
+
+/// The start rule is the bound word's DATA: the door's answer for a bot differs by the word's own `human_only` fact (the open word
+/// goes on to the profile of the seat, the human-only word stops at `human-only`); no seat class is named in this crate.
+#[test]
+fn the_word_s_own_fact_decides_for_a_bot() {
+    let why = |human_only: bool| {
+        let c = connection(Actor::Bot, human_only);
+        let refusal = futures_executor::block_on(c.ports.clears_declared(
+            &c.seat,
+            &c.declared,
+            "object.update",
+            Utc::from_millis(0),
+        ))
+        .expect_err("a bot has no profile here");
+        format!("{refusal:?}")
+    };
+    assert!(why(true).contains("human-only"), "{}", why(true));
+    assert!(!why(false).contains("human-only"), "{}", why(false));
+}
+
+/// A person is cleared by a word that lists a person, human-only or not; a workflow without a binding is refused.
+#[test]
+fn a_person_clears_both_kinds_of_word() {
+    for human_only in [false, true] {
+        let c = connection(Actor::Person, human_only);
+        assert_eq!(
+            futures_executor::block_on(c.runner().may_run(&ask("object.update.direct"), None)),
+            Ok(())
+        );
+    }
 }

@@ -100,3 +100,21 @@ fn the_binding_survives_the_resolve() {
     assert_eq!(binding.kind.as_str(), "Object");
     assert_eq!(binding.word.as_str(), "update");
 }
+
+/// The bound command key is the kind in lower case, a dot, the word; a missing or half binding refuses and never guesses a word.
+#[test]
+fn the_bound_word_is_kind_dot_word_and_a_missing_binding_refuses() {
+    let delete = imported("    freesynergy.net:for: Object\n    freesynergy.net:word: delete");
+    assert_eq!(
+        fs_workflow_door::bound_word_of(&delete).expect("a key"),
+        "object.delete"
+    );
+    for text in [
+        "    freesynergy.net:for: Object",
+        "    freesynergy.net:word: delete",
+        "    freesynergy.net:note: x",
+    ] {
+        let refused = fs_workflow_door::bound_word_of(&imported(text)).expect_err("no binding");
+        assert_eq!(refused.detail(), "bad-binding");
+    }
+}
