@@ -1,0 +1,75 @@
+//! Kit rows of the short form reader (floors 2, 7 and the shape rules of CUT-workflow-short-form.md).
+
+use fs_workflow_short::short_toml::read_flow;
+
+const HEAD: &str = "[workflow]\nname = \"object-delete\"\nprofile = \"data\"\n";
+
+fn refused(source: &str, word: &str) {
+    let why = read_flow(source).expect_err("must be refused").to_string();
+    assert!(why.contains(word), "`{why}` does not name `{word}`");
+}
+
+#[test]
+fn a_data_flow_reads_into_a_plan() {
+    let source = format!("{HEAD}[[step]]\nid = \"one\"\ncall = \"object.delete:0.0.1@operator\"\n");
+    assert!(read_flow(&source).is_ok());
+}
+
+#[test]
+fn f7_an_unknown_key_is_refused_with_its_name() {
+    let source = format!(
+        "{HEAD}[[step]]\nid = \"one\"\ncall = \"object.delete:0.0.1@operator\"\nactr = \"person\"\n"
+    );
+    refused(&source, "actr");
+}
+
+#[test]
+fn floor_2_a_data_file_carries_no_actor_and_no_gate() {
+    for key in ["actor = \"person\"", "gate = \"confirm\""] {
+        let source = format!(
+            "{HEAD}[[step]]\nid = \"one\"\ncall = \"object.delete:0.0.1@operator\"\n{key}\n"
+        );
+        refused(&source, key.split(' ').next().unwrap());
+    }
+}
+
+#[test]
+fn a_process_file_may_describe_actor_and_gate() {
+    let source = "[workflow]\nname = \"pipe-local\"\nprofile = \"process\"\n[[step]]\nid = \"one\"\ncall = \"object.delete:0.0.1@operator\"\nactor = \"machine\"\n";
+    assert!(read_flow(source).is_ok());
+}
+
+#[test]
+fn an_unknown_profile_is_refused() {
+    refused(
+        "[workflow]\nname = \"x-y\"\nprofile = \"free\"\n[[step]]\nid = \"one\"\ncall = \"a.b:0.0.1@operator\"\n",
+        "free",
+    );
+}
+
+#[test]
+fn two_action_keys_and_none_are_refused() {
+    let both =
+        format!("{HEAD}[[step]]\nid = \"one\"\ncall = \"a.b:0.0.1@operator\"\nswitch = []\n");
+    refused(&both, "exactly one action key");
+    let none = format!("{HEAD}[[step]]\nid = \"one\"\n");
+    refused(&none, "exactly one action key");
+}
+
+#[test]
+fn a_duplicate_id_and_an_unknown_then_are_refused() {
+    let twice = format!(
+        "{HEAD}[[step]]\nid = \"one\"\ncall = \"a.b:0.0.1@operator\"\n[[step]]\nid = \"one\"\ncall = \"a.b:0.0.1@operator\"\n"
+    );
+    refused(&twice, "twice");
+    let lost = format!(
+        "{HEAD}[[step]]\nid = \"one\"\ncall = \"a.b:0.0.1@operator\"\nthen = \"nowhere\"\n"
+    );
+    refused(&lost, "nowhere");
+}
+
+#[test]
+fn an_arm_without_when_is_refused() {
+    let source = format!("{HEAD}[[step]]\nid = \"ask\"\nswitch = [{{ then = \"end\" }}]\n");
+    refused(&source, "when");
+}
