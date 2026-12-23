@@ -13,7 +13,8 @@ use fs_kernel_interfaces::object::{
 use fs_kernel_interfaces::owner::fake::person;
 use fs_kernel_types::CheckedName as _;
 use fs_kernel_types::{CommandKey, Utc};
-use fs_rpc::{Caller, FixedActor, FixedPerson, Ports, Run, START_COMMAND, Seat};
+use fs_kernel_way::Caller;
+use fs_rpc::{FixedActor, FixedPerson, Ports, Run, START_COMMAND, Seat};
 use fs_workflow::Workflow;
 use fs_workflow_client::{RunInput, RunReport, RunWorkflow, StartRequest, kit_run};
 use fs_workflow_door::{DoorRunner, RunLinks};
@@ -96,7 +97,7 @@ fn connection(actor: Actor) -> Connection {
         FixedPerson(person("urn:uuid:018f0000-0000-7000-8000-000000000001")),
     )
     .with_permits(Everything);
-    let seat = ports.seat(&Caller::new("kit", None), None).expect("a seat");
+    let seat = ports.seat(&Caller::in_process(), None).expect("a seat");
     Connection {
         ports,
         seat,

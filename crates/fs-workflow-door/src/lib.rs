@@ -11,7 +11,7 @@ mod runner;
 mod subject;
 
 pub use code::code_of;
-pub use links::RunLinks;
+pub use links::{GuardedRunLinks, RunLinks};
 pub use profile::profile_of;
 pub use runner::DoorRunner;
 pub use subject::subject_of;
