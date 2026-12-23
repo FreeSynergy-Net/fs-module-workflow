@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/fs-workflow", "crates/fs-workflow-run", "crates/fs-workflow-import-swf", "crates/fs-workflow-service", "crates/fs-workflow-client", "crates/fs-workflow-door", "crates/fs-workflow-host"]
+members = ["crates/fs-workflow", "crates/fs-workflow-run", "crates/fs-workflow-import-swf", "crates/fs-workflow-short", "crates/fs-workflow-service", "crates/fs-workflow-client", "crates/fs-workflow-door", "crates/fs-workflow-host"]
 
 [workspace.package]
 version = "0.4.0"
