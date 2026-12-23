@@ -10,7 +10,7 @@ permissions:
   packages: write
 jobs:
   release:
-    uses: FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@7ace83d72dd569f77f8f7bbc8b754a4fbe8265f5
+    uses: FreeSynergy-Net/fs-tool-release/.github/workflows/release.yml@1896a0c6a24f48911121eebd61ec6c42e416c3a0
     with:
       kind: module
       # The service exists (WO-4); no tag is set before fs-kernel-interfaces and fs-kernel-rpc 0.7.0 are tagged (CHECKLIST).
