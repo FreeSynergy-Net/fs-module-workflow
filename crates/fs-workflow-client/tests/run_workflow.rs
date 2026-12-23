@@ -189,9 +189,28 @@ fn the_target_of_an_action_arrives_typed() {
     let got = r.last_input().expect("an input");
     assert_eq!(got.target(), Some(&target));
     assert_eq!(got.target().map(|t| t.kind().as_str()), Some("Task"));
-    assert_eq!(got.target().map(|t| t.record().as_str()), Some("task-42"));
+    assert_eq!(
+        got.target().and_then(|t| t.record()).map(RecordId::as_str),
+        Some("task-42")
+    );
     assert!(RunInput::none().target().is_none());
     assert!(TargetType::parse("").is_none() && RecordId::parse("").is_none());
+}
+
+/// A start on a WHOLE kind (no record yet, `object.create`) keeps the kind and says it has no record.
+#[test]
+fn a_kind_only_target_has_no_record() {
+    let r = runner();
+    let target = RunTarget::of_kind(TargetType::parse("Task").expect("a type"));
+    let _ = wait(r.run(
+        &ask("object.create.direct"),
+        &RunInput::none().about(target.clone()),
+        None,
+    ));
+    let got = r.last_input().expect("an input");
+    assert_eq!(got.target(), Some(&target));
+    assert_eq!(got.target().map(|t| t.kind().as_str()), Some("Task"));
+    assert!(got.target().is_some_and(|t| t.record().is_none()));
 }
 
 /// A starter that does not answer `may_start` refuses it: fail closed, never "yes" by default.

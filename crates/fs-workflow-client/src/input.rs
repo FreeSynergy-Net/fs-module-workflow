@@ -18,19 +18,28 @@ pub enum FieldValue {
     Flag(bool),
 }
 
-/// What an action is about: the type and the record, as the two words every asker and owner of a record share (`TargetType` and
-/// `RecordId` of the interface crate; never two bare texts the run must interpret).
+/// What an action is about: the type and, when one exists, the record, as the two words every asker and owner of a record share
+/// (`TargetType` and `RecordId` of the interface crate; never two bare texts the run must interpret).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RunTarget {
     kind: TargetType,
-    record: RecordId,
+    record: Option<RecordId>,
 }
 
 impl RunTarget {
     /// The record `record` of the type `kind`.
     #[must_use]
     pub fn new(kind: TargetType, record: RecordId) -> Self {
-        Self { kind, record }
+        Self {
+            kind,
+            record: Some(record),
+        }
+    }
+
+    /// The whole type with no record yet (a generic action that makes a record: `object.create`).
+    #[must_use]
+    pub fn of_kind(kind: TargetType) -> Self {
+        Self { kind, record: None }
     }
 
     /// The type of the record.
@@ -39,10 +48,10 @@ impl RunTarget {
         &self.kind
     }
 
-    /// The record.
+    /// The record, when the action is about one (a kind-only target has none).
     #[must_use]
-    pub fn record(&self) -> &RecordId {
-        &self.record
+    pub fn record(&self) -> Option<&RecordId> {
+        self.record.as_ref()
     }
 }
 
