@@ -13,6 +13,26 @@ use fs_workflow_run::{Answer, Case, Compare, Next, Plan, TaskStep, Test};
 
 use crate::short_toml::{FlowProblem, problem};
 
+/// The profile of a flow file (the words of `[workflow] profile`): `data` for a shipped flow, `process` for a flow of the pipes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Profile {
+    /// A shipped workflow file: no actor, no gate.
+    Data,
+    /// A flow of the pipes: it may describe actor and gate.
+    Process,
+}
+
+impl Profile {
+    /// The word of the file.
+    #[must_use]
+    pub fn word(self) -> &'static str {
+        match self {
+            Self::Data => "data",
+            Self::Process => "process",
+        }
+    }
+}
+
 // The keys this writer emits (the same words as the reader; the shared key table of the reader replaces these lines when it exists).
 const K_WORKFLOW: &str = "workflow";
 const K_STEP: &str = "step";
@@ -21,14 +41,21 @@ const K_STEP: &str = "step";
 ///
 /// # Errors
 /// [`FlowProblem`]: a step kind, an argument source, a test or a `then` that the short form has no key for yet.
-pub fn write_flow(plan: &Plan, profile: &str, comments: &[&str]) -> Result<String, FlowProblem> {
+pub fn write_flow(plan: &Plan, profile: Profile, comments: &[&str]) -> Result<String, FlowProblem> {
     let mut out = String::new();
-    for line in comments {
-        let _ = writeln!(out, "# {line}");
+    for comment in comments {
+        // a comment is one `#` line per line break; control characters are dropped (a comment never carries TOML into the file)
+        for line in comment.split(['\n', '\r']) {
+            let clean: String = line
+                .chars()
+                .filter(|c| !c.is_control() || *c == '\t')
+                .collect();
+            let _ = writeln!(out, "# {clean}");
+        }
     }
     let _ = writeln!(out, "[{K_WORKFLOW}]");
     let _ = writeln!(out, "name = {}", quote(plan.name.as_str()));
-    let _ = writeln!(out, "profile = {}", quote(profile));
+    let _ = writeln!(out, "profile = {}", quote(profile.word()));
     for step in &plan.steps {
         out.push('\n');
         write_step(step, &mut out)?;
@@ -87,17 +114,13 @@ fn write_step(step: &TaskStep, out: &mut String) -> Result<(), FlowProblem> {
     if !step.with.is_empty() {
         let _ = writeln!(out, "\n[{K_STEP}.with]");
         for arg in &step.with {
-            let shown = format!("{arg:?}");
-            let value = shown
-                .strip_prefix(arg.path())
-                .and_then(|r| r.strip_prefix(" = "))
-                .unwrap_or_default();
-            if value.starts_with("${") {
-                return Err(problem(format!(
+            // the type decides: only a literal has text; an input or context reference has no key in the short form yet
+            let value = arg.literal_text().ok_or_else(|| {
+                problem(format!(
                     "{place}: `with.{}` reads a reference, which the short form has no key for yet",
                     arg.path()
-                )));
-            }
+                ))
+            })?;
             let _ = writeln!(out, "{} = {}", key(arg.path()), quote(value));
         }
     }

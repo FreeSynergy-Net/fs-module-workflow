@@ -3,7 +3,7 @@
 //! workflow -> plan) is the row of the conversion head, which runs both readers on the 17 shipped files before the YAML is deleted.
 
 use fs_workflow_short::short_toml::read_flow;
-use fs_workflow_short::short_write::write_flow;
+use fs_workflow_short::short_write::{Profile, write_flow};
 
 const DELETE: &str = r#"[workflow]
 name = "object-delete"
@@ -51,7 +51,7 @@ when = { test = "field", step = "check", field = "round", equals = 3 }
 then = "check"
 "#;
 
-fn round(source: &str, profile: &str) {
+fn round(source: &str, profile: Profile) {
     let plan = read_flow(source).expect("the source reads");
     let text = write_flow(&plan, profile, &[]).expect("the plan writes");
     let again = read_flow(&text).expect("the written text reads");
@@ -62,26 +62,31 @@ fn round(source: &str, profile: &str) {
 
 #[test]
 fn a_confirm_flow_with_arms_and_otherwise_round_trips() {
-    round(DELETE, "data");
+    round(DELETE, Profile::Data);
 }
 
 #[test]
 fn a_field_test_and_a_then_round_trip() {
-    round(FIELD, "process");
+    round(FIELD, Profile::Process);
 }
 
 #[test]
 fn the_canonical_text_is_the_text_of_the_rows() {
     let plan = read_flow(DELETE).unwrap();
-    assert_eq!(write_flow(&plan, "data", &[]).unwrap(), DELETE);
+    assert_eq!(write_flow(&plan, Profile::Data, &[]).unwrap(), DELETE);
     let plan = read_flow(FIELD).unwrap();
-    assert_eq!(write_flow(&plan, "process", &[]).unwrap(), FIELD);
+    assert_eq!(write_flow(&plan, Profile::Process, &[]).unwrap(), FIELD);
 }
 
 #[test]
 fn comments_are_kept_as_lines_before_the_header() {
     let plan = read_flow(DELETE).unwrap();
-    let text = write_flow(&plan, "data", &["why: a rule lives here", "second line"]).unwrap();
+    let text = write_flow(
+        &plan,
+        Profile::Data,
+        &["why: a rule lives here", "second line"],
+    )
+    .unwrap();
     assert!(text.starts_with("# why: a rule lives here\n# second line\n[workflow]"));
     assert_eq!(
         read_flow(&text).unwrap(),
@@ -103,8 +108,57 @@ fn a_reference_in_with_is_refused_with_a_sentence_until_the_reader_has_a_key_for
     )];
     let name = fs_kernel_types::WorkflowName::parse("pipe-local").unwrap();
     let plan = Plan::new(name, vec![TaskStep::call_with(id, call, with)]);
-    let why = write_flow(&plan, "data", &[])
+    let why = write_flow(&plan, Profile::Data, &[])
         .expect_err("refused")
         .to_string();
     assert!(why.contains("reference") && why.contains("repo"), "{why}");
+}
+
+#[test]
+fn a_literal_with_quotes_backslashes_equals_and_a_line_break_round_trips_byte_exact() {
+    use fs_kernel_types::CheckedName as _;
+    use fs_workflow::{CallRef, StepId};
+    use fs_workflow_run::{Arg, Plan, TaskStep};
+    let text = "say \"hi\" \\ a = b\nnext\tline # not a comment";
+    let step = TaskStep::call_with(
+        StepId::parse("one").unwrap(),
+        CallRef::parse("a.b:0.0.1@operator").unwrap(),
+        vec![Arg::literal("note", text), Arg::literal("two words", "x")],
+    );
+    let plan = Plan::new(
+        fs_kernel_types::WorkflowName::parse("pipe-local").unwrap(),
+        vec![step],
+    );
+    let written = write_flow(&plan, Profile::Data, &[]).unwrap();
+    let again = read_flow(&written).unwrap();
+    assert_eq!(again, plan, "{written}");
+    let kept = again.steps[0].with[0].literal_text().unwrap();
+    assert_eq!(kept, text, "the literal is byte exact");
+}
+
+#[test]
+fn a_comment_with_a_line_break_cannot_carry_toml_into_the_file() {
+    let plan = read_flow(DELETE).unwrap();
+    let text = write_flow(
+        &plan,
+        Profile::Data,
+        &[
+            "first\n[[step]]\nid = \"evil\"\r\ncall = \"x:0.0.1@y\"",
+            "bell\u{7}here",
+        ],
+    )
+    .unwrap();
+    assert!(
+        text.starts_with("# first\n# [[step]]\n# id = \"evil\"\n# \n# call"),
+        "{text}"
+    );
+    assert!(
+        text.contains("# bellhere\n"),
+        "control characters are dropped: {text}"
+    );
+    assert_eq!(
+        read_flow(&text).unwrap(),
+        plan,
+        "the comment changed nothing in the plan"
+    );
 }
