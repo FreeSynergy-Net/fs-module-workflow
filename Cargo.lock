@@ -1219,6 +1219,7 @@ dependencies = [
  "fs-workflow",
  "fs-workflow-import-swf",
  "fs-workflow-run",
+ "futures-executor",
  "serde_norway",
  "sha2",
 ]

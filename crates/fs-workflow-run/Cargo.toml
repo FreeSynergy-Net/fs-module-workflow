@@ -29,5 +29,6 @@ fs-workflow-import-swf = { version = "0.4.2", path = "../fs-workflow-import-swf"
 serde_norway = "=0.9.42"
 
 [dev-dependencies]
+futures-executor = "0.3"
 fs-kernel-way = { version = "0.15.1", registry = "freesynergy", features = ["fake"] }
 fs-workflow-run = { path = ".", features = ["conformance"] }
