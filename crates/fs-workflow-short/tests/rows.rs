@@ -73,3 +73,16 @@ fn an_arm_without_when_is_refused() {
     let source = format!("{HEAD}[[step]]\nid = \"ask\"\nswitch = [{{ then = \"end\" }}]\n");
     refused(&source, "when");
 }
+
+#[test]
+fn the_header_of_a_shipped_flow_names_version_for_and_word() {
+    let source = "[workflow]\nname = \"object-delete\"\nprofile = \"data\"\nversion = \"0.0.1\"\nfor = \"Object\"\nword = \"delete\"\n[[step]]\nid = \"one\"\ncall = \"delete:0.0.1@fs\"\n";
+    assert!(read_flow(source).is_ok());
+}
+
+#[test]
+fn a_title_in_the_header_is_refused_it_is_derived_from_the_name() {
+    let source = "[workflow]\nname = \"object-delete\"\nprofile = \"data\"\ntitle = \"x\"\n[[step]]\nid = \"one\"\ncall = \"delete:0.0.1@fs\"\n";
+    let why = read_flow(source).expect_err("refused").to_string();
+    assert!(why.contains("title"), "{why}");
+}

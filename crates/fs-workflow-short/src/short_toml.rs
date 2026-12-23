@@ -10,7 +10,8 @@ use fs_workflow::{CallRef, StepId};
 use fs_workflow_run::{Answer, Arg, Case, Compare, FieldName, Next, Plan, TaskStep, Test};
 use toml::{Table, Value};
 
-const WORKFLOW_KEYS: [&str; 2] = ["name", "profile"];
+// `version`, `for` and `word` are the header facts of a shipped flow (the title is derived from the name, never written).
+const WORKFLOW_KEYS: [&str; 5] = ["name", "profile", "version", "for", "word"];
 // The keys of a step of the profile `data` (a shipped workflow file): floor 2, a file never says who does a step or behind which gate.
 const DATA_STEP_KEYS: [&str; 6] = ["id", "call", "with", "switch", "otherwise", "then"];
 // The profile `process` (a flow of the pipes) may describe `actor` and `gate` of a step; they are descriptions, never a permit.
