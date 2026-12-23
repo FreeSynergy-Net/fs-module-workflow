@@ -3,6 +3,9 @@
 What is left to complete THIS repo (see the rules of the central checklist; an item that changes two or more repos stays there).
 
 ## Open
+- [ ] 24.12. Card K2 (Advisor1): `may_run` then `run` charges a run seat twice (both ask the door for the same word and `run.start`); make the pair one door call or let `run` reuse the clearance. Owner C9.
+- [ ] 24.12. GATE (a) (Advisor1): `DoorRunner.owners` must be wired to the host's installed sheets (never this module's own commands.json, never the caller) before `DoorRunner` is used anywhere; the table type `OwnerTable` is the fake. Owner C9 with C5.
+- [ ] 24.12. GATE (b) (Advisor1): before fs-rpc `start_run` admits a non-person root seat, the run's profile is narrowed to the starter seat's rights, never wider; add a row. Written on the C1 card (c1/rpc-card). Owner C1.
 
 - [x] The four shipped workflow names move to the dotted form (`WorkflowName` accepts it since fs-kernel-types 0.1.20), the old names stay as aliases in `data/workflow-aliases.tsv`; the files are not renamed yet. Done 22.12.2026 (C9): all nine shipped workflows are `object.<word>.<variant>`; files, names, text names and tests moved in one go (new, never released, so no alias row).
 - [ ] 2026-12-22 game workflows (data, tests/game_workflows.rs): done as data. Open: (1) the Bindings rows that pick an encounter show from (piece kind, Outcome, encounter profile) belong to the host's Bindings and wait for fs-module-game (C11); (2) A2 ruling 22.12.: no `match.finish` (end check inside move/reply, end effects from the change feed), the picture is `scene.show` of the scene side (C8/C14, quiet: logs, never refuses), `match.reply` refuses real faults; (3) the scene words `path`/`play` (C8: `scene.node.path`, `scene.model.play`) and the `scene` call target registered by the composition root; (4) optional read-only hint `match.moves` is not a workflow step (the component asks it directly).

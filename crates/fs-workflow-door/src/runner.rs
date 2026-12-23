@@ -7,17 +7,17 @@
 use std::fmt::Write as _;
 use std::rc::Rc;
 
-use fs_kernel_interfaces::module::{Declaration, Refusal};
+use fs_kernel_interfaces::module::Refusal;
 use fs_kernel_interfaces::object::{Budget, Frame};
 use fs_kernel_types::Utc;
 use fs_kernel_types::{CheckedName, CommandWord};
-use fs_rpc::{Ports, Seat};
+use fs_rpc::{Ports, START_COMMAND, Seat};
 use fs_workflow::Workflow;
 use fs_workflow_client::{FieldValue, RunHandle, RunInput, RunReport, RunWorkflow, StartRequest};
 use fs_workflow_run::{CallTargets, RunOutcome, Runner, TaskRegistry, WorkflowSource};
 use sha2::{Digest, Sha256};
 
-use crate::{RunLinks, bound_word_of, code_of, profile_of, subject_of};
+use crate::{RunLinks, WordOwners, bound_word_of, code_of, profile_of, subject_of};
 
 /// One connection's way to run workflows through the door.
 pub struct DoorRunner<'a> {
@@ -25,8 +25,9 @@ pub struct DoorRunner<'a> {
     pub ports: &'a Ports,
     /// The seat of this connection.
     pub seat: &'a Seat,
-    /// The declaration of the module that owns the words workflows are bound on (its `human_only` facts decide who may start).
-    pub declared: &'a Declaration,
+    /// The owners of the kinds workflows are bound on: the declaration of the module that owns a kind (its `human_only` facts
+    /// decide who may start), from the host's installed sheets.
+    pub owners: &'a dyn WordOwners,
     /// The workflow objects.
     pub source: &'a dyn WorkflowSource,
     /// The links of started runs (the host's).
@@ -86,7 +87,7 @@ impl DoorRunner<'_> {
     async fn load(
         &self,
         request: &StartRequest,
-    ) -> Result<(Workflow, fs_kernel_interfaces::object::ProfileRef, String), RunReport> {
+    ) -> Result<(Workflow, fs_kernel_interfaces::object::ProfileRef), RunReport> {
         let workflow = match self.source.workflow(request.workflow()).await {
             Ok(Some(workflow)) => workflow,
             Ok(None) => {
@@ -98,16 +99,16 @@ impl DoorRunner<'_> {
             Err(why) => return Err(refused(&why)),
         };
         let profile = profile_of(&workflow).map_err(|why| refused(&why))?;
-        let bound = bound_word_of(&workflow).map_err(|why| refused(&why))?;
-        Ok((workflow, profile, bound))
+        Ok((workflow, profile))
     }
 
     /// The start rule as word data: starting a workflow clears the command word it is bound on, for every seat. The word's own facts
     /// decide (`human_only` refuses a bot, the profile of a run's seat must list it); no seat class is named here.
     #[allow(clippy::result_large_err)] // `Refusal` is the one refusal type of the contract
-    async fn clears_bound(&self, bound: &str) -> Result<(), Refusal> {
+    async fn clears_bound(&self, workflow: &Workflow) -> Result<(), Refusal> {
+        let (key, declared) = bound_word_of(workflow, self.owners)?;
         self.ports
-            .clears_declared(self.seat, self.declared, bound, (self.now)())
+            .clears_declared(self.seat, declared, &key, (self.now)())
             .await
     }
 
@@ -132,11 +133,11 @@ impl RunWorkflow for DoorRunner<'_> {
                 params: Vec::new(),
             };
         }
-        let (workflow, profile, bound) = match self.load(request).await {
+        let (workflow, profile) = match self.load(request).await {
             Ok(loaded) => loaded,
             Err(report) => return report,
         };
-        if let Err(why) = self.clears_bound(&bound).await {
+        if let Err(why) = self.clears_bound(&workflow).await {
             return refused(&why);
         }
         let frame = Frame::new(request.workflow().as_str(), &fingerprint(input));
@@ -183,12 +184,19 @@ impl RunWorkflow for DoorRunner<'_> {
         if self.inside_without_a_run(within) {
             return Err(Refused::Forbidden("unknown-run"));
         }
-        let (_, _, bound) = self
+        let (workflow, _) = self
             .load(request)
             .await
             .map_err(|_| Refused::Forbidden("workflow-unreadable"))?;
-        self.clears_bound(&bound)
+        // a run's seat starts a child only when its profile lists `run.start` too (as `start_run` asks): never Ok where run() refuses
+        if self.seat.run().is_some() {
+            self.ports
+                .clears(self.seat, START_COMMAND, (self.now)())
+                .await
+                .map_err(|_| Refused::Forbidden("run-start-not-listed"))?;
+        }
+        self.clears_bound(&workflow)
             .await
-            .map_err(|_| Refused::Forbidden("run-start-not-listed"))
+            .map_err(|_| Refused::Forbidden("word-not-cleared"))
     }
 }

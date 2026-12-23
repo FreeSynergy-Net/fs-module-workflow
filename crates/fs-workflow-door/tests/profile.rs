@@ -2,9 +2,12 @@
 //!
 //! Pattern: Specification asked over imported workflows; the door's own rows (the kit) are in `door.rs`.
 
-use fs_kernel_interfaces::object::ProfileRef;
+use fs_kernel_interfaces::module::{CommandFacts, Declaration};
+use fs_kernel_interfaces::object::{KindName, ProfileRef};
 use fs_kernel_types::CheckedName as _;
+use fs_kernel_types::CommandKey;
 use fs_workflow::Workflow;
+use fs_workflow_door::OwnerTable;
 use fs_workflow_import_swf::Walker;
 
 fn imported(metadata: &str) -> Workflow {
@@ -101,20 +104,105 @@ fn the_binding_survives_the_resolve() {
     assert_eq!(binding.word.as_str(), "update");
 }
 
-/// The bound command key is the kind in lower case, a dot, the word; a missing or half binding refuses and never guesses a word.
-#[test]
-fn the_bound_word_is_kind_dot_word_and_a_missing_binding_refuses() {
-    let delete = imported("    freesynergy.net:for: Object\n    freesynergy.net:word: delete");
-    assert_eq!(
-        fs_workflow_door::bound_word_of(&delete).expect("a key"),
-        "object.delete"
+fn owner(kind: &str, key: &str, human_only: bool) -> (String, Declaration) {
+    let facts = CommandFacts::new(
+        CommandKey::parse(key).expect("a key"),
+        KindName::parse(kind).expect("a kind"),
+        "Delete",
     );
-    for text in [
-        "    freesynergy.net:for: Object",
-        "    freesynergy.net:word: delete",
-        "    freesynergy.net:note: x",
-    ] {
-        let refused = fs_workflow_door::bound_word_of(&imported(text)).expect_err("no binding");
-        assert_eq!(refused.detail(), "bad-binding");
-    }
+    let facts = if human_only {
+        facts.for_people_only()
+    } else {
+        facts
+    };
+    (
+        kind.to_owned(),
+        Declaration::of(vec![facts]).expect("a declaration"),
+    )
+}
+
+fn owners(list: &[(&str, &str, bool)]) -> OwnerTable {
+    list.iter()
+        .fold(OwnerTable::default(), |table, (kind, key, human_only)| {
+            let (name, declaration) = owner(kind, key, *human_only);
+            table.owning(&name, declaration)
+        })
+}
+
+/// The key is found in the OWNER's declaration by the facts (kind + word), never built from the kind name: Entry is `files.delete`.
+#[test]
+fn the_bound_key_comes_from_the_owners_facts() {
+    let flow = imported("    freesynergy.net:for: Entry\n    freesynergy.net:word: delete");
+    let table = owners(&[("Entry", "files.delete", true)]);
+    let (key, _) = fs_workflow_door::bound_word_of(&flow, &table).expect("a key");
+    assert_eq!(key, "files.delete");
+}
+
+/// No binding, no owner of the kind, no command for the word, or two: refused, nothing guessed.
+#[test]
+fn a_missing_binding_owner_or_word_refuses() {
+    let table = owners(&[("Entry", "files.delete", true)]);
+    let detail = |text: &str, table: &OwnerTable| {
+        fs_workflow_door::bound_word_of(&imported(text), table)
+            .map(|_| ())
+            .expect_err("refused")
+            .detail()
+            .to_owned()
+    };
+    assert_eq!(
+        detail("    freesynergy.net:for: Entry", &table),
+        "bad-binding"
+    );
+    assert_eq!(
+        detail(
+            "    freesynergy.net:for: Other\n    freesynergy.net:word: delete",
+            &table
+        ),
+        "no-owner"
+    );
+    assert_eq!(
+        detail(
+            "    freesynergy.net:for: Entry\n    freesynergy.net:word: restore",
+            &table
+        ),
+        "no-word"
+    );
+    let two = OwnerTable::default().owning(
+        "Entry",
+        Declaration::of(vec![
+            CommandFacts::new(
+                CommandKey::parse("files.delete").expect("a key"),
+                KindName::parse("Entry").expect("a kind"),
+                "Delete",
+            ),
+            CommandFacts::new(
+                CommandKey::parse("trash.delete").expect("a key"),
+                KindName::parse("Entry").expect("a kind"),
+                "Delete",
+            ),
+        ])
+        .expect("a declaration"),
+    );
+    assert_eq!(
+        detail(
+            "    freesynergy.net:for: Entry\n    freesynergy.net:word: delete",
+            &two
+        ),
+        "many-words"
+    );
+}
+
+/// Two owners, one word: the facts of the kind's OWN owner decide (human_only there, open in the other declaration).
+#[test]
+fn the_facts_of_the_kinds_own_owner_decide() {
+    let table = owners(&[
+        ("Entry", "files.delete", true),
+        ("Note", "notes.delete", false),
+    ]);
+    let entry = imported("    freesynergy.net:for: Entry\n    freesynergy.net:word: delete");
+    let (_, declaration) = fs_workflow_door::bound_word_of(&entry, &table).expect("an owner");
+    assert!(declaration.get("files.delete").expect("facts").human_only);
+    let note = imported("    freesynergy.net:for: Note\n    freesynergy.net:word: delete");
+    let (_, declaration) = fs_workflow_door::bound_word_of(&note, &table).expect("an owner");
+    assert!(!declaration.get("notes.delete").expect("facts").human_only);
 }

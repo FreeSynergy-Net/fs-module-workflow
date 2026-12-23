@@ -11,7 +11,7 @@ mod profile;
 mod runner;
 mod subject;
 
-pub use bound::bound_word_of;
+pub use bound::{OwnerTable, WordOwners, bound_word_of};
 pub use code::code_of;
 pub use links::{GuardedRunLinks, RunLinks};
 pub use profile::profile_of;

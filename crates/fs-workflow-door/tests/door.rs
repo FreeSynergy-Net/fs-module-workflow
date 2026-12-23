@@ -17,7 +17,7 @@ use fs_kernel_way::Caller;
 use fs_rpc::{FixedActor, FixedPerson, Ports, Run, START_COMMAND, Seat};
 use fs_workflow::Workflow;
 use fs_workflow_client::{RunInput, RunReport, RunWorkflow, StartRequest, kit_run};
-use fs_workflow_door::{DoorRunner, RunLinks};
+use fs_workflow_door::{DoorRunner, OwnerTable, RunLinks, WordOwners};
 use fs_workflow_import_swf::Walker;
 use fs_workflow_run::kit::fake::AskTarget;
 use fs_workflow_run::{
@@ -89,7 +89,7 @@ impl RunLinks for AppliesLinks {
 struct Connection {
     ports: Ports,
     seat: Seat,
-    declared: Declaration,
+    owners: OwnerTable,
     tasks: TaskRegistry,
     targets: CallTargets,
 }
@@ -119,7 +119,7 @@ fn connection(actor: Actor, human_only: bool) -> Connection {
     Connection {
         ports,
         seat,
-        declared: bound_word(human_only),
+        owners: OwnerTable::default().owning("Object", bound_word(human_only)),
         tasks: TaskRegistry::standard(),
         targets: targets(),
     }
@@ -176,7 +176,7 @@ impl Connection {
         DoorRunner {
             ports: &self.ports,
             seat: &self.seat,
-            declared: &self.declared,
+            owners: &self.owners,
             source: &Files,
             links: &AppliesLinks,
             tasks: &self.tasks,
@@ -254,9 +254,13 @@ fn a_missing_workflow_is_not_found() {
 fn the_word_s_own_fact_decides_for_a_bot() {
     let why = |human_only: bool| {
         let c = connection(Actor::Bot, human_only);
+        let declared = c
+            .owners
+            .declaration_of(&KindName::parse("Object").expect("a kind"))
+            .expect("an owner");
         let refusal = futures_executor::block_on(c.ports.clears_declared(
             &c.seat,
-            &c.declared,
+            declared,
             "object.update",
             Utc::from_millis(0),
         ))
