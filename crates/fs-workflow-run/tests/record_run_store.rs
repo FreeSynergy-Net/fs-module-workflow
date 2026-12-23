@@ -249,3 +249,31 @@ fn the_last_finished_record_and_the_end_state_are_one_write() {
     let other = start(&store);
     assert!(block(store.finish(&other, started("x"), RunState::Done)).is_err());
 }
+
+/// Two writers read the same waiting run, both pass the check: the host refuses the one whose expected state is stale, so an ended run
+/// never goes back (the state write carries what the caller read).
+#[test]
+fn a_stale_state_write_is_refused() {
+    let host = MemoryRunRecords::default();
+    let store = RecordRunStore::new(&host);
+    let run = start(&store);
+    block(store.move_to(&run, RunState::Waiting)).expect("waiting");
+    let name = RecordName::of(run.as_str());
+    let text = |t: &str| MetadataValue::Text(t.to_owned());
+    // writer A ends the run
+    block(store.move_to(&run, RunState::Done)).expect("done");
+    // writer B read `waiting` earlier and now writes `running` with that stale expectation
+    let stale = block(host.write(vec![Op::PutOwn {
+        record: name,
+        field: "state",
+        expect: text("waiting"),
+        value: text("running"),
+    }]));
+    assert!(stale.is_err(), "a stale expectation is refused");
+    let history = block(store.history(&run)).expect("read").expect("a run");
+    assert_eq!(
+        history.state,
+        RunState::Done,
+        "an ended run never leaves its end state"
+    );
+}

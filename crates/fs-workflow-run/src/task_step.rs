@@ -181,8 +181,32 @@ impl Plan {
             .steps()
             .iter()
             .map(TaskStep::read)
-            .collect::<Result<_, _>>()?;
-        Ok(Self::new(workflow.name().clone(), steps))
+            .collect::<Result<Vec<_>, _>>()?;
+        let plan = Self::new(workflow.name().clone(), steps);
+        plan.goto_targets_exist()?;
+        Ok(plan)
+    }
+
+    /// Card N1 (Advisor1): a `Goto` to an id that is not a step of the plan would end the run as Done, so a typo became success.
+    /// Every `then` of a step and of a case names a step of this plan, else the plan is refused at read time.
+    fn goto_targets_exist(&self) -> Result<(), UnknownTask> {
+        for step in &self.steps {
+            let targets = step
+                .then
+                .iter()
+                .chain(step.cases.iter().map(|case| &case.then));
+            for next in targets {
+                if let Next::Goto(id) = next
+                    && self.index_of(id).is_none()
+                {
+                    return Err(UnknownTask::BadPart {
+                        step: step.id.clone(),
+                        part: "then",
+                    });
+                }
+            }
+        }
+        Ok(())
     }
 
     /// The step with this id.

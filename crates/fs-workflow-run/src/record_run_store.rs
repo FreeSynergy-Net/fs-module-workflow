@@ -235,6 +235,7 @@ impl<R: RunRecords> RunStore for RecordRunStore<R> {
                     Op::PutOwn {
                         record: header.name,
                         field: "state",
+                        expect: MetadataValue::Text(state_word(state).to_owned()),
                         value: MetadataValue::Text(state_word(to).to_owned()),
                     },
                 ])
@@ -246,7 +247,8 @@ impl<R: RunRecords> RunStore for RecordRunStore<R> {
     fn move_to<'a>(&'a self, run: &'a RunId, to: RunState) -> Stored<'a, ()> {
         Box::pin(async move {
             let header = self.run_record(run).await?;
-            if !state_in(&header)?.may_become(to) {
+            let state = state_in(&header)?;
+            if !state.may_become(to) {
                 return Err(Refusal::saying(
                     &kinds::FORBIDDEN,
                     "a run only moves forward",
@@ -256,6 +258,7 @@ impl<R: RunRecords> RunStore for RecordRunStore<R> {
                 .write(vec![Op::PutOwn {
                     record: header.name,
                     field: "state",
+                    expect: MetadataValue::Text(state_word(state).to_owned()),
                     value: MetadataValue::Text(state_word(to).to_owned()),
                 }])
                 .await

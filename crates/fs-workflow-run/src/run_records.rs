@@ -81,6 +81,9 @@ pub enum Op {
         record: RecordName,
         /// The field.
         field: &'static str,
+        /// The value the caller READ and judged: the host refuses the write when the field holds another one now (`moved`), so two
+        /// writers that both passed the check cannot both win.
+        expect: MetadataValue,
         /// The new value.
         value: MetadataValue,
     },

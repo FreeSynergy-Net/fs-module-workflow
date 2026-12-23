@@ -124,6 +124,7 @@ impl RunRecords for MemoryRunRecords {
                     Op::PutOwn {
                         record,
                         field,
+                        expect,
                         value,
                     } => {
                         let found = copy
@@ -132,6 +133,9 @@ impl RunRecords for MemoryRunRecords {
                             .ok_or_else(|| Refusal::saying(&kinds::NOT_FOUND, "no such record"))?;
                         let held = Held::Value(value.clone());
                         match found.fields.iter_mut().find(|(n, _)| n == field) {
+                            Some((_, slot)) if *slot != Held::Value(expect.clone()) => {
+                                return Err(refused("moved"));
+                            }
                             Some((_, slot)) => *slot = held,
                             None => return Err(refused("no such field")),
                         }
