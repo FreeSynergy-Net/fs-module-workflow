@@ -6,6 +6,7 @@ Version = tag.
 
 ## 0.4.0 - 23.12.2026
 
+- Changed (build; AI-written, Claude Sonnet 5.5, C9): `fs-workflow-service` is not published to the registry (`publish = false`): it is the service binary of the module package (no crate depends on it), and it reads the module's `catalog/commands.json` from the repository root (`include_str!("../../../catalog/commands.json")`), which a packaged crate cannot (index dry run of v0.4.0: `couldn't read src/../../../catalog/commands.json`). The package is built from the repository as before.
 - Changed (breaking; AI-written, Claude Sonnet 5.5, C9): `fs-workflow-run`: the struct `World` (`task.rs`) has a new field `store` (run history, slice 2), so a caller that builds a `World` by a struct expression must name it (cargo-semver-checks, `constructible_struct_adds_field`); the other crates only gain items. Released as 0.4.0 for all crates of the workspace (lockstep).
 - Fixed (the reason of this release; AI-written, Claude Sonnet 5.5, C9): the module package 0.3.0 shipped no flow files, so the workflows window showed an empty list; the package now ships the 17 files of `workflows/` (the release tool pin names the commit that packs them). The window then lists them.
 
