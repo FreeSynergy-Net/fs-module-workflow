@@ -86,3 +86,32 @@ fn a_title_in_the_header_is_refused_it_is_derived_from_the_name() {
     let why = read_flow(source).expect_err("refused").to_string();
     assert!(why.contains("title"), "{why}");
 }
+
+#[test]
+fn k2_a_with_value_holding_a_reference_is_refused() {
+    let source = format!(
+        "{HEAD}[[step]]\nid = \"one\"\ncall = \"a.b:0.0.1@fs\"\nwith = {{ x = \"${{ .input.repo }}\" }}\n"
+    );
+    refused(&source, "reference");
+}
+
+#[test]
+fn c1_otherwise_on_a_call_step_is_refused() {
+    let source =
+        format!("{HEAD}[[step]]\nid = \"one\"\ncall = \"a.b:0.0.1@fs\"\notherwise = \"end\"\n");
+    refused(&source, "otherwise");
+}
+
+#[test]
+fn c2_the_header_keys_and_actor_gate_must_be_texts() {
+    let version = "[workflow]\nname = \"x-y\"\nprofile = \"data\"\nversion = 5\n[[step]]\nid = \"one\"\ncall = \"a.b:0.0.1@fs\"\n";
+    refused(version, "version");
+    let actor = "[workflow]\nname = \"x-y\"\nprofile = \"process\"\n[[step]]\nid = \"one\"\ncall = \"a.b:0.0.1@fs\"\nactor = 3\n";
+    refused(actor, "actor");
+}
+
+#[test]
+fn c3_a_file_over_the_limit_is_refused_before_it_is_parsed() {
+    let big = "#".repeat(usize::try_from(fs_workflow_import_swf::FILE_LIMIT_BYTES).unwrap() + 1);
+    refused(&big, "limit");
+}

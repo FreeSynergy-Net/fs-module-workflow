@@ -136,6 +136,11 @@ fn step(raw: &Value, ids: &BTreeSet<String>, keys: &[&str]) -> Result<TaskStep, 
     let name = text(table, "id", "a step")?;
     let place = format!("step `{name}`");
     only_keys(table, keys, &place)?;
+    for key in ["actor", "gate"] {
+        if table.contains_key(key) {
+            text(table, key, &place)?;
+        }
+    }
     let id = StepId::parse(name).map_err(|_| problem(format!("{place}: bad id")))?;
     let actions = ["call", "switch"]
         .iter()
@@ -150,6 +155,11 @@ fn step(raw: &Value, ids: &BTreeSet<String>, keys: &[&str]) -> Result<TaskStep, 
         .get("then")
         .map(|_| text(table, "then", &place).and_then(|w| next_of(w, ids, &place)))
         .transpose()?;
+    if table.contains_key("call") && table.contains_key("otherwise") {
+        return Err(problem(format!(
+            "{place}: `otherwise` belongs to a `switch` step, not to a `call`"
+        )));
+    }
     let made = if table.contains_key("call") {
         let call = CallRef::parse(text(table, "call", &place)?).map_err(|_| {
             problem(format!(
@@ -165,6 +175,11 @@ fn step(raw: &Value, ids: &BTreeSet<String>, keys: &[&str]) -> Result<TaskStep, 
                 let value = value
                     .as_str()
                     .ok_or_else(|| problem(format!("{place}: `with.{key}` must be a text")))?;
+                if value.contains("${") {
+                    return Err(problem(format!(
+                        "{place}: `with.{key}` holds `${{`: a reference is not read from the short form yet"
+                    )));
+                }
                 with.push(Arg::literal(key, value));
             }
         }
@@ -201,6 +216,9 @@ fn step(raw: &Value, ids: &BTreeSet<String>, keys: &[&str]) -> Result<TaskStep, 
 /// [`FlowProblem`]: not TOML, an unknown key, a profile other than `data` or `process`, a key the profile does not know (`actor`, `gate` in `data`), a missing or doubled action key, a duplicate or unknown
 /// step id, an arm without a typed `when`, a `call` that is no `function:version@namespace`.
 pub fn read_flow(source: &str) -> Result<Plan, FlowProblem> {
+    if source.len() as u64 > fs_workflow_import_swf::FILE_LIMIT_BYTES {
+        return Err(problem("the file is larger than the limit of a flow file"));
+    }
     let doc: Table = source
         .parse()
         .map_err(|e| problem(format!("not TOML: {e}")))?;
@@ -210,6 +228,11 @@ pub fn read_flow(source: &str) -> Result<Plan, FlowProblem> {
         .and_then(Value::as_table)
         .ok_or_else(|| problem("[workflow] is missing"))?;
     only_keys(head, &WORKFLOW_KEYS, "[workflow]")?;
+    for key in ["version", "for", "word"] {
+        if head.contains_key(key) {
+            text(head, key, "[workflow]")?;
+        }
+    }
     let keys: &[&str] = match text(head, "profile", "[workflow]")? {
         "data" => &DATA_STEP_KEYS,
         "process" => &PROCESS_STEP_KEYS,
