@@ -20,6 +20,7 @@ mod report;
 mod request;
 mod runner;
 mod seat;
+mod start_map;
 
 pub use fake::{FakeDoor, ProfileName};
 pub use fake_runner::{FakeRunner, Scripted};
@@ -33,3 +34,4 @@ pub use report::RunReport;
 pub use request::{StartRequest, WorkflowName};
 pub use runner::RunWorkflow;
 pub use seat::Seat;
+pub use start_map::{Shown, request_of, shown_of};
