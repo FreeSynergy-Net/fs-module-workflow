@@ -6,6 +6,7 @@ Version = tag.
 
 ## 0.4.1 - 23.12.2026
 
+- Changed (build; AI-written, Claude Sonnet 5.5, C9; move 6 catch-up): the dev-dependency `fs-components-mf2` of `fs-workflow` is 0.16 (was 0.13), so the lock no longer holds the retired generation `fs-types` 0.1.21 / `fs-kernel-types` 0.1.21 (the only second generation left); `fs-types` 0.2.5 in the lock is the generated pointer crate of the registry, not ours.
 - Fixed (build; AI-written, Claude Sonnet 5.5, C9): the release run of v0.4.0 failed in the Windows job (`fs-blueprint: no Windows place for /usr/share/freesynergy/workflows/workflow/...`), so v0.4.0 has no package; 0.4.1 is the same content built with the tool that maps the module's `workflows/` folder for Windows (all `uses:` lines pin that tool commit). v0.4.0 stays as a tag and is not moved.
 - Changed (CI; AI-written, Claude Sonnet 5.5, C9; card of Advisor2): `semver.yml` no longer checks `fs-workflow-service` against a registry baseline (the crate is `publish = false`).
 - Added (additive; AI-written, Claude Sonnet 5.5, C9; card of C10, coding-studio B2): the call namespace `build` (sort command) in `fs-workflow-run/data/call-namespaces.txt`, so a flow of `fs-module-build` can call its own word `build.run:0.0.1@build`; the composition root registers a `CommandTarget` over that module's declaration like for `fs`. Row in `tests/targets.rs` lists it.
