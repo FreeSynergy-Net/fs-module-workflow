@@ -37,6 +37,12 @@ pub trait ArgSource: fmt::Debug + Send + Sync {
     /// The source as it is written (a reference, never a resolved value): what logs and `Debug` show.
     fn shown(&self) -> String;
 
+    /// The text of a literal, `None` for every other source (a reference is never a literal): the typed answer a writer asks instead of
+    /// reading `shown()` or `Debug` text.
+    fn literal(&self) -> Option<&str> {
+        None
+    }
+
     /// How many input references this source is (0 for a literal): the count a profile limits per step.
     fn references(&self) -> usize {
         0
@@ -59,6 +65,10 @@ impl ArgSource for Literal {
 
     fn shown(&self) -> String {
         self.0.clone()
+    }
+
+    fn literal(&self) -> Option<&str> {
+        Some(&self.0)
     }
 }
 
@@ -128,6 +138,12 @@ impl Arg {
     #[must_use]
     pub fn path(&self) -> &str {
         &self.path
+    }
+
+    /// The text of a literal argument; `None` for an input or context reference (the typed answer, never a parse of `Debug` text).
+    #[must_use]
+    pub fn literal_text(&self) -> Option<&str> {
+        self.source.literal()
     }
 
     /// How many input references it is.
