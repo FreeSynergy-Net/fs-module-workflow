@@ -3,6 +3,7 @@
 //! Pattern: Value object – the arguments of a run, built once at the edge (a form, a click): a value has its kind, an object is
 //! named by its id and never copied (CUT 3d-games section 5a: `piece`, `to` are names of objects, not their content).
 
+use fs_kernel_interfaces::module::{RecordId, TargetType};
 use fs_kernel_types::{CommandWord, ObjectId};
 
 /// One typed value.
@@ -17,11 +18,40 @@ pub enum FieldValue {
     Flag(bool),
 }
 
+/// What an action is about: the type and the record, as the two words every asker and owner of a record share (`TargetType` and
+/// `RecordId` of the interface crate; never two bare texts the run must interpret).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RunTarget {
+    kind: TargetType,
+    record: RecordId,
+}
+
+impl RunTarget {
+    /// The record `record` of the type `kind`.
+    #[must_use]
+    pub fn new(kind: TargetType, record: RecordId) -> Self {
+        Self { kind, record }
+    }
+
+    /// The type of the record.
+    #[must_use]
+    pub fn kind(&self) -> &TargetType {
+        &self.kind
+    }
+
+    /// The record.
+    #[must_use]
+    pub fn record(&self) -> &RecordId {
+        &self.record
+    }
+}
+
 /// The arguments of one run: named values and named references.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct RunInput {
     fields: Vec<(CommandWord, FieldValue)>,
     refs: Vec<(CommandWord, ObjectId)>,
+    target: Option<RunTarget>,
 }
 
 impl RunInput {
@@ -43,6 +73,19 @@ impl RunInput {
     pub fn with_ref(mut self, name: CommandWord, object: ObjectId) -> Self {
         self.refs.push((name, object));
         self
+    }
+
+    /// With the record the action is about (the target of a button or an MCP call).
+    #[must_use]
+    pub fn about(mut self, target: RunTarget) -> Self {
+        self.target = Some(target);
+        self
+    }
+
+    /// The record the action is about, when it has one.
+    #[must_use]
+    pub fn target(&self) -> Option<&RunTarget> {
+        self.target.as_ref()
     }
 
     /// The named values.

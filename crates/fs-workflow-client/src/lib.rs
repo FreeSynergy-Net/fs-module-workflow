@@ -25,7 +25,7 @@ pub use fake::{FakeDoor, ProfileName};
 pub use fake_runner::{FakeRunner, Scripted};
 pub use fs_kernel_types::CommandWord;
 pub use handle::{HandleBook, RunHandle};
-pub use input::{FieldValue, RunInput};
+pub use input::{FieldValue, RunInput, RunTarget};
 pub use link::RunLink;
 pub use permit::{CommandKey, Permit};
 pub use port::{Refused, RunStarter};

@@ -1291,6 +1291,7 @@ dependencies = [
 name = "fs-workflow-client"
 version = "0.3.0"
 dependencies = [
+ "fs-kernel-interfaces",
  "fs-kernel-types 0.2.5",
  "futures-executor",
 ]

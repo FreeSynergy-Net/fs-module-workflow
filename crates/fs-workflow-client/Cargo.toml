@@ -14,6 +14,7 @@ name = "fs_workflow_client"
 
 [dependencies]
 fs-kernel-types = { version = "0.2.5", registry = "freesynergy" }
+fs-kernel-interfaces = { version = "0.8.6", registry = "freesynergy" }
 
 [dev-dependencies]
 futures-executor = "0.3"

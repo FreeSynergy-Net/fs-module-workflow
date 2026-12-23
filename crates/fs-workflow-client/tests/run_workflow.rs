@@ -2,10 +2,11 @@
 
 use std::future::Future;
 
+use fs_kernel_interfaces::module::{RecordId, TargetType};
 use fs_kernel_types::{CheckedName, CommandWord, ObjectId};
 use fs_workflow_client::{
-    FakeRunner, FieldValue, Refused, RunInput, RunLink, RunReport, RunStarter, RunWorkflow,
-    Scripted, Seat, StartRequest, WorkflowName, kit, kit_run,
+    FakeRunner, FieldValue, Refused, RunInput, RunLink, RunReport, RunStarter, RunTarget,
+    RunWorkflow, Scripted, Seat, StartRequest, WorkflowName, kit, kit_run,
 };
 
 fn runner_for(seat: Seat) -> FakeRunner {
@@ -172,6 +173,25 @@ fn the_input_arrives_as_given_objects_by_reference() {
         .with_field(word("expect"), FieldValue::Whole(7));
     let _ = wait(r.run(&ask("game.move.shown"), &input, None));
     assert_eq!(r.last_input(), Some(input));
+}
+
+/// The record an action is about arrives as a typed target (type + record id), never as two texts: the input keeps both words, empty
+/// words are no target at all (`parse` refuses them), and an input with no target says so.
+#[test]
+fn the_target_of_an_action_arrives_typed() {
+    let r = runner();
+    let target = RunTarget::new(
+        TargetType::parse("Task").expect("a type"),
+        RecordId::parse("task-42").expect("a record"),
+    );
+    let input = RunInput::none().about(target.clone());
+    let _ = wait(r.run(&ask("object.delete.confirmed"), &input, None));
+    let got = r.last_input().expect("an input");
+    assert_eq!(got.target(), Some(&target));
+    assert_eq!(got.target().map(|t| t.kind().as_str()), Some("Task"));
+    assert_eq!(got.target().map(|t| t.record().as_str()), Some("task-42"));
+    assert!(RunInput::none().target().is_none());
+    assert!(TargetType::parse("").is_none() && RecordId::parse("").is_none());
 }
 
 /// A starter that does not answer `may_start` refuses it: fail closed, never "yes" by default.
