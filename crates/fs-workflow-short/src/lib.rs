@@ -1,6 +1,8 @@
 //! Pattern: Adapter in a Registry – the short TOML form of a workflow file (CUT-workflow-short-form.md, floors 1-15).
 //!
-//! One module [`short_toml`] holds the reader and the writer over ONE key table, so they cannot drift apart. Both work on the typed
+//! [`short_toml`] reads, [`short_write`] writes; both use the same words (the key table of the reader), so they cannot drift apart (a round-trip row proves it). Both work on the typed
 //! shapes of `fs-workflow-run` (`Plan`, `TaskStep`, ...): the short form produces the SAME `Plan` as the Serverless Workflow importer.
 
 pub mod short_toml;
+
+pub mod short_write;
