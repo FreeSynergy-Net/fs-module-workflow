@@ -5,6 +5,7 @@
 //! channel the module maps exists, a required one is mapped, the count and the art of every field fit.
 
 use fs_kernel_interfaces::forms::{Art, Channel, find_key};
+use fs_kernel_types::BasicType;
 use fs_workflow_service::{FORM_CARDS, FORM_RECORD, FORM_ROWS, SEARCH_LEAF};
 use serde_json::Value;
 
@@ -32,11 +33,11 @@ fn mapped(f: &Value, channel: &str) -> Vec<String> {
     }
 }
 
-fn basic_name(word: &str) -> &'static str {
+fn basic_name(word: &str) -> BasicType {
     match word {
-        "number" => "Number",
-        "time" | "date-time" => "DateTime",
-        _ => "Text",
+        "number" => BasicType::Integer,
+        "time" | "date-time" => BasicType::DateTime,
+        _ => BasicType::Text,
     }
 }
 

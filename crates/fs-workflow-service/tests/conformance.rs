@@ -13,7 +13,7 @@ use common::serve;
 use fs_kernel_interfaces::formsource_capnp::form_source;
 use fs_kernel_module::conformance::run_conformance;
 use fs_kernel_module::{
-    CommandKind, DeclaredCommand, DeclaredForm, FormSourceFixture, Sample, read_commands,
+    CommandKind, DeclaredCommand, DeclaredForm, FormSourceFixture, ModuleCatalog, Sample,
 };
 use fs_workflow_service::{LEVEL, PROVIDER};
 use serde_json::Value;
@@ -62,10 +62,9 @@ impl FormSourceFixture for Workflows {
     }
 
     fn commands(&self) -> Vec<DeclaredCommand> {
-        read_commands(include_str!("../../../catalog/commands.json"), |_| {
-            CommandKind::Record
-        })
-        .unwrap()
+        ModuleCatalog::parse(include_str!("../../../catalog/commands.json"))
+            .unwrap()
+            .declared_commands(|_| CommandKind::Record)
     }
 
     fn samples(&self) -> Vec<Sample> {

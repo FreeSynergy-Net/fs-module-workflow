@@ -17,10 +17,7 @@ use fs_workflow_run::{
 
 /// The identity of the link, minted here in the test (the kit never mints one).
 fn who(actor: Actor) -> Context {
-    let caller = Caller::Connection {
-        system_id: "1000".into(),
-        system_name: None,
-    };
+    let caller = Caller::Connection(fs_kernel_way::Caller::made_up("1000", None));
     let person = PersonRef {
         id: Reference::parse("https://example.org/ada").expect("a reference"),
         art: PersonArt::Person,

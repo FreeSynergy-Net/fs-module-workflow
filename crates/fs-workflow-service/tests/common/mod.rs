@@ -7,7 +7,7 @@ use tokio::task::LocalSet;
 
 use fs_kernel_interfaces::common_capnp::cursor;
 use fs_kernel_interfaces::formsource_capnp::form_source;
-use fs_rpc::Ports;
+use fs_rpc::{Ports, Reach, SharedWay};
 use fs_workflow_service::{Library, Sources, WorkflowCore, door, sample_owner};
 use tokio::sync::oneshot;
 
@@ -23,13 +23,15 @@ pub struct Shown {
 }
 
 /// Serve the flow files of `sources` on `dir/workflow.sock` as the binary does: the core behind the door of its owner.
-pub async fn serve(dir: &Path, sources: &Path) -> (PathBuf, oneshot::Sender<()>) {
+pub async fn serve(dir: &Path, sources: &Path) -> (Reach, oneshot::Sender<()>) {
     let library = Library::load(&Sources::new(sources)).unwrap();
     let me = sample_owner();
     let parts = WorkflowCore::new(Arc::new(library), me.clone());
     let service = door(parts, Ports::installation_owner(me)).unwrap();
-    let socket = dir.join("workflow.sock");
-    let bound = fs_rpc::bind_socket(&socket).await.unwrap();
+    // the OS way of the test platform, named here and never picked by a program (the rule of fs-rpc's consumer gate is for src, not tests)
+    let way: SharedWay = Arc::new(fs_os_unix_way::UnixWay);
+    let reach = Reach::named(way, &dir.join("workflow.sock").to_string_lossy());
+    let bound = reach.listen().await.unwrap();
     let (stop, stopped) = oneshot::channel::<()>();
     tokio::task::spawn_local(async move {
         let _ = fs_rpc::serve_callers(bound, service, async {
@@ -37,7 +39,7 @@ pub async fn serve(dir: &Path, sources: &Path) -> (PathBuf, oneshot::Sender<()>)
         })
         .await;
     });
-    (socket, stop)
+    (reach, stop)
 }
 
 /// One page of `form` in `scope`, optionally searched for `text`.
