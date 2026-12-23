@@ -168,4 +168,4 @@ What is left to complete THIS repo (see the rules of the central checklist; an i
 - [ ] 22.12. Card (A2 M5): the profile of `RunOrigin` is a `ProfileRef` of fs-kernel-interfaces; move it to the kernel types when the profile base has its own name type. Card (A4 M7): the host must give `with_store` the profile it actually started the run under (door/profile), `DoorRunner` does not keep a store yet (slice 3).
 - [ ] 23.12. Cards of the advisors on the run history: (A2 K1) `WorkflowDigest` hashes the Debug text of the Plan, which is unstable: digest over a canonical encoding before resume ships; (A4 K2) the host adapter takes the `ProfileRef` from the door's stamp, never from a request field.
 - [ ] 23.12. Dev-dependency `fs-components-mf2` 0.13.0 of `fs-workflow` still pulls the retired `fs-types` 0.1.21 into the lock: moves with the components pin round (C14).
-
+- [ ] 23.12. Card (A1 must 3, run list): the `initiator` column of `run-rows` shows the actor's display name through the person module, never a raw id: a host/component card (the form only names the reference field); check it on the first real run list.

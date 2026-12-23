@@ -88,6 +88,11 @@ object = "WorkflowRun"
 names = "workflow"
 extends = ["Object"]
 sets = [{ set = "records.read", version = 1 }]
+# Who sees a run (A1 must 1, 23.12.): its initiator (the person the field names; the owner by the host rule), nobody else. No AI reads or writes it (A1 must 2).
+sees = [{ via = "initiator" }]
+ai_access = "no"
+# The list of runs (read only): the kit's read rows and the run list of a pane need a form. The initiator column shows the display name through the person module (A1 must 3).
+forms = ["run-rows@1.0.0"]
 field = [
   { name = "workflow", basic = "key", required = true, read_only = true, label = "run.workflow" },
   { name = "digest", basic = "key", required = true, read_only = true, label = "run.digest" },

@@ -335,10 +335,18 @@
           "read_only": true
         }
       ],
+      "forms": [
+        "run-rows@1.0.0"
+      ],
       "kind": "workflow-runs",
       "label": "workflowrun",
       "names": "workflow",
       "object": "WorkflowRun",
+      "sees": [
+        {
+          "via": "initiator"
+        }
+      ],
       "sets": [
         {
           "set": "records.read",
