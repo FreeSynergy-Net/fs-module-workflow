@@ -6,15 +6,15 @@ edition.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
-publish = ["freesynergy"]
+publish = false
 rust-version.workspace = true
 
 [lib]
 name = "fs_workflow_short"
 
 [dependencies]
-fs-workflow = { version = "0.4.0", path = "../fs-workflow", registry = "freesynergy" }
-fs-workflow-run = { version = "0.4.0", path = "../fs-workflow-run", registry = "freesynergy" }
-fs-workflow-import-swf = { version = "0.4.0", path = "../fs-workflow-import-swf", registry = "freesynergy" }
+fs-workflow = { version = "0.4.1", path = "../fs-workflow", registry = "freesynergy" }
+fs-workflow-run = { version = "0.4.1", path = "../fs-workflow-run", registry = "freesynergy" }
+fs-workflow-import-swf = { version = "0.4.1", path = "../fs-workflow-import-swf", registry = "freesynergy" }
 toml = "1"
 fs-kernel-types = { version = "0.2.5", registry = "freesynergy" }
