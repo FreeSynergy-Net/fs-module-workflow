@@ -3,6 +3,7 @@
 What is left to complete THIS repo (see the rules of the central checklist; an item that changes two or more repos stays there).
 
 ## Open
+- [ ] 24.12. Card K3 (Advisor1): the tests use `fs-os-unix-way` and `fs-kernel-way` (both retiring into fs-kernel-os); move them with the kernel wave. Owner C9.
 - [ ] 24.12. Card K2 (Advisor1): `may_run` then `run` charges a run seat twice (both ask the door for the same word and `run.start`); make the pair one door call or let `run` reuse the clearance. Owner C9.
 - [ ] 24.12. GATE (a) (Advisor1): `DoorRunner.owners` must be wired to the host's installed sheets (never this module's own commands.json, never the caller) before `DoorRunner` is used anywhere; the table type `OwnerTable` is the fake. Owner C9 with C5.
 - [ ] 24.12. GATE (b) (Advisor1): before fs-rpc `start_run` admits a non-person root seat, the run's profile is narrowed to the starter seat's rights, never wider; add a row. Written on the C1 card (c1/rpc-card). Owner C1.

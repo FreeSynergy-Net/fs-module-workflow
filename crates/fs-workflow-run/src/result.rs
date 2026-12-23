@@ -48,6 +48,11 @@ impl StepResult {
         self.0.iter().find(|(n, _)| n == name).map(|(_, v)| v)
     }
 
+    /// The fields, in the order they were reported.
+    pub fn entries(&self) -> impl Iterator<Item = (&FieldName, &MetadataValue)> {
+        self.0.iter().map(|(n, v)| (n, v))
+    }
+
     /// How many fields.
     #[must_use]
     pub fn len(&self) -> usize {

@@ -33,9 +33,11 @@ mod layer_store;
 mod namespaces;
 mod operator_target;
 mod outcome;
+mod record_run_store;
 mod resolved_source;
 mod result;
 mod run;
+mod run_records;
 mod run_store;
 mod runner;
 mod set_part;
@@ -69,11 +71,15 @@ pub use layer_store::{LayerStore, OwnLayerWriter, Stored};
 pub use namespaces::{Namespace, Sort, namespaces};
 pub use operator_target::OperatorTarget;
 pub use outcome::{RunOutcome, RunReport, StepTrace};
+pub use record_run_store::RecordRunStore;
 pub use resolved_source::ResolvedSource;
 pub use result::{
     RESERVED_ANSWER, RESULT_FIELD_BYTES, RESULT_FIELDS, RESULT_RUN_BYTES, Results, StepResult,
 };
 pub use run::{Answers, Run};
+pub use run_records::{
+    Given, Held, NewRecord, Op, RUN_KIND, RecordName, RunRecords, STEP_KIND, Stamp, StoredRecord,
+};
 pub use run_store::{
     RunHistory, RunId, RunOrigin, RunState, RunStore, StepEnd, StepRecord, WorkflowDigest,
 };

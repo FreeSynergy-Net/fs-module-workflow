@@ -6,6 +6,7 @@
 pub mod exec;
 pub mod fake;
 mod installer_seat;
+mod memory_run_records;
 mod memory_run_store;
 mod memory_store;
 mod rows;
@@ -15,6 +16,7 @@ mod rows_import;
 mod rows_writer;
 
 pub use installer_seat::InstallerSeat;
+pub use memory_run_records::MemoryRunRecords;
 pub use memory_run_store::MemoryRunStore;
 pub use memory_store::MemoryStore;
 pub use rows::{
