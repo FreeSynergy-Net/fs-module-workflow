@@ -1,9 +1,12 @@
 //! Pattern: Specification (checked at make time, again at load and at start) – the STRICT SHAPE of a workflow that stores a combined
-//! operator or a guard (PAPER-operators-a3, user decision of 24.12.): read-only, no waiting, no loop, no nesting, a bounded size.
+//! operator or a guard (operator decision of 24.12.2026): read-only, no waiting, no loop, no nesting, a bounded size.
 //!
 //! A strict workflow is a short chain of questions: every `call` goes to a target that ASKS A DECISION (an operator), every
 //! `switch` reads those answers, and every jump goes forward. Nothing here reads a record or the clock: it judges the plan and the
 //! call targets as they are, so the same function answers at make time, at load and at start (one check, one code).
+//!
+//! A `switch` reads the answer of an earlier call; that its subject IS such an answer is NOT checked here: the guard tree type of
+//! `fs-kernel-guard` checks it (card in the CHECKLIST of this repo and of the kernel guard).
 //!
 //! The rules that need a type of the guards wave (a positive base per branch, `at least k of n`, no `NOT`) are NOT here: they
 //! belong to the guard tree type of `fs-kernel-guard`; this check never copies them (CHECKLIST, strict-shape card item 8).
@@ -22,6 +25,8 @@ pub const STRICT_STEPS_CEILING: usize = 64;
 pub enum ShapeRefusal {
     /// The plan has no step: nothing is asked, so nothing could ever refuse (never a pass by emptiness).
     Empty,
+    /// The plan has steps but no `call`: it would answer without asking any decision (a guard that always passes).
+    NoDecision,
     /// More steps than the limit (the ceiling in code or the lower limit given).
     TooLarge {
         /// The limit that was crossed.
@@ -61,6 +66,9 @@ pub fn check_strict(plan: &Plan, targets: &CallTargets, limit: usize) -> Result<
     }
     for (place, step) in plan.steps.iter().enumerate() {
         step_is_strict(plan, targets, place, step)?;
+    }
+    if plan.steps.iter().all(|step| step.key.as_str() != "call") {
+        return Err(ShapeRefusal::NoDecision);
     }
     Ok(())
 }

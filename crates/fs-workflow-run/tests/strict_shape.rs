@@ -1,4 +1,4 @@
-//! The strict shape of a workflow that stores a combined operator or a guard (strict-shape card; A3 paper, user decision 24.12.):
+//! The strict shape of a workflow that stores a combined operator or a guard (strict-shape card; operator decision of 24.12.2026):
 //! read-only (every `call` asks a decision), no `do`, no `set`, no loop (every jump goes forward), bounded, never empty.
 
 mod support;
@@ -107,4 +107,10 @@ fn a_target_set_without_operators_refuses_every_call() {
         check_strict(&plan(steps), &CallTargets::new(), STRICT_STEPS_CEILING),
         Err(ShapeRefusal::NotAnOperator { .. })
     ));
+}
+
+#[test]
+fn a_plan_of_only_switches_asks_no_decision_and_is_refused() {
+    let steps = "  - gate:\n      switch:\n        - ok:\n            when: '${ $context.gate.answer == \"yes\" }'\n            then: end\n";
+    assert_eq!(strict(steps), Err(ShapeRefusal::NoDecision));
 }
