@@ -11,7 +11,7 @@ use fs_kernel_interfaces::module::{Actor, Refusal};
 use fs_kernel_interfaces::object::{Budget, Frame};
 use fs_kernel_types::Utc;
 use fs_kernel_types::{CheckedName, CommandWord};
-use fs_rpc::{Ports, START_COMMAND, Seat};
+use fs_rpc::{Ports, Seat};
 use fs_workflow::Workflow;
 use fs_workflow_client::{FieldValue, RunHandle, RunInput, RunReport, RunWorkflow, StartRequest};
 use fs_workflow_run::{CallTargets, RunOutcome, Runner, TaskRegistry, WorkflowSource};
@@ -144,7 +144,7 @@ impl DoorRunner<'_> {
             .await
     }
 
-    /// INTERIM (Advisor4, M3): until the run's profile is proven a subset of the starter's rights (card at fs-rpc `start_run`), a ROOT
+    /// INTERIM: until the run's profile is proven a subset of the starter's rights (card at fs-rpc `start_run`), a ROOT
     /// seat that is not a person is refused here, as the door's own start refuses it. A run's seat (a child) is judged by the word and
     /// `run.start`. Delete this with the fs-rpc card.
     fn root_is_not_a_person(&self) -> bool {
@@ -229,17 +229,17 @@ impl RunWorkflow for DoorRunner<'_> {
         if self.root_is_not_a_person() {
             return Err(Refused::Forbidden("no-profile"));
         }
+        // The rule: `may_run` is for persons. It comes BEFORE the workflow is read, so a run seat cannot tell an unreadable workflow
+        // from this refusal. The question is for a person's control. Every clearance the door answers for a RUN seat charges a step of that run's budget, so
+        // asking it here and again in `run` would charge the pair twice; the seat of a run just starts the child and reads the refusal.
+        // This refuses by itself, without asking the door, so a caller can never spend a run's steps by asking.
+        if self.seat.run().is_some() {
+            return Err(Refused::Forbidden("may-run-is-for-persons"));
+        }
         let (workflow, _) = self
             .load(request)
             .await
             .map_err(|_| Refused::Forbidden("workflow-unreadable"))?;
-        // a run's seat starts a child only when its profile lists `run.start` too (as `start_run` asks): never Ok where run() refuses
-        if self.seat.run().is_some() {
-            self.ports
-                .clears(self.seat, START_COMMAND, (self.now)())
-                .await
-                .map_err(|_| Refused::Forbidden("run-start-not-listed"))?;
-        }
         self.clears_bound(&workflow)
             .await
             .map_err(|_| Refused::Forbidden("word-not-cleared"))
