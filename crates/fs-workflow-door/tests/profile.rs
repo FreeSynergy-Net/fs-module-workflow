@@ -192,7 +192,7 @@ fn a_missing_binding_owner_or_word_refuses() {
     );
 }
 
-/// Two owners, one word: the facts of the kind's OWN owner decide (human_only there, open in the other declaration).
+/// Two owners, one word: the facts of the kind's OWN owner decide (`human_only` there, open in the other declaration).
 #[test]
 fn the_facts_of_the_kinds_own_owner_decide() {
     let table = owners(&[

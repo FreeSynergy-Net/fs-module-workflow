@@ -219,7 +219,7 @@ fn a_refused_write_changes_nothing() {
     assert!(block(store.append(&run, started("one"))).is_err());
     host.fail_write_from.set(0);
     let history = block(store.history(&run)).expect("read").expect("a run");
-    assert!(history.steps.is_empty());
+    assert!(history.steps.is_empty(), "no step was recorded");
 }
 
 /// The run ends in the SAME write as its last finished record: one write, both or neither; a refused write leaves the run running.

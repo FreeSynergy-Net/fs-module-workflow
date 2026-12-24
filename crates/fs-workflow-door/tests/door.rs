@@ -283,7 +283,7 @@ fn a_person_clears_both_kinds_of_word() {
     }
 }
 
-/// Interim (M3): a non-person ROOT seat is refused by the runner itself, in may_run and in run, whatever the word says (open or
+/// Interim (M3): a non-person ROOT seat is refused by the runner itself, in `may_run` and in `run`, whatever the word says (open or
 /// human-only), until the run's profile is proven a subset of the starter's rights.
 #[test]
 fn a_bot_root_seat_is_refused_by_the_runner_for_every_word() {
