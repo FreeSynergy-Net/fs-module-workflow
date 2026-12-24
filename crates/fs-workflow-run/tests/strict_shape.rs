@@ -8,6 +8,7 @@ use fs_workflow_run::kit::fake::targets;
 use fs_workflow_run::{
     CallTargets, Plan, STRICT_STEPS_CEILING, ShapeRefusal, TaskStep, check_strict,
 };
+use std::fmt::Write as _;
 use support::parsed;
 
 fn plan(steps: &str) -> Plan {
@@ -87,9 +88,10 @@ fn the_limit_only_lowers_the_ceiling_and_zero_is_not_unlimited() {
         Err(ShapeRefusal::TooLarge { limit: 0 })
     );
     // above the ceiling it is cut to the ceiling, not raised
-    let many: String = (0..=STRICT_STEPS_CEILING)
-        .map(|n| format!("  - s{n}:\n      call: x:1.0.0@yes\n"))
-        .collect();
+    let many = (0..=STRICT_STEPS_CEILING).fold(String::new(), |mut text, n| {
+        let _ = writeln!(text, "  - s{n}:\n      call: x:1.0.0@yes");
+        text
+    });
     assert_eq!(
         check_strict(&plan(&many), &targets(), usize::MAX),
         Err(ShapeRefusal::TooLarge {
