@@ -4,7 +4,7 @@ Version = tag.
 
 ## Unreleased
 
-(version prepared as 0.5.0, local, not tagged: `fs-workflow-door` `DoorRunner` gains the pub field `owners`, which the semver gate counts as breaking in 0.x)
+(version 0.5.0, not tagged: `fs-workflow-door` `DoorRunner` has private fields and is built by `DoorRunner::new`, which takes the owners table as a required argument; the semver gate counts the change as breaking in 0.x)
 
 - Changed (breaking for `RunRecords` implementers; AI-written, Claude Sonnet 5.5, C9; local, not released; M1 and card N1 of Advisor1): `Op::PutOwn` carries `expect`, the value the caller READ and judged; the host refuses the write when the field holds another one (`moved`), so two writers that both passed the check cannot both win and an ended run never leaves its end state (`MemoryRunRecords` judges the same; `RecordRunStore::move_to` and `finish` pass the state they read). `Plan::read` refuses a `then` (of a step or a case) that names no step of the plan (`BadPart`, part `then`): a typo used to end the run as Done. Rows: `a_stale_state_write_is_refused`, `tests/plan_goto.rs`.
 - Added (AI-written, Claude Sonnet 5.5, C9; local, not released): `fs-workflow-client` `request_of` and `shown_of` (+ `Shown`): the pure half of the display's `ActionStarter` (a press of an offer becomes a `StartRequest` and a `RunInput` about the record of its `OffersScope`; a `RunReport` becomes the text object name `<workflow>.<code>` or a wait). The `ActionStarter` implementer itself (a few lines over `RunWorkflow`) waits: `fs-components-actions` is not in the registry yet and its 0.16.0 stands on interfaces 0.8.6 (C14's 0.17.0 on 0.9.0 is local); two rows in `tests/start_map.rs`.
