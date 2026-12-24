@@ -173,17 +173,17 @@ impl RunWorkflow for Connection {
 
 impl Connection {
     fn runner(&self) -> DoorRunner<'_> {
-        DoorRunner {
-            ports: &self.ports,
-            seat: &self.seat,
-            owners: &self.owners,
-            source: &Files,
-            links: &AppliesLinks,
-            tasks: &self.tasks,
-            targets: &self.targets,
-            budget: Budget::of([(STEPS, 20)]),
-            now: &|| Utc::from_millis(0),
-        }
+        DoorRunner::new(
+            &self.ports,
+            &self.seat,
+            &self.owners,
+            &Files,
+            &AppliesLinks,
+            &self.tasks,
+            &self.targets,
+            Budget::of([(STEPS, 20)]),
+            &|| Utc::from_millis(0),
+        )
     }
 }
 

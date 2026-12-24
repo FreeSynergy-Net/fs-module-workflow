@@ -20,26 +20,58 @@ use sha2::{Digest, Sha256};
 use crate::{RunLinks, WordOwners, bound_word_of, code_of, profile_of, subject_of};
 
 /// One connection's way to run workflows through the door.
+///
+/// The fields are private and the value is made by [`DoorRunner::new`]: a new part of the wiring is then a change of one function, never a
+/// break of every literal (A1, semver of 0.5.0).
 pub struct DoorRunner<'a> {
     /// The door.
-    pub ports: &'a Ports,
+    ports: &'a Ports,
     /// The seat of this connection.
-    pub seat: &'a Seat,
+    seat: &'a Seat,
     /// The owners of the kinds workflows are bound on: the declaration of the module that owns a kind (its `human_only` facts
     /// decide who may start), from the host's installed sheets.
-    pub owners: &'a dyn WordOwners,
+    owners: &'a dyn WordOwners,
     /// The workflow objects.
-    pub source: &'a dyn WorkflowSource,
+    source: &'a dyn WorkflowSource,
     /// The links of started runs (the host's).
-    pub links: &'a dyn RunLinks,
+    links: &'a dyn RunLinks,
     /// The task objects.
-    pub tasks: &'a TaskRegistry,
+    tasks: &'a TaskRegistry,
     /// The call targets of the namespaces.
-    pub targets: &'a CallTargets,
+    targets: &'a CallTargets,
     /// The limits of a run's own plan.
-    pub budget: Budget,
+    budget: Budget,
     /// What time it is (a port; the door takes the instant as an argument).
-    pub now: &'a dyn Fn() -> Utc,
+    now: &'a dyn Fn() -> Utc,
+}
+
+impl<'a> DoorRunner<'a> {
+    /// The runner of one connection, wired whole: no half-wired runner exists.
+    #[must_use]
+    #[allow(clippy::too_many_arguments)] // one constructor for the whole wiring; a builder would allow a runner without its owners
+    pub fn new(
+        ports: &'a Ports,
+        seat: &'a Seat,
+        owners: &'a dyn WordOwners,
+        source: &'a dyn WorkflowSource,
+        links: &'a dyn RunLinks,
+        tasks: &'a TaskRegistry,
+        targets: &'a CallTargets,
+        budget: Budget,
+        now: &'a dyn Fn() -> Utc,
+    ) -> Self {
+        Self {
+            ports,
+            seat,
+            owners,
+            source,
+            links,
+            tasks,
+            targets,
+            budget,
+            now,
+        }
+    }
 }
 
 fn word(text: &str) -> CommandWord {
