@@ -69,6 +69,11 @@ impl FakeDoor {
 }
 
 impl FakeDoor {
+    /// Whether this door's own book knows the handle (never what the caller says about it).
+    pub(crate) fn knows(&self, handle: &crate::RunHandle) -> bool {
+        self.book.lookup(handle).is_some()
+    }
+
     /// What the door would grant, without making a run.
     fn grant(&self, by: &Seat, request: &StartRequest) -> Result<(Permit, u32), Refused> {
         let asked = self.asked(request)?;

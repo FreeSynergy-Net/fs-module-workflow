@@ -248,3 +248,40 @@ fn a_runner_that_does_not_answer_may_run_is_refused() {
         Err(Refused::Forbidden(_))
     ));
 }
+
+/// The rule: `may_run` is for persons. The fake refuses the seat of a known run by itself, as the real door does; a handle the door
+/// does not know is still refused as `unknown-run`.
+#[test]
+fn may_run_is_for_persons_and_a_run_seat_is_refused_by_itself() {
+    let runner = runner();
+    let link = runner
+        .start(&Seat::Person, &ask("object.update.direct"))
+        .expect("a run");
+    assert_eq!(
+        wait(runner.may_run(&ask("object.update.direct"), Some(link.handle()))),
+        Err(Refused::Forbidden("may-run-is-for-persons"))
+    );
+    let forged = fs_workflow_client::HandleBook::new().issue(kit::permit(&["run.start"], 9), 0);
+    assert_eq!(
+        wait(runner.may_run(&ask("object.update.direct"), Some(forged.handle()))),
+        Err(Refused::Forbidden("unknown-run"))
+    );
+    assert_eq!(
+        wait(runner.may_run(&ask("object.update.direct"), None)),
+        Ok(())
+    );
+}
+
+/// The door's own book answers first: a forged handle plus a workflow whose profile the door does not know is `unknown-run`, as at the real
+/// door (never `unknown-profile`, never the run-seat refusal).
+#[test]
+fn a_forged_handle_is_unknown_run_even_when_the_workflow_names_an_unknown_profile() {
+    let door = kit::door(kit::permit(&["records.read", "run.start"], 10), 3)
+        .with_workflow(name("w.flow"), word("nope"));
+    let runner = FakeRunner::new(door, Seat::Person);
+    let forged = fs_workflow_client::HandleBook::new().issue(kit::permit(&["run.start"], 9), 0);
+    assert_eq!(
+        wait(runner.may_run(&ask("w.flow"), Some(forged.handle()))),
+        Err(Refused::Forbidden("unknown-run"))
+    );
+}

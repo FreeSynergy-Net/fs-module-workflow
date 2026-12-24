@@ -137,6 +137,15 @@ impl RunWorkflow for FakeRunner {
         request: &StartRequest,
         within: Option<&RunHandle>,
     ) -> Result<(), Refused> {
-        self.door.may_start(&self.seat(within), request)
+        // The rule: `may_run` is for persons, as at the real door: the door's own book answers first (a handle it does not know is
+        // `unknown-run`), a known run's seat is refused by itself, and a clearance is asked only for a person.
+        if let Some(handle) = within {
+            return Err(if self.door.knows(handle) {
+                Refused::Forbidden("may-run-is-for-persons")
+            } else {
+                Refused::Forbidden("unknown-run")
+            });
+        }
+        self.door.may_start(&self.seat(None), request)
     }
 }
