@@ -1,0 +1,108 @@
+//! The strict shape of a workflow that stores a combined operator or a guard (strict-shape card; A3 paper, user decision 24.12.):
+//! read-only (every `call` asks a decision), no `do`, no `set`, no loop (every jump goes forward), bounded, never empty.
+
+mod support;
+
+use fs_kernel_types::CheckedName as _;
+use fs_workflow_run::kit::fake::targets;
+use fs_workflow_run::{
+    CallTargets, Plan, STRICT_STEPS_CEILING, ShapeRefusal, TaskStep, check_strict,
+};
+use support::parsed;
+
+fn plan(steps: &str) -> Plan {
+    Plan::read(&parsed(steps)).expect("a plan")
+}
+
+fn strict(text: &str) -> Result<(), ShapeRefusal> {
+    check_strict(&plan(text), &targets(), STRICT_STEPS_CEILING)
+}
+
+const ASK: &str = "  - ask:\n      call: x:1.0.0@yes\n";
+
+#[test]
+fn a_chain_of_operator_calls_with_forward_jumps_is_strict() {
+    let steps = format!(
+        "{ASK}  - gate:\n      switch:\n        - ok:\n            when: '${{ $context.ask.answer == \"yes\" }}'\n            then: last\n  - last:\n      call: x:1.0.0@no\n"
+    );
+    assert_eq!(strict(&steps), Ok(()));
+}
+
+#[test]
+fn a_call_to_a_module_command_is_refused_it_could_write() {
+    let steps = format!("{ASK}  - act:\n      call: object.update:0.0.1@fs\n");
+    assert!(matches!(
+        strict(&steps),
+        Err(ShapeRefusal::NotAnOperator { step }) if step.as_str() == "act"
+    ));
+}
+
+#[test]
+fn a_do_and_a_set_are_not_allowed() {
+    let nested = "  - a:\n      do:\n        - b:\n            call: x:1.0.0@yes\n";
+    assert!(matches!(
+        strict(nested),
+        Err(ShapeRefusal::KindNotAllowed { .. })
+    ));
+    let keeps = format!("{ASK}  - keep:\n      set:\n        n: 1\n");
+    assert!(matches!(
+        strict(&keeps),
+        Err(ShapeRefusal::KindNotAllowed { .. })
+    ));
+}
+
+#[test]
+fn a_jump_back_or_to_itself_is_a_loop_and_is_refused() {
+    let back = format!("{ASK}  - again:\n      call: x:1.0.0@yes\n      then: ask\n");
+    assert!(matches!(
+        strict(&back),
+        Err(ShapeRefusal::BackJump { step }) if step.as_str() == "again"
+    ));
+    let own = "  - one:\n      call: x:1.0.0@yes\n      then: one\n";
+    assert!(matches!(strict(own), Err(ShapeRefusal::BackJump { .. })));
+}
+
+#[test]
+fn an_empty_plan_is_refused_never_a_pass_by_emptiness() {
+    let empty = Plan::new(
+        fs_kernel_types::WorkflowName::parse("strict-empty").expect("a name"),
+        Vec::<TaskStep>::new(),
+    );
+    assert_eq!(
+        check_strict(&empty, &targets(), STRICT_STEPS_CEILING),
+        Err(ShapeRefusal::Empty)
+    );
+}
+
+#[test]
+fn the_limit_only_lowers_the_ceiling_and_zero_is_not_unlimited() {
+    let two = format!("{ASK}  - more:\n      call: x:1.0.0@no\n");
+    let two = plan(&two);
+    assert_eq!(
+        check_strict(&two, &targets(), 1),
+        Err(ShapeRefusal::TooLarge { limit: 1 })
+    );
+    assert_eq!(
+        check_strict(&two, &targets(), 0),
+        Err(ShapeRefusal::TooLarge { limit: 0 })
+    );
+    // above the ceiling it is cut to the ceiling, not raised
+    let many: String = (0..=STRICT_STEPS_CEILING)
+        .map(|n| format!("  - s{n}:\n      call: x:1.0.0@yes\n"))
+        .collect();
+    assert_eq!(
+        check_strict(&plan(&many), &targets(), usize::MAX),
+        Err(ShapeRefusal::TooLarge {
+            limit: STRICT_STEPS_CEILING
+        })
+    );
+}
+
+#[test]
+fn a_target_set_without_operators_refuses_every_call() {
+    let steps = ASK;
+    assert!(matches!(
+        check_strict(&plan(steps), &CallTargets::new(), STRICT_STEPS_CEILING),
+        Err(ShapeRefusal::NotAnOperator { .. })
+    ));
+}
