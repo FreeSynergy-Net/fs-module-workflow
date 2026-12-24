@@ -21,13 +21,14 @@ fake = []
 fs-workflow = { version = "0.5.0", path = "../fs-workflow", registry = "freesynergy" }
 fs-workflow-run = { version = "0.5.0", path = "../fs-workflow-run", registry = "freesynergy" }
 fs-workflow-import-swf = { version = "0.5.0", path = "../fs-workflow-import-swf", registry = "freesynergy" }
-fs-kernel-interfaces = { version = "0.8.6", registry = "freesynergy" }
+fs-kernel-interfaces = { version = "0.9.0", registry = "freesynergy" }
 fs-kernel-types = { version = "0.2.6", registry = "freesynergy" }
-fs-object-host = { version = "0.4.5", registry = "freesynergy" }
-fs-record-words = { version = "0.14.4", registry = "freesynergy" }
+fs-object-host = { version = "0.5.1", registry = "freesynergy" }
+fs-record-words = { version = "0.16.0", registry = "freesynergy" }
 serde_json = "1"
-fs-kernel-formats = { version = "0.8.6", registry = "freesynergy" }
+fs-kernel-formats = { version = "0.8.7", registry = "freesynergy" }
 
 [dev-dependencies]
 fs-workflow-host = { path = ".", features = ["fake"] }
 fs-workflow-run = { version = "0.5.0", path = "../fs-workflow-run", registry = "freesynergy", features = ["conformance"] }
+fs-kernel-way = { version = "0.15.1", registry = "freesynergy", features = ["fake"] }
