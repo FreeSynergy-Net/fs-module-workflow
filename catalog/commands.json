@@ -360,5 +360,5 @@
   "module": "workflow",
   "rights": "owner-only",
   "scope": "own-contract",
-  "version": "0.4.2"
+  "version": "0.5.0"
 }

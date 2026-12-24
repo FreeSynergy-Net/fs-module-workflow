@@ -17,9 +17,9 @@ name = "fs-workflow-service"
 path = "src/main.rs"
 
 [dependencies]
-fs-workflow = { version = "0.4.2", path = "../fs-workflow", registry = "freesynergy" }
-fs-workflow-run = { version = "0.4.2", path = "../fs-workflow-run", registry = "freesynergy" }
-fs-workflow-import-swf = { version = "0.4.2", path = "../fs-workflow-import-swf", registry = "freesynergy" }
+fs-workflow = { version = "0.5.0", path = "../fs-workflow", registry = "freesynergy" }
+fs-workflow-run = { version = "0.5.0", path = "../fs-workflow-run", registry = "freesynergy" }
+fs-workflow-import-swf = { version = "0.5.0", path = "../fs-workflow-import-swf", registry = "freesynergy" }
 fs-rpc = { version = "0.17.0", registry = "freesynergy" }
 fs-kernel-rights = { version = "0.16.0", registry = "freesynergy" }
 fs-trusted-path = { version = "0.14.4", registry = "freesynergy" }
