@@ -56,6 +56,10 @@ field = [
   { name = "family", basic = "key", read_only = true, label = "workflow.family" },
   { name = "status", basic = "choice", choices = ["runnable", "description-only"], read_only = true, label = "workflow.status" },
   { name = "foreignCount", basic = "integer", read_only = true, label = "workflow.foreign-count" },
+  # The shipped layer keeps these three (the codec of fs-workflow-host writes them); read only, never in the own layer.
+  { name = "foreign", basic = "multilineText", multiple = true, read_only = true, label = "workflow.foreign" },
+  { name = "shippedVersion", basic = "text", read_only = true, label = "workflow.shipped-version" },
+  { name = "metadata", basic = "multilineText", multiple = true, read_only = true, label = "workflow.metadata" },
   { name = "body", basic = "text", read_only = true, label = "workflow.body" },
 ]
 

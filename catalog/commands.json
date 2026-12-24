@@ -120,6 +120,26 @@
           "read_only": true
         },
         {
+          "basic": "multilineText",
+          "label": "workflow.foreign",
+          "multiple": true,
+          "name": "foreign",
+          "read_only": true
+        },
+        {
+          "basic": "text",
+          "label": "workflow.shipped-version",
+          "name": "shippedVersion",
+          "read_only": true
+        },
+        {
+          "basic": "multilineText",
+          "label": "workflow.metadata",
+          "multiple": true,
+          "name": "metadata",
+          "read_only": true
+        },
+        {
           "basic": "text",
           "label": "workflow.body",
           "name": "body",
