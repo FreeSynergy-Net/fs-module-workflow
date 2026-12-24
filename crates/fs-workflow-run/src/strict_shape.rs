@@ -32,6 +32,12 @@ pub enum ShapeRefusal {
         /// The step at which that path ends.
         step: StepId,
     },
+    /// An operator call is not followed at once by a switch with a case for `yes`, `no` AND `open`: the same rule the runner applies
+    /// before it starts (the decision guard), so a stored guard fails when it is made, never first at run time.
+    DecisionNotCovered {
+        /// The call.
+        step: StepId,
+    },
     /// More steps than the limit (the ceiling in code or the lower limit given).
     TooLarge {
         /// The limit that was crossed.
@@ -75,7 +81,10 @@ pub fn check_strict(plan: &Plan, targets: &CallTargets, limit: usize) -> Result<
     if plan.steps.iter().all(|step| step.key.as_str() != "call") {
         return Err(ShapeRefusal::NoDecision);
     }
-    every_path_asks(plan)
+    every_path_asks(plan)?;
+    crate::decision_guard::check(plan, targets).map_err(|why| ShapeRefusal::DecisionNotCovered {
+        step: why.step().clone(),
+    })
 }
 
 /// Whether the plan, read as a forward graph (every jump goes forward: checked before), asks at least one decision on EVERY path

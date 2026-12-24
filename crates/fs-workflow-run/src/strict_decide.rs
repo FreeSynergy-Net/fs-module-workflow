@@ -90,7 +90,14 @@ pub async fn decide_strict(
         .await;
     match report.outcome {
         RunOutcome::Refused { at, why } => return Err(NoVerdict::Refused { at, why }),
-        RunOutcome::Finished | RunOutcome::Waiting(_) => {}
+        // a strict guard never pauses: waiting is no verdict
+        RunOutcome::Waiting(_) => {
+            return Err(NoVerdict::Refused {
+                at: report.trace.last().map(|t| t.step.clone()),
+                why: Box::new(Refusal::saying(&kinds::UNSUPPORTED, "strict-waits")),
+            });
+        }
+        RunOutcome::Finished => {}
     }
     // the answer of the last step that asked one, on the path that was taken
     report

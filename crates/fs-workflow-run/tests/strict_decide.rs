@@ -58,26 +58,64 @@ fn a_plan_that_is_not_strict_is_refused_as_a_whole_and_never_run() {
 }
 
 #[test]
-fn a_switch_that_no_case_fits_is_a_refusal_not_a_pass() {
-    // the answer is `no`, the only case wants `yes`: the run is refused, never "no guard"
+fn a_switch_that_covers_no_answer_of_its_call_is_refused_as_a_whole_not_a_pass() {
+    // the only case wants `yes`, the call may answer `no`: the shape check refuses the plan when it is made, never "no guard" at run time
     let steps = format!(
         "  - first:\n      call: x:1.0.0@no\n  - gate:\n      switch:\n        - ok:\n{WHEN_YES}            then: second\n  - second:\n      call: x:1.0.0@yes\n"
     );
-    assert!(matches!(decide(&steps), Err(NoVerdict::Refused { .. })));
+    assert!(matches!(
+        decide(&steps),
+        Err(NoVerdict::Shape(ShapeRefusal::DecisionNotCovered { .. }))
+    ));
 }
 
 #[test]
-fn an_open_answer_decides_open_never_yes() {
-    let verdict = decide(&and_chain("open")).unwrap_or_else(|e| panic!("{e:?}"));
-    assert_eq!(verdict.answer, Answer::Open);
-    assert_eq!(verdict.by.as_str(), "first");
+fn an_open_answer_is_no_verdict_the_walk_waits_and_a_strict_guard_never_pauses() {
+    // `Open` is never `Yes`: the run waits, and waiting is a refusal here (fail closed), never the answer of an earlier call
+    match decide(&and_chain("open")) {
+        Err(NoVerdict::Refused { at, .. }) => {
+            assert_eq!(at.as_ref().map(|s| s.as_str()), Some("first"))
+        }
+        other => panic!("{other:?}"),
+    }
 }
 
 #[test]
-fn an_operator_answer_no_case_covers_is_refused_before_any_step() {
-    // the case for `open` is missing: the registry refuses the plan, so an uncovered answer can never decide anything
+fn an_operator_answer_no_case_covers_is_refused_when_the_plan_is_checked() {
+    // the case for `open` is missing: check_strict carries the runner's rule, so an uncovered answer can never decide anything
     let steps = format!(
         "  - first:\n      call: x:1.0.0@yes\n  - gate:\n      switch:\n        - ok:\n{WHEN_YES}            then: second\n        - stop:\n{WHEN_NO}            then: end\n  - second:\n      call: x:1.0.0@yes\n"
     );
-    assert!(matches!(decide(&steps), Err(NoVerdict::Refused { .. })));
+    assert!(matches!(
+        decide(&steps),
+        Err(NoVerdict::Shape(ShapeRefusal::DecisionNotCovered { .. }))
+    ));
+}
+
+fn case(word: &str, of: &str, then: &str) -> String {
+    format!(
+        "        - {word}_{of}:\n            when: '${{ $context.{of}.answer == \"{word}\" }}'\n            then: {then}\n"
+    )
+}
+
+/// A call is skipped by a jump, and a later switch reads it: its answer is still `open`, no case fits, the walk WAITS. That is no
+/// verdict: the answer of the call that did run (`yes`) must never be taken for the verdict of the plan.
+#[test]
+fn a_walk_that_waits_on_a_skipped_call_is_refused_never_the_answer_of_an_earlier_call() {
+    let steps = format!(
+        "  - first:\n      call: x:1.0.0@yes\n  - g1:\n      switch:\n{}{}{}  - skipped:\n      call: x:1.0.0@yes\n  - s_skipped:\n      switch:\n{}{}{}  - g2:\n      switch:\n{}{}",
+        case("yes", "first", "g2"),
+        case("no", "first", "end"),
+        case("open", "first", "end"),
+        case("yes", "skipped", "end"),
+        case("no", "skipped", "end"),
+        case("open", "skipped", "end"),
+        case("yes", "skipped", "end"),
+        case("no", "skipped", "end"),
+    );
+    assert!(
+        matches!(decide(&steps), Err(NoVerdict::Refused { .. })),
+        "{:?}",
+        decide(&steps)
+    );
 }

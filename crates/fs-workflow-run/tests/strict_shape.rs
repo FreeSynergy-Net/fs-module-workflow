@@ -21,12 +21,41 @@ fn strict(text: &str) -> Result<(), ShapeRefusal> {
 
 const ASK: &str = "  - ask:\n      call: x:1.0.0@yes\n";
 
+/// A switch right after the call `of` (named `id`) with a case for each of yes, no and open, all ending the walk: the runner demands
+/// this after EVERY operator call, the last one too, and `check_strict` demands it the same, so a stored guard fails when it is made.
+fn covered(id: &str, of: &str) -> String {
+    let case = |word: &str| {
+        format!(
+            "        - {word}:\n            when: '${{ $context.{of}.answer == \"{word}\" }}'\n            then: end\n"
+        )
+    };
+    format!(
+        "  - {id}:\n      switch:\n{}{}{}",
+        case("yes"),
+        case("no"),
+        case("open")
+    )
+}
+
 #[test]
 fn a_chain_of_operator_calls_with_forward_jumps_is_strict() {
     let steps = format!(
-        "{ASK}  - gate:\n      switch:\n        - ok:\n            when: '${{ $context.ask.answer == \"yes\" }}'\n            then: last\n  - last:\n      call: x:1.0.0@no\n"
+        "{ASK}  - gate:\n      switch:\n        - ok:\n            when: '${{ $context.ask.answer == \"yes\" }}'\n            then: last\n        - no:\n            when: '${{ $context.ask.answer == \"no\" }}'\n            then: end\n        - open:\n            when: '${{ $context.ask.answer == \"open\" }}'\n            then: end\n  - last:\n      call: x:1.0.0@no\n{}",
+        covered("fin", "last")
     );
     assert_eq!(strict(&steps), Ok(()));
+}
+
+#[test]
+fn the_last_call_without_a_switch_that_covers_yes_no_and_open_is_refused_at_make_time() {
+    // the same plan as above, but nothing follows the last call: the runner would refuse it first at run time
+    let steps = format!(
+        "{ASK}  - gate:\n      switch:\n        - ok:\n            when: '${{ $context.ask.answer == \"yes\" }}'\n            then: last\n        - no:\n            when: '${{ $context.ask.answer == \"no\" }}'\n            then: end\n        - open:\n            when: '${{ $context.ask.answer == \"open\" }}'\n            then: end\n  - last:\n      call: x:1.0.0@no\n"
+    );
+    assert!(matches!(
+        strict(&steps),
+        Err(ShapeRefusal::DecisionNotCovered { step }) if step.as_str() == "last"
+    ));
 }
 
 #[test]
@@ -142,7 +171,9 @@ fn a_case_that_skips_the_only_call_is_refused_at_the_step_that_ends() {
 #[test]
 fn a_switch_whose_every_case_reaches_a_call_is_strict() {
     let steps = format!(
-        "  - gate:\n      switch:\n        - a:\n{ASKED}            then: one\n        - b:\n{ASKED}            then: two\n  - one:\n      call: x:1.0.0@yes\n      then: end\n  - two:\n      call: x:1.0.0@no\n"
+        "  - gate:\n      switch:\n        - a:\n{ASKED}            then: one\n        - b:\n{ASKED}            then: two\n  - one:\n      call: x:1.0.0@yes\n{}  - two:\n      call: x:1.0.0@no\n{}",
+        covered("one_s", "one"),
+        covered("two_s", "two")
     );
     assert_eq!(strict(&steps), Ok(()));
 }
