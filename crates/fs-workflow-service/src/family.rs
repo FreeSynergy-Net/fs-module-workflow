@@ -38,7 +38,7 @@ mod tests {
     #[test]
     fn the_first_word_is_the_family() {
         assert_eq!(family("object.create.direct"), "object");
-        assert_eq!(family("game.move.shown"), "game");
+        assert_eq!(family("build.make.direct"), "build");
     }
 
     /// Row `family.hyphen`: the shipped flows are hyphenated; the first word is the family.

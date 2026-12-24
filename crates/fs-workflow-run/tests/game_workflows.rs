@@ -1,6 +1,6 @@
 //! The `game.*` and `encounter.*` workflows (CUT-3d-games-and-makers section 4, A2 M1 + M2) are DATA files of the module:
 //! the state of a move is decided and committed as ONE unit; the show plays only AFTER the commit and never undoes it.
-//! Written red first: the files do not exist yet.
+//! The files are TEST FIXTURES (`tests/fixtures/game/`), not shipped: the package carries only the generic `object.*` flows.
 
 use std::cell::RefCell;
 use std::fs;
@@ -22,7 +22,7 @@ use fs_workflow_run::{
     RunOutcome, Runner, Sort, TaskRegistry, namespaces,
 };
 
-const WORKFLOWS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../workflows");
+const WORKFLOWS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/game");
 
 /// (file name, bound kind, word): the game rules are on a `Match`, the three encounter shows on an `Encounter`.
 const GAME: [(&str, &str, &str); 4] = [
