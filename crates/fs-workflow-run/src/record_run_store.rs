@@ -9,16 +9,17 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the one refusal type of the contract
 
-use fs_kernel_decision::Answer;
+use crate::record_codec::{
+    answer_word, broken, check_pairs, end_word, phase_of, read_back, state_in, state_word, text,
+};
 use fs_kernel_interfaces::module::{Refusal, kinds};
 use fs_kernel_interfaces::object::ProfileRef;
 use fs_kernel_types::{CheckedName as _, WorkflowName};
-use fs_workflow::{MetadataValue, StepId, StepKindWord};
+use fs_workflow::{MetadataValue, StepId};
 
 use crate::{
-    FieldName, Given, NewRecord, Op, RUN_KIND, RecordName, RunHistory, RunId, RunOrigin,
-    RunRecords, RunState, RunStore, STEP_KIND, Stamp, StepEnd, StepRecord, StepResult, Stored,
-    StoredRecord, WorkflowDigest,
+    Given, NewRecord, Op, RUN_KIND, RecordName, RunHistory, RunId, RunOrigin, RunRecords, RunState,
+    RunStore, STEP_KIND, Stamp, StepRecord, Stored, StoredRecord, WorkflowDigest,
 };
 
 /// The run store over the host's records.
@@ -40,50 +41,6 @@ impl<R: RunRecords> RecordRunStore<R> {
     }
 }
 
-fn text(value: &str) -> Given {
-    Given::Value(MetadataValue::Text(value.to_owned()))
-}
-
-fn broken(detail: &str) -> Refusal {
-    Refusal::saying(&kinds::BAD_ARGUMENTS, detail)
-}
-
-fn state_word(state: RunState) -> &'static str {
-    match state {
-        RunState::Running => "running",
-        RunState::Waiting => "waiting",
-        RunState::Done => "done",
-        RunState::Refused => "refused",
-    }
-}
-
-fn state_of(word: &str) -> Option<RunState> {
-    [
-        RunState::Running,
-        RunState::Waiting,
-        RunState::Done,
-        RunState::Refused,
-    ]
-    .into_iter()
-    .find(|s| state_word(*s) == word)
-}
-
-fn end_word(end: StepEnd) -> &'static str {
-    match end {
-        StepEnd::Continued => "continued",
-        StepEnd::Waiting => "waiting",
-        StepEnd::Refused => "refused",
-    }
-}
-
-fn answer_word(answer: Answer) -> &'static str {
-    match answer {
-        Answer::Yes => "yes",
-        Answer::No => "no",
-        Answer::Open => "open",
-    }
-}
-
 impl<R: RunRecords> RecordRunStore<R> {
     /// The stored run record (M2: from the store, every call).
     async fn run_record(&self, run: &RunId) -> Result<StoredRecord, Refusal> {
@@ -99,83 +56,6 @@ impl<R: RunRecords> RecordRunStore<R> {
             .referring(STEP_KIND, "run", &RecordName::of(run.as_str()))
             .await
     }
-}
-
-fn state_in(record: &StoredRecord) -> Result<RunState, Refusal> {
-    record
-        .text("state")
-        .and_then(state_of)
-        .ok_or_else(|| broken("bad-run-record"))
-}
-
-/// What one stored step record says, read once.
-struct Phase<'a> {
-    record: &'a StoredRecord,
-    started: bool,
-    position: i64,
-}
-
-fn phase_of(record: &StoredRecord) -> Result<Phase<'_>, Refusal> {
-    let started = match record.text("phase") {
-        Some("started") => true,
-        Some("finished") => false,
-        _ => return Err(broken("bad-step-phase")),
-    };
-    let position = record
-        .whole("position")
-        .filter(|p| *p >= 1)
-        .ok_or_else(|| broken("bad-step-position"))?;
-    Ok(Phase {
-        record,
-        started,
-        position,
-    })
-}
-
-fn step_and_key(record: &StoredRecord) -> Result<(StepId, StepKindWord), Refusal> {
-    let step = record
-        .text("step")
-        .and_then(|t| StepId::parse(t).ok())
-        .ok_or_else(|| broken("bad-step-name"))?;
-    let key = record
-        .text("key")
-        .and_then(|t| StepKindWord::parse(t).ok())
-        .ok_or_else(|| broken("bad-step-key"))?;
-    Ok((step, key))
-}
-
-fn read_back(phase: &Phase<'_>) -> Result<StepRecord, Refusal> {
-    let (step, key) = step_and_key(phase.record)?;
-    if phase.started {
-        return Ok(StepRecord::Started { step, key });
-    }
-    let end = match phase.record.text("end") {
-        Some("continued") => StepEnd::Continued,
-        Some("waiting") => StepEnd::Waiting,
-        Some("refused") => StepEnd::Refused,
-        _ => return Err(broken("bad-step-end")),
-    };
-    let answer = match phase.record.text("answer") {
-        None => None,
-        Some("yes") => Some(Answer::Yes),
-        Some("no") => Some(Answer::No),
-        Some("open") => Some(Answer::Open),
-        Some(_) => return Err(broken("bad-step-answer")),
-    };
-    let mut result = StepResult::none();
-    for (name, value) in &phase.record.parts {
-        let field = FieldName::parse(name).ok_or_else(|| broken("bad-result-name"))?;
-        result = result
-            .with(field, value.clone())
-            .ok_or_else(|| broken("double-result-field"))?;
-    }
-    Ok(StepRecord::Finished {
-        step,
-        key,
-        end,
-        answer,
-        result,
-    })
 }
 
 impl<R: RunRecords> RunStore for RecordRunStore<R> {
@@ -372,38 +252,4 @@ impl<R: RunRecords> RecordRunStore<R> {
             .max()
             .ok_or_else(|| Refusal::saying(&kinds::FORBIDDEN, "no open step to finish"))
     }
-}
-
-/// M3: started positions are 1..n without a gap or a duplicate; every finished has its started (same step) and none has two.
-fn check_pairs(phases: &[Phase<'_>]) -> Result<(), Refusal> {
-    let mut started: Vec<i64> = phases
-        .iter()
-        .filter(|p| p.started)
-        .map(|p| p.position)
-        .collect();
-    started.sort_unstable();
-    if started
-        .iter()
-        .zip(1_i64..)
-        .any(|(position, expected)| *position != expected)
-    {
-        return Err(broken("gap-or-duplicate-position"));
-    }
-    let mut seen = Vec::new();
-    for finished in phases.iter().filter(|p| !p.started) {
-        let Some(begin) = phases
-            .iter()
-            .find(|p| p.started && p.position == finished.position)
-        else {
-            return Err(broken("finished-without-started"));
-        };
-        if begin.record.text("step") != finished.record.text("step") {
-            return Err(broken("finished-of-another-step"));
-        }
-        if seen.contains(&finished.position) {
-            return Err(broken("double-finished"));
-        }
-        seen.push(finished.position);
-    }
-    Ok(())
 }

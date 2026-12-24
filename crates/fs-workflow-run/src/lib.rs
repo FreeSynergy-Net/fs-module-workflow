@@ -33,6 +33,7 @@ mod layer_store;
 mod namespaces;
 mod operator_target;
 mod outcome;
+mod record_codec;
 mod record_run_store;
 mod resolved_source;
 mod result;
