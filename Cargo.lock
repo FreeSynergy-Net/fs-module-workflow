@@ -804,34 +804,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "fs-components-mf2"
-version = "0.16.1"
-source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "b0c0a94592fcf265334bc027060bafc43cefbf5f6ce61fc4b8ffdbb1daa5e878"
-dependencies = [
- "fs-components-words",
- "fs-kernel-types",
- "icu_calendar",
- "icu_datetime",
- "icu_locale",
- "icu_provider",
- "icu_provider_blob",
- "mf2",
- "mf2-catalog",
-]
-
-[[package]]
-name = "fs-components-words"
-version = "0.16.1"
-source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "1ef53a4c9afb454413c4eb4f3fd2df791c1abe87a46336b68ced8bee851dd09d"
-dependencies = [
- "fs-kernel-types",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "fs-jscalendar"
 version = "0.2.1"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
@@ -921,6 +893,23 @@ dependencies = [
  "semver",
  "serde_json",
  "toml 0.8.23",
+]
+
+[[package]]
+name = "fs-kernel-mf2"
+version = "0.17.1"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "71d4602a888fa7a465b7c9c533931b7f82ee84762c6eb5f2331992e6619ee0a4"
+dependencies = [
+ "fs-kernel-types",
+ "fs-kernel-words",
+ "icu_calendar",
+ "icu_datetime",
+ "icu_locale",
+ "icu_provider",
+ "icu_provider_blob",
+ "mf2",
+ "mf2-catalog",
 ]
 
 [[package]]
@@ -1071,6 +1060,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-kernel-words"
+version = "0.17.1"
+source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
+checksum = "9ace997405f51ac067f511ee000e0c40653c3a2568b84ef84faede0adf830489"
+dependencies = [
+ "fs-kernel-types",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "fs-object-host"
 version = "0.5.1"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
@@ -1204,9 +1204,9 @@ name = "fs-workflow"
 version = "0.5.0"
 dependencies = [
  "fs-actor-kinds",
- "fs-components-mf2",
  "fs-kernel-formats",
  "fs-kernel-interfaces",
+ "fs-kernel-mf2",
  "fs-kernel-types",
  "serde_json",
 ]

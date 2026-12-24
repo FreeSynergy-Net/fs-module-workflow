@@ -22,4 +22,4 @@ fs-kernel-formats = { version = "0.8.7", registry = "freesynergy" }
 [dev-dependencies]
 serde_json = "1"
 # The pairing check of the texts (en/de, same variables).
-fs-components-mf2 = { version = "0.16", registry = "freesynergy", features = ["compile"] }
+fs-kernel-mf2 = { version = "0.17.1", registry = "freesynergy", features = ["compile"] }
