@@ -114,3 +114,35 @@ fn a_plan_of_only_switches_asks_no_decision_and_is_refused() {
     let steps = "  - gate:\n      switch:\n        - ok:\n            when: '${ $context.gate.answer == \"yes\" }'\n            then: end\n";
     assert_eq!(strict(steps), Err(ShapeRefusal::NoDecision));
 }
+
+const ASKED: &str = "            when: '${ $context.ask.answer == \"yes\" }'\n";
+
+#[test]
+fn a_first_switch_that_jumps_past_the_only_call_to_the_end_is_refused() {
+    let steps = format!(
+        "  - gate:\n      switch:\n        - ok:\n{ASKED}            then: end\n  - ask:\n      call: x:1.0.0@yes\n"
+    );
+    assert!(matches!(
+        strict(&steps),
+        Err(ShapeRefusal::PathWithoutDecision { step }) if step.as_str() == "gate"
+    ));
+}
+
+#[test]
+fn a_case_that_skips_the_only_call_is_refused_at_the_step_that_ends() {
+    let steps = format!(
+        "  - gate:\n      switch:\n        - skip:\n{ASKED}            then: tail\n        - go:\n{ASKED}            then: ask\n  - ask:\n      call: x:1.0.0@yes\n      then: tail\n  - tail:\n      switch:\n        - done:\n{ASKED}            then: end\n"
+    );
+    assert!(matches!(
+        strict(&steps),
+        Err(ShapeRefusal::PathWithoutDecision { step }) if step.as_str() == "tail"
+    ));
+}
+
+#[test]
+fn a_switch_whose_every_case_reaches_a_call_is_strict() {
+    let steps = format!(
+        "  - gate:\n      switch:\n        - a:\n{ASKED}            then: one\n        - b:\n{ASKED}            then: two\n  - one:\n      call: x:1.0.0@yes\n      then: end\n  - two:\n      call: x:1.0.0@no\n"
+    );
+    assert_eq!(strict(&steps), Ok(()));
+}

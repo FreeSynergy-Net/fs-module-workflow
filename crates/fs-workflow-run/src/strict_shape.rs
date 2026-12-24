@@ -27,6 +27,11 @@ pub enum ShapeRefusal {
     Empty,
     /// The plan has steps but no `call`: it would answer without asking any decision (a guard that always passes).
     NoDecision,
+    /// A path from the first step to an end passes no `call`: a branch that is true without any question (guard rules G1/G2).
+    PathWithoutDecision {
+        /// The step at which that path ends.
+        step: StepId,
+    },
     /// More steps than the limit (the ceiling in code or the lower limit given).
     TooLarge {
         /// The limit that was crossed.
@@ -70,7 +75,56 @@ pub fn check_strict(plan: &Plan, targets: &CallTargets, limit: usize) -> Result<
     if plan.steps.iter().all(|step| step.key.as_str() != "call") {
         return Err(ShapeRefusal::NoDecision);
     }
-    Ok(())
+    every_path_asks(plan)
+}
+
+/// Whether the plan, read as a forward graph (every jump goes forward: checked before), asks at least one decision on EVERY path
+/// from the first step to an end. A `call` asks; a `switch` leaves by its cases only (no case fits: the run is refused, it never
+/// ends), so a switch asks when every case leaves into a step that asks; an end reached before any call does not.
+fn every_path_asks(plan: &Plan) -> Result<(), ShapeRefusal> {
+    let steps = &plan.steps;
+    let exit = |from: usize, next: &Next, asks: &[bool]| -> Option<usize> {
+        // the place the run goes to; `None` is an end
+        match next {
+            Next::End => None,
+            Next::Continue => (from + 1 < steps.len()).then_some(from + 1),
+            Next::Goto(id) => plan.index_of(id),
+        }
+        .filter(|place| *place < asks.len())
+    };
+    let mut asks = vec![false; steps.len()];
+    for place in (0..steps.len()).rev() {
+        asks[place] = if steps[place].key.as_str() == "call" {
+            true
+        } else {
+            // every case must go on into a step that asks; an end (None) does not
+            steps[place]
+                .cases
+                .iter()
+                .all(|case| exit(place, &case.then, &asks).is_some_and(|to| asks[to]))
+        };
+    }
+    if asks.first().copied().unwrap_or(false) {
+        return Ok(());
+    }
+    // name the step where the first path without a question ends
+    let mut at = 0;
+    loop {
+        let step = &steps[at];
+        let leaving = step
+            .cases
+            .iter()
+            .map(|case| exit(at, &case.then, &asks))
+            .find(|to| to.is_none_or(|to| !asks[to]));
+        match leaving {
+            Some(Some(to)) => at = to,
+            _ => {
+                return Err(ShapeRefusal::PathWithoutDecision {
+                    step: step.id.clone(),
+                });
+            }
+        }
+    }
 }
 
 fn step_is_strict(
