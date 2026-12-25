@@ -9,7 +9,10 @@ pub const FILE_LIMIT_BYTES: u64 = 4 * 1024 * 1024;
 
 /// The text of `path`: a REGULAR file only (a link, a FIFO or a device is refused, never opened) and at most
 /// [`FILE_LIMIT_BYTES`].
-pub(crate) fn bounded_text(path: &Path) -> Result<String, String> {
+///
+/// # Errors
+/// The sentence why the file is not read: not a regular file, too large, not UTF-8, or the error of the open or the read.
+pub fn bounded_text(path: &Path) -> Result<String, String> {
     let kind = std::fs::symlink_metadata(path).map_err(|e| e.to_string())?;
     if !kind.is_file() {
         return Err("not a regular file (a link, pipe or device is not read)".to_owned());

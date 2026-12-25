@@ -27,7 +27,7 @@ mod swf_yaml;
 mod walker;
 
 pub use aliases::AliasTable;
-pub use bounded::FILE_LIMIT_BYTES;
+pub use bounded::{FILE_LIMIT_BYTES, bounded_text};
 pub use check::{FileCheck, StepCheck, SwfCheck};
 pub use directory::{Imported, import_dir, import_dir_flat, import_shipped};
 pub use flatten::flatten;

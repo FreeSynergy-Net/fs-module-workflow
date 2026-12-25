@@ -2,15 +2,18 @@
 //! (`*.toml`, the file format of shipped flows) beside the Serverless Workflow form (`*.yaml`, foreign input). One owner per flow name
 //! across both forms: a name brought by more than one file is refused for EVERY file that brings it, and each refusal names all of them.
 //!
-//! Only the install calls it, so the short form is read as the package host's (`Origin::PackageHost`: a file may name its program with
-//! `for`). Reads files and writes nothing.
+//! Only the install calls it, with the installing package's OWN program (from the checked package, never from a file): a file of
+//! either form may bind that program with `for` and no other; a file that names another program is refused and named in the report
+//! (a package never attaches flows to another program's words). Every file is read bounded and never through a link. Reads files and
+//! writes nothing.
 
 use std::path::Path;
 
+use fs_kernel_interfaces::module::ProgramName;
 use fs_kernel_types::CheckedName as _;
-use fs_workflow_import_swf::{AliasTable, FILE_LIMIT_BYTES, FileReport};
+use fs_workflow_import_swf::{AliasTable, FileReport, bounded_text};
 use fs_workflow_run::{ShippedFiles, ShippedLayer, shipped_from_dir};
-use fs_workflow_short::flow::Origin;
+use fs_workflow_short::flow::{Origin, ProgramRefusal};
 use fs_workflow_short::short_toml::read_flow;
 
 /// One layer and the file it came from.
@@ -24,16 +27,21 @@ struct Read {
 ///
 /// # Errors
 /// The `std::io::Error` of reading the folder itself.
-pub(crate) fn package_layers(dir: &Path, aliases: Option<&Path>) -> std::io::Result<ShippedFiles> {
+pub(crate) fn package_layers(
+    dir: &Path,
+    installing: &[ProgramName],
+    aliases: Option<&Path>,
+) -> std::io::Result<ShippedFiles> {
     let yaml = shipped_from_dir(dir, None)?;
     let mut report = yaml.report;
-    let mut read: Vec<Read> = report
-        .per_file
-        .iter()
-        .map(|file| file.file.clone())
-        .zip(yaml.layers)
-        .map(|(file, layer)| Read { file, layer })
-        .collect();
+    let mut read = Vec::new();
+    let named: Vec<String> = report.per_file.iter().map(|f| f.file.clone()).collect();
+    for (file, layer) in named.into_iter().zip(yaml.layers) {
+        match own_program_only(&layer, installing) {
+            Ok(()) => read.push(Read { file, layer }),
+            Err(why) => report.failed.push((file, why)),
+        }
+    }
     let mut files: Vec<_> = std::fs::read_dir(dir)?
         .filter_map(Result::ok)
         .map(|entry| entry.path())
@@ -46,7 +54,7 @@ pub(crate) fn package_layers(dir: &Path, aliases: Option<&Path>) -> std::io::Res
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_default();
         report.files += 1;
-        match short_layer(&path) {
+        match short_layer(&path, installing) {
             Ok(layer) => {
                 report.imported += 1;
                 report.steps += layer.workflow.steps().len();
@@ -74,20 +82,26 @@ pub(crate) fn package_layers(dir: &Path, aliases: Option<&Path>) -> std::io::Res
     })
 }
 
-/// One short TOML file as a shipped layer, read as the package host's.
-fn short_layer(path: &Path) -> Result<ShippedLayer, String> {
-    let text = bounded(path)?;
-    read_flow(&text, Origin::PackageHost)
-        .and_then(|flow| flow.shipped_layer())
-        .map_err(|why| why.to_string())
+/// A layer of the Serverless Workflow form binds no program or one of the installing package's own, by the same check as the short
+/// form ([`Origin::may_bind`]); a `for` that is present but untyped is refused too.
+fn own_program_only(layer: &ShippedLayer, installing: &[ProgramName]) -> Result<(), String> {
+    const FOR: &str = "freesynergy.net:for";
+    let metadata = &layer.workflow.metadata;
+    let untyped = metadata.untyped_names().iter().any(|name| name == FOR);
+    let checked = match (metadata.get(FOR), metadata.text(FOR)) {
+        (None, _) if !untyped => Ok(()),
+        (_, Some(named)) => Origin::PackageHost(installing).may_bind(named),
+        _ => Err(ProgramRefusal::NoText),
+    };
+    checked.map_err(|refusal| refusal.to_string())
 }
 
-fn bounded(path: &Path) -> Result<String, String> {
-    let size = std::fs::metadata(path).map_err(|e| e.to_string())?.len();
-    if size > FILE_LIMIT_BYTES {
-        return Err("the file is larger than the limit of a flow file".to_owned());
-    }
-    std::fs::read_to_string(path).map_err(|e| e.to_string())
+/// One short TOML file as a shipped layer, read as the installing package's.
+fn short_layer(path: &Path, installing: &[ProgramName]) -> Result<ShippedLayer, String> {
+    let text = bounded_text(path)?;
+    read_flow(&text, Origin::PackageHost(installing))
+        .and_then(|flow| flow.shipped_layer())
+        .map_err(|why| why.to_string())
 }
 
 /// Keeps a layer only when no other file brings its name; every refusal names all files of that name.
@@ -122,7 +136,7 @@ fn attach_aliases(
     read: &mut [Read],
     report: &mut fs_workflow_import_swf::ImportReport,
 ) {
-    let table = match bounded(tsv) {
+    let table = match bounded_text(tsv) {
         Ok(text) => AliasTable::parse(&text),
         Err(why) => {
             let name = tsv.file_name().map_or_else(

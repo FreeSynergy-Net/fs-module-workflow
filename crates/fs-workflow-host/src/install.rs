@@ -7,7 +7,7 @@
 
 use std::path::{Path, PathBuf};
 
-use fs_kernel_interfaces::module::{Context, Refusal, kinds};
+use fs_kernel_interfaces::module::{Context, ProgramName, Refusal, kinds};
 use fs_kernel_types::WorkflowName;
 use fs_workflow_import_swf::ImportReport;
 use fs_workflow_run::{
@@ -20,20 +20,29 @@ use crate::codec::shipped_fields;
 use crate::package_files::package_layers;
 use crate::shelf::{WorkflowShelf, kind, record_name};
 
-/// Pattern: Value Object – the folder of the workflow files the INSTALLED package ships (the package source dir the install hook
-/// was started for). Not a path a client picks: the host's install hook makes it from the package it unpacked.
+/// Pattern: Value Object – the INSTALLED package as the install reads it: the folder of the workflow files it ships (the package
+/// source dir the install hook was started for) and its OWN programs (from the checked package the host unpacked, never from a
+/// file; a package that ships no program has none). Not a path or a program a client picks: the host's install hook makes it from
+/// the package it unpacked. A shipped file may bind only one of these programs with `for`.
 #[derive(Clone, Debug)]
-pub struct PackageSource(PathBuf);
+pub struct PackageSource {
+    dir: PathBuf,
+    installing_programs: Vec<ProgramName>,
+}
 
 impl PackageSource {
-    /// The own folder of the installed package, `dir`.
+    /// The own folder `dir` of the installed package whose own programs are `installing_programs` (empty: the package owns no program,
+    /// so every `for` of its files is refused).
     #[must_use]
-    pub fn installed_at(dir: impl Into<PathBuf>) -> Self {
-        Self(dir.into())
+    pub fn installed_at(dir: impl Into<PathBuf>, installing_programs: Vec<ProgramName>) -> Self {
+        Self {
+            dir: dir.into(),
+            installing_programs,
+        }
     }
 
     fn dir(&self) -> &Path {
-        &self.0
+        &self.dir
     }
 }
 
@@ -95,7 +104,8 @@ impl LayerStore for InstallStore<'_> {
 }
 
 /// Imports the workflow files of `package` (the short TOML form `*.toml` and the Serverless Workflow form `*.yaml`, one owner per flow
-/// name across both; the short form is read as the package host's) as shipped records: a new name is added, a changed file refreshes the shipped parent
+/// name across both; a file whose `for` names no program of the package is refused and named in the report) as
+/// shipped records: a new name is added, a changed file refreshes the shipped parent
 /// only, an unchanged one stays; a person's own layer is never touched. `seat` is the host's own seat of the install hook (a label
 /// for the store; the role is fixed inside and does not depend on it).
 ///
@@ -109,7 +119,7 @@ pub async fn install_package<S: RecordShelf + ShippedShelf>(
     package: &PackageSource,
     aliases: Option<&Path>,
 ) -> Result<Installed, Refusal> {
-    let files = package_layers(package.dir(), aliases)
+    let files = package_layers(package.dir(), &package.installing_programs, aliases)
         .map_err(|_| Refusal::saying(&kinds::NOT_FOUND, "the package folder cannot be read"))?;
     let store = InstallStore {
         shelf,

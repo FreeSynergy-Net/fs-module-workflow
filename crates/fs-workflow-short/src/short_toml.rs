@@ -2,7 +2,6 @@
 //! per step, ids are unique, every `then` names a step or `end`, no expression string (a `when` is a typed table).
 
 use std::collections::BTreeSet;
-use std::fmt;
 
 use fs_kernel_types::{CheckedName as _, WorkflowName};
 use fs_workflow::Arg;
@@ -12,7 +11,7 @@ use fs_workflow::{CallRef, StepId};
 use fs_workflow::{Case, Compare, FieldName, Next, Test};
 use fs_workflow_run::{Plan, PlanBinding, ShippedVersion, TaskStep};
 
-use crate::flow::{Flow, Origin};
+use crate::flow::{Flow, FlowProblem, Origin, ProgramRefusal, problem};
 use toml::{Table, Value};
 
 // `version` is a header fact of the file (the shipped version, carried beside the plan in [`Flow`], never part of the plan bytes); `for` (the program), `kind` (the object kind), `word` and `variant` are the BINDING of a
@@ -35,22 +34,6 @@ const PROCESS_STEP_KEYS: [&str; 8] = [
 ];
 const ARM_KEYS: [&str; 2] = ["when", "then"];
 const WHEN_KEYS: [&str; 4] = ["test", "step", "field", "equals"];
-
-/// Why a flow file is refused (the sentence names the place).
-#[derive(Debug, PartialEq, Eq)]
-pub struct FlowProblem(String);
-
-impl fmt::Display for FlowProblem {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.0)
-    }
-}
-
-impl std::error::Error for FlowProblem {}
-
-pub(crate) fn problem(text: impl Into<String>) -> FlowProblem {
-    FlowProblem(text.into())
-}
 
 pub(crate) fn only_keys(table: &Table, allowed: &[&str], place: &str) -> Result<(), FlowProblem> {
     match table.keys().find(|k| !allowed.contains(&k.as_str())) {
@@ -215,9 +198,9 @@ fn step(raw: &Value, ids: &BTreeSet<String>, keys: &[&str]) -> Result<TaskStep, 
 /// Reads a process flow into the plan the runner runs and the header facts of the file; `origin` says who reads (see [`Origin`]).
 ///
 /// # Errors
-/// [`FlowProblem`]: a `for` key read under [`Origin::Other`], a `version` that is no version, not TOML, an unknown key, a profile other than `data` or `process`, a key the profile does not know (`actor`, `gate` in `data`), a missing or doubled action key, a duplicate or unknown
+/// [`FlowProblem`]: a `for` key read under [`Origin::Other`], or under [`Origin::PackageHost`] naming another program than the installing package's, a `version` that is no version, not TOML, an unknown key, a profile other than `data` or `process`, a key the profile does not know (`actor`, `gate` in `data`), a missing or doubled action key, a duplicate or unknown
 /// step id, an arm without a typed `when`, a `call` that is no `function:version@namespace`.
-pub fn read_flow(source: &str, origin: Origin) -> Result<Flow, FlowProblem> {
+pub fn read_flow(source: &str, origin: Origin<'_>) -> Result<Flow, FlowProblem> {
     if source.len() as u64 > fs_workflow_import_swf::FILE_LIMIT_BYTES {
         return Err(problem("the file is larger than the limit of a flow file"));
     }
@@ -239,10 +222,14 @@ pub fn read_flow(source: &str, origin: Origin) -> Result<Flow, FlowProblem> {
                 .map_err(|_| problem(format!("[workflow]: `version` `{word}` is no version")))
         })
         .transpose()?;
-    if origin == Origin::Other && head.contains_key("for") {
-        return Err(problem(
-            "[workflow]: `for` names a program and is read only on the package host's install of the package that ships the file",
-        ));
+    if let Some(value) = head.get("for") {
+        let checked = value
+            .as_str()
+            .ok_or(ProgramRefusal::NoText)
+            .and_then(|named| origin.may_bind(named));
+        if let Err(refusal) = checked {
+            return Err(FlowProblem::for_program(refusal));
+        }
     }
     let binding_key = |key: &str| -> Result<Option<String>, FlowProblem> {
         head.contains_key(key)

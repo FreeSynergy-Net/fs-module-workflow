@@ -10,7 +10,7 @@ use fs_workflow::{MetadataKey, MetadataValue, Shown, Step, StepKindWord, Workflo
 use fs_workflow_run::{ShippedLayer, TaskStep, derive_facts, switch_facts};
 
 use crate::flow::Flow;
-use crate::short_toml::{FlowProblem, problem};
+use crate::flow::{FlowProblem, problem};
 
 /// The document keys of the binding, in the order the objects keep them.
 const BINDING_KEYS: [&str; 4] = [

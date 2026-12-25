@@ -21,7 +21,7 @@ fn installed_from(dir: &str) -> FakeShelf {
     let done = block_on(install_package(
         &shelf,
         who(Actor::Bot),
-        &PackageSource::installed_at(dir),
+        &PackageSource::installed_at(dir, own_programs()),
         None,
     ))
     .expect("installs");
@@ -118,7 +118,7 @@ fn a_name_brought_by_a_toml_and_a_yaml_file_is_refused_for_both() {
     let done = block_on(install_package(
         &shelf,
         who(Actor::Bot),
-        &PackageSource::installed_at(&dir),
+        &PackageSource::installed_at(&dir, own_programs()),
         None,
     ))
     .expect("installs");
@@ -137,30 +137,96 @@ fn a_name_brought_by_a_toml_and_a_yaml_file_is_refused_for_both() {
     );
 }
 
-#[test]
-fn a_short_file_that_names_its_program_is_read_on_the_install() {
-    let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR"))
-        .join(format!("package-with-for-{}", std::process::id()));
+/// A package folder holding one shipped flow whose header names `program` with `for`, in the short form or in the YAML form.
+fn package_with_for(label: &str, program: &str, yaml: bool) -> PathBuf {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("package-for-{label}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).expect("a folder");
     let of = FOUR[0];
-    let text = fs::read_to_string(Path::new(WORKFLOWS).join(format!("{of}.toml"))).expect("a file");
-    let text = text.replace("kind = \"Object\"", "for = \"files\"\nkind = \"Object\"");
-    fs::write(dir.join(format!("{of}.toml")), text).expect("written");
+    if yaml {
+        let text =
+            fs::read_to_string(Path::new(FOREIGN).join(format!("{of}.yaml"))).expect("a file");
+        let text = text.replace(
+            "    freesynergy.net:kind: Object",
+            &format!("    freesynergy.net:for: {program}\n    freesynergy.net:kind: Object"),
+        );
+        fs::write(dir.join(format!("{of}.yaml")), text).expect("written");
+    } else {
+        let text =
+            fs::read_to_string(Path::new(WORKFLOWS).join(format!("{of}.toml"))).expect("a file");
+        let text = text.replace(
+            "kind = \"Object\"",
+            &format!("for = \"{program}\"\nkind = \"Object\""),
+        );
+        fs::write(dir.join(format!("{of}.toml")), text).expect("written");
+    }
+    dir
+}
+
+fn install_with(
+    dir: &Path,
+    programs: Vec<fs_kernel_interfaces::module::ProgramName>,
+) -> (FakeShelf, fs_workflow_host::Installed) {
     let shelf = FakeShelf::default();
     let done = block_on(install_package(
         &shelf,
         who(Actor::Bot),
-        &PackageSource::installed_at(&dir),
+        &PackageSource::installed_at(dir, programs),
         None,
     ))
     .expect("installs");
-    assert_eq!(done.imported.len(), 1, "{:?}", done.report.failed);
-    let kept = record(&shelf, of);
-    assert_eq!(
-        kept.parent.workflow.metadata.text("freesynergy.net:for"),
-        Some("files")
-    );
+    (shelf, done)
+}
+
+#[test]
+fn a_for_naming_the_package_s_own_program_is_kept_on_the_install() {
+    for yaml in [false, true] {
+        let dir = package_with_for(&format!("own-{yaml}"), "workflow", yaml);
+        let (shelf, done) = install_with(&dir, own_programs());
+        assert_eq!(done.imported.len(), 1, "{:?}", done.report.failed);
+        let kept = record(&shelf, FOUR[0]);
+        assert_eq!(
+            kept.parent.workflow.metadata.text("freesynergy.net:for"),
+            Some("workflow")
+        );
+    }
+}
+
+#[test]
+fn a_for_naming_another_program_is_refused_and_the_file_named() {
+    for (yaml, file) in [(false, "toml"), (true, "yaml")] {
+        let dir = package_with_for(&format!("other-{yaml}"), "files", yaml);
+        let (shelf, done) = install_with(&dir, own_programs());
+        assert_eq!(done.imported.len(), 0);
+        let expected = format!("{}.{file}", FOUR[0]);
+        assert!(
+            done.report
+                .failed
+                .iter()
+                .any(|(name, why)| *name == expected && why.contains("`files`")),
+            "{:?}",
+            done.report.failed
+        );
+        assert!(
+            block_on(WorkflowShelf::over(&shelf).get(&name(FOUR[0])))
+                .expect("reads")
+                .is_none()
+        );
+    }
+}
+
+#[test]
+fn a_package_with_no_program_refuses_every_for_and_installs_its_other_files() {
+    let dir = package_with_for("none", "workflow", false);
+    fs::copy(
+        Path::new(WORKFLOWS).join(format!("{}.toml", FOUR[1])),
+        dir.join(format!("{}.toml", FOUR[1])),
+    )
+    .expect("copied");
+    let (_, done) = install_with(&dir, Vec::new());
+    assert_eq!(done.imported.len(), 1, "the flow without `for` stays");
+    assert_eq!(done.report.failed.len(), 1, "{:?}", done.report.failed);
 }
 
 #[test]

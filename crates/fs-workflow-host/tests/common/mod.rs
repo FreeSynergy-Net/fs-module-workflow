@@ -61,8 +61,13 @@ pub fn name(text: &str) -> WorkflowName {
     WorkflowName::parse(text).expect("a name")
 }
 
+/// The own programs of the module's package, as the package host hands them in from the checked package.
+pub fn own_programs() -> Vec<fs_kernel_interfaces::module::ProgramName> {
+    vec![fs_kernel_interfaces::module::ProgramName::parse("workflow").expect("a program")]
+}
+
 pub fn package() -> PackageSource {
-    PackageSource::installed_at(WORKFLOWS)
+    PackageSource::installed_at(WORKFLOWS, own_programs())
 }
 
 pub fn installed(shelf: &FakeShelf) {
@@ -134,7 +139,7 @@ pub fn changed_package() -> PackageSource {
         };
         fs::write(dir.join(format!("{of}.toml")), text).expect("written");
     }
-    PackageSource::installed_at(dir)
+    PackageSource::installed_at(dir, own_programs())
 }
 
 /// The shipped layers of the package's own files, in name order (each short TOML file read into its objects).
