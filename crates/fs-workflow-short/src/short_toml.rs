@@ -11,6 +11,8 @@ use fs_workflow::StepAnswer;
 use fs_workflow::{CallRef, StepId};
 use fs_workflow::{Case, Compare, FieldName, Next, Test};
 use fs_workflow_run::{Plan, PlanBinding, ShippedVersion, TaskStep};
+
+use crate::flow::{Flow, Origin};
 use toml::{Table, Value};
 
 // `version` is a header fact of the file (the shipped version, carried beside the plan in [`Flow`], never part of the plan bytes); `for` (the program), `kind` (the object kind), `word` and `variant` are the BINDING of a
@@ -33,37 +35,6 @@ const PROCESS_STEP_KEYS: [&str; 8] = [
 ];
 const ARM_KEYS: [&str; 2] = ["when", "then"];
 const WHEN_KEYS: [&str; 4] = ["test", "step", "field", "equals"];
-
-/// Where a flow file comes from: the reader accepts the binding key `for` (it names a PROGRAM) only from the package host's install of
-/// the package that ships the file. Any other reading (a person's own import, a plain folder read, a tool) refuses a file that writes
-/// `for`, so a file can never claim a program outside the install.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Origin {
-    /// The package host's install of the package that ships the file.
-    PackageHost,
-    /// Every other reading.
-    Other,
-}
-
-/// A flow file as read: the plan the runner runs and the header facts of the file that are not part of the plan.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Flow {
-    /// The plan.
-    pub plan: Plan,
-    /// The version the file says (`[workflow] version`), when it says one.
-    pub version: Option<ShippedVersion>,
-}
-
-impl Flow {
-    /// A flow of `plan` with no header facts.
-    #[must_use]
-    pub fn of(plan: Plan) -> Self {
-        Self {
-            plan,
-            version: None,
-        }
-    }
-}
 
 /// Why a flow file is refused (the sentence names the place).
 #[derive(Debug, PartialEq, Eq)]

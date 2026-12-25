@@ -12,7 +12,8 @@ use std::path::Path;
 use fs_workflow::Shown;
 use fs_workflow_import_swf::Walker;
 use fs_workflow_run::{Plan, WorkflowDigest, shipped_from_dir};
-use fs_workflow_short::short_toml::{Flow, Origin, read_flow};
+use fs_workflow_short::flow::{Flow, Origin};
+use fs_workflow_short::short_toml::read_flow;
 use fs_workflow_short::short_write::{Profile, write_flow};
 
 const SHIPPED: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../workflows");

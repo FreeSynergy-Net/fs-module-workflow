@@ -2,7 +2,8 @@
 //! plan that was read from the writer's own text gives the same bytes). The YAML side of the equality (Serverless Workflow YAML ->
 //! workflow -> plan) is the row of the conversion head, which runs both readers on the 17 shipped files before the YAML is deleted.
 
-use fs_workflow_short::short_toml::{Flow, Origin, read_flow};
+use fs_workflow_short::flow::{Flow, Origin};
+use fs_workflow_short::short_toml::read_flow;
 use fs_workflow_short::short_write::{Profile, write_flow};
 
 const DELETE: &str = r#"[workflow]
@@ -170,7 +171,8 @@ fn a_comment_with_a_line_break_cannot_carry_toml_into_the_file() {
 /// and digests like the same flow read from YAML. A flow with no binding keys has an empty binding (and the old digest of that shape).
 mod binding {
     use fs_workflow_run::{Plan, WorkflowDigest};
-    use fs_workflow_short::short_toml::{Origin, read_flow};
+    use fs_workflow_short::flow::Origin;
+    use fs_workflow_short::short_toml::read_flow;
     use fs_workflow_short::short_write::{Profile, write_flow};
 
     const BOUND: &str = "[workflow]\nname = \"object-delete\"\nprofile = \"data\"\nfor = \"files\"\nkind = \"Object\"\nword = \"delete\"\nvariant = \"confirmed\"\n\n[[step]]\nid = \"one\"\ncall = \"delete:0.0.1@fs\"\n";
@@ -245,7 +247,8 @@ mod binding {
 mod version {
     use fs_kernel_types::CheckedName;
     use fs_workflow_run::WorkflowDigest;
-    use fs_workflow_short::short_toml::{Origin, read_flow};
+    use fs_workflow_short::flow::Origin;
+    use fs_workflow_short::short_toml::read_flow;
     use fs_workflow_short::short_write::{Profile, write_flow};
 
     const VERSIONED: &str = "[workflow]\nname = \"object-delete\"\nprofile = \"data\"\nversion = \"0.0.1\"\nkind = \"Object\"\nword = \"delete\"\n\n[[step]]\nid = \"one\"\ncall = \"delete:0.0.1@fs\"\n";

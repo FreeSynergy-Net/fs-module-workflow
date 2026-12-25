@@ -1,6 +1,7 @@
 //! Kit rows of the short form reader (floors 2, 7 and the shape rules of CUT-workflow-short-form.md).
 
-use fs_workflow_short::short_toml::{Origin, read_flow};
+use fs_workflow_short::flow::Origin;
+use fs_workflow_short::short_toml::read_flow;
 
 const HEAD: &str = "[workflow]\nname = \"object-delete\"\nprofile = \"data\"\n";
 

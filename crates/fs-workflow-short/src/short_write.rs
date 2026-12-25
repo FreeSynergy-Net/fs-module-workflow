@@ -12,7 +12,8 @@ use fs_workflow::MetadataValue;
 use fs_workflow::{Case, Compare, Next, Test};
 use fs_workflow_run::TaskStep;
 
-use crate::short_toml::{Flow, FlowProblem, problem};
+use crate::flow::Flow;
+use crate::short_toml::{FlowProblem, problem};
 
 /// The profile of a flow file (the words of `[workflow] profile`): `data` for a shipped flow, `process` for a flow of the pipes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
