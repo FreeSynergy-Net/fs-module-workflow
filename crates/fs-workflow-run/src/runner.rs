@@ -207,8 +207,13 @@ fn check_inputs(plan: &Plan, run: &Run) -> Result<(), Box<(fs_workflow::StepId, 
     let from = run.sources();
     let dominators = crate::Dominators::of(plan);
     for (at, step) in plan.steps.iter().enumerate() {
-        let references = u64::try_from(step.with.iter().map(crate::Arg::references).sum::<usize>())
-            .unwrap_or(u64::MAX);
+        let references = u64::try_from(
+            step.with
+                .iter()
+                .map(fs_workflow::Arg::references)
+                .sum::<usize>(),
+        )
+        .unwrap_or(u64::MAX);
         if references > run.budget.limit(REFERENCES) {
             return Err(Box::new((
                 step.id.clone(),
@@ -275,8 +280,7 @@ fn check_inputs(plan: &Plan, run: &Run) -> Result<(), Box<(fs_workflow::StepId, 
                 }
                 continue;
             }
-            arg.resolve(&from)
-                .map_err(|why| Box::new((step.id.clone(), why)))?;
+            crate::resolve(arg, &from).map_err(|why| Box::new((step.id.clone(), why)))?;
         }
     }
     Ok(())

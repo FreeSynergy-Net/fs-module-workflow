@@ -3,9 +3,9 @@
 use fs_kernel_interfaces::module::Value;
 use fs_kernel_types::CheckedName;
 use fs_kernel_types::WorkflowName;
-use fs_workflow::{CallRef, Case, Next, SetPart, StepId, StepKindWord, Workflow};
+use fs_workflow::{Arg, CallRef, Case, Next, SetPart, StepId, StepKindWord, Workflow};
 
-use crate::{Arg, UnknownTask};
+use crate::UnknownTask;
 
 /// Pattern: Value Object – a step in the shape the runner needs: the task key and the parts that key needs.
 #[derive(Clone, Debug, PartialEq, Eq)]

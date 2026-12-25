@@ -98,9 +98,10 @@ fn comments_are_kept_as_lines_before_the_header() {
 #[test]
 fn a_reference_in_with_is_refused_with_a_sentence_until_the_reader_has_a_key_for_it() {
     use fs_kernel_types::CheckedName as _;
+    use fs_workflow::Arg;
     use fs_workflow::InputRef;
     use fs_workflow::{CallRef, StepId};
-    use fs_workflow_run::{Arg, Plan, TaskStep};
+    use fs_workflow_run::{Plan, TaskStep};
     let id = StepId::parse("one").unwrap();
     let call = CallRef::parse("a.b:0.0.1@operator").unwrap();
     let with = vec![Arg::input(
@@ -118,8 +119,9 @@ fn a_reference_in_with_is_refused_with_a_sentence_until_the_reader_has_a_key_for
 #[test]
 fn a_literal_with_quotes_backslashes_equals_and_a_line_break_round_trips_byte_exact() {
     use fs_kernel_types::CheckedName as _;
+    use fs_workflow::Arg;
     use fs_workflow::{CallRef, StepId};
-    use fs_workflow_run::{Arg, Plan, TaskStep};
+    use fs_workflow_run::{Plan, TaskStep};
     let text = "say \"hi\" \\ a = b\nnext\tline # not a comment";
     let step = TaskStep::call_with(
         StepId::parse("one").unwrap(),

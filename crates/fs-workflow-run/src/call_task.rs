@@ -38,7 +38,7 @@ impl Task for CallTask {
             let from = run.sources();
             let mut own = Vec::with_capacity(step.with.len());
             for arg in &step.with {
-                match arg.resolve(&from) {
+                match crate::resolve(arg, &from) {
                     Ok(value) => own.push(value),
                     Err(why) => return TaskOutcome::Refused(Box::new(why)),
                 }

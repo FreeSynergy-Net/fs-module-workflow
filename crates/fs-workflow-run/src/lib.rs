@@ -22,7 +22,6 @@ mod call_target;
 mod call_task;
 mod case_test;
 mod command_target;
-mod context_ref;
 mod decision_guard;
 mod do_task;
 mod dominance;
@@ -58,12 +57,11 @@ mod writer_role;
 #[cfg(feature = "conformance")]
 pub mod kit;
 
-pub use arg::{Arg, ArgSource, Input, Literal, Sources};
+pub use arg::{Sources, resolve};
 pub use call_target::{CallTarget, CallTargets, Called, Calling};
 pub use call_task::CallTask;
 pub use case_test::{Mismatch, TEST_TERMS, holds};
 pub use command_target::CommandTarget;
-pub use context_ref::Context;
 pub use do_task::DoTask;
 pub use dominance::Dominators;
 pub use importer::{Imported, Importer, Importing};

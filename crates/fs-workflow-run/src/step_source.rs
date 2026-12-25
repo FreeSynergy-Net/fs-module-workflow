@@ -15,7 +15,7 @@ use fs_kernel_types::{BasicValue as _, CheckedName};
 use fs_workflow::{MetadataValue, Step, StepId};
 use serde_norway::{Mapping, Value as Yaml};
 
-use crate::Arg;
+use fs_workflow::Arg;
 use fs_workflow::{ContextRef, InputRef};
 
 use crate::RESERVED_ANSWER;

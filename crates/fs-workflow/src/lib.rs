@@ -7,6 +7,7 @@
 //! The step type is `fs_workflow::Step`; `fs_actor_kinds::Step` is a different thing and is not re-exported here.
 
 mod actor_type;
+mod arg;
 mod body;
 mod call_ref;
 mod context_ref;
@@ -28,6 +29,7 @@ mod words;
 mod workflow;
 
 pub use actor_type::ActorType;
+pub use arg::{Arg, ArgValue};
 pub use body::Body;
 pub use call_ref::{CALL_PART_MAX, CallRef};
 pub use context_ref::ContextRef;
