@@ -66,8 +66,17 @@ fn step_bytes(out: &mut Out, step: &TaskStep) {
         if let Some(text) = arg.literal_text() {
             out.tag(1);
             out.text(text);
-        } else {
+        } else if arg.references() > 0 {
+            // an input reference
             out.tag(2);
+            out.text(&arg.shown());
+        } else if arg.context_step().is_some() {
+            // the typed result of an earlier step
+            out.tag(3);
+            out.text(&arg.shown());
+        } else {
+            // any other source: its own tag, so it never merges with the two above
+            out.tag(4);
             out.text(&arg.shown());
         }
     }
