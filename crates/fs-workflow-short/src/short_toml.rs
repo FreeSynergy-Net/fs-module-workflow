@@ -9,11 +9,14 @@ use fs_workflow::Arg;
 use fs_workflow::MetadataValue;
 use fs_workflow::{CallRef, StepId};
 use fs_workflow::{Case, Compare, FieldName, Next, Test};
-use fs_workflow_run::{Answer, Plan, TaskStep};
+use fs_workflow_run::{Answer, Plan, PlanBinding, TaskStep};
 use toml::{Table, Value};
 
-// `version`, `for` and `word` are the header facts of a shipped flow (the title is derived from the name, never written).
-const WORKFLOW_KEYS: [&str; 5] = ["name", "profile", "version", "for", "word"];
+// `version` is a header fact that is only checked; `for` (the program), `kind` (the object kind), `word` and `variant` are the BINDING of a
+// flow and are carried into the plan (`Plan::binding`), so a flow read from this form binds and digests like the same flow read from YAML.
+const WORKFLOW_KEYS: [&str; 7] = [
+    "name", "profile", "version", "for", "kind", "word", "variant",
+];
 // The keys of a step of the profile `data` (a shipped workflow file): floor 2, a file never says who does a step or behind which gate.
 const DATA_STEP_KEYS: [&str; 6] = ["id", "call", "with", "switch", "otherwise", "then"];
 // The profile `process` (a flow of the pipes) may describe `actor` and `gate` of a step; they are descriptions, never a permit.
@@ -230,11 +233,20 @@ pub fn read_flow(source: &str) -> Result<Plan, FlowProblem> {
         .and_then(Value::as_table)
         .ok_or_else(|| problem("[workflow] is missing"))?;
     only_keys(head, &WORKFLOW_KEYS, "[workflow]")?;
-    for key in ["version", "for", "word"] {
-        if head.contains_key(key) {
-            text(head, key, "[workflow]")?;
-        }
+    if head.contains_key("version") {
+        text(head, "version", "[workflow]")?;
     }
+    let binding_key = |key: &str| -> Result<Option<String>, FlowProblem> {
+        head.contains_key(key)
+            .then(|| text(head, key, "[workflow]").map(str::to_owned))
+            .transpose()
+    };
+    let binding = PlanBinding {
+        program: binding_key("for")?,
+        kind: binding_key("kind")?,
+        word: binding_key("word")?,
+        variant: binding_key("variant")?,
+    };
     let keys: &[&str] = match text(head, "profile", "[workflow]")? {
         "data" => &DATA_STEP_KEYS,
         "process" => &PROCESS_STEP_KEYS,
@@ -266,5 +278,7 @@ pub fn read_flow(source: &str) -> Result<Plan, FlowProblem> {
         .iter()
         .map(|each| step(each, &ids, keys))
         .collect::<Result<Vec<_>, _>>()?;
-    Ok(Plan::new(name, steps))
+    let mut plan = Plan::new(name, steps);
+    plan.binding = binding;
+    Ok(plan)
 }

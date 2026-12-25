@@ -76,7 +76,7 @@ fn an_arm_without_when_is_refused() {
 
 #[test]
 fn the_header_of_a_shipped_flow_names_version_for_and_word() {
-    let source = "[workflow]\nname = \"object-delete\"\nprofile = \"data\"\nversion = \"0.0.1\"\nfor = \"Object\"\nword = \"delete\"\n[[step]]\nid = \"one\"\ncall = \"delete:0.0.1@fs\"\n";
+    let source = "[workflow]\nname = \"object-delete\"\nprofile = \"data\"\nversion = \"0.0.1\"\nkind = \"Object\"\nword = \"delete\"\n[[step]]\nid = \"one\"\ncall = \"delete:0.0.1@fs\"\n";
     assert!(read_flow(source).is_ok());
 }
 

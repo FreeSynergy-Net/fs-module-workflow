@@ -165,3 +165,55 @@ fn a_comment_with_a_line_break_cannot_carry_toml_into_the_file() {
         "the comment changed nothing in the plan"
     );
 }
+
+/// WV-3 head B: the short form carries the binding (`for`, `kind`, `word`, `variant`) into the plan and back, so a flow read from it binds
+/// and digests like the same flow read from YAML. A flow with no binding keys has an empty binding (and the old digest of that shape).
+mod binding {
+    use fs_workflow_run::{Plan, WorkflowDigest};
+    use fs_workflow_short::short_toml::read_flow;
+    use fs_workflow_short::short_write::{Profile, write_flow};
+
+    const BOUND: &str = "[workflow]\nname = \"object-delete\"\nprofile = \"data\"\nfor = \"files\"\nkind = \"Object\"\nword = \"delete\"\nvariant = \"confirmed\"\n\n[[step]]\nid = \"one\"\ncall = \"delete:0.0.1@fs\"\n";
+
+    #[test]
+    fn the_four_keys_come_into_the_plan_and_go_back_out() {
+        let plan = read_flow(BOUND).expect("a flow");
+        assert_eq!(plan.binding.program.as_deref(), Some("files"));
+        assert_eq!(plan.binding.kind.as_deref(), Some("Object"));
+        assert_eq!(plan.binding.word.as_deref(), Some("delete"));
+        assert_eq!(plan.binding.variant.as_deref(), Some("confirmed"));
+        let written = write_flow(&plan, Profile::Data, &[]).expect("written");
+        assert_eq!(
+            written, BOUND,
+            "the writer writes the keys in the fixed order"
+        );
+        let again = read_flow(&written).expect("a flow");
+        assert_eq!(plan, again);
+    }
+
+    #[test]
+    fn a_changed_key_changes_the_digest_and_no_key_binds_nothing() {
+        let digest = |source: &str| -> WorkflowDigest {
+            WorkflowDigest::of(&read_flow(source).expect("a flow")).expect("a digest")
+        };
+        assert_ne!(
+            digest(BOUND),
+            digest(&BOUND.replace("delete\"\nvariant", "restore\"\nvariant"))
+        );
+        let bare = BOUND
+            .replace("for = \"files\"\n", "")
+            .replace("kind = \"Object\"\n", "")
+            .replace("word = \"delete\"\n", "")
+            .replace("variant = \"confirmed\"\n", "");
+        let plan: Plan = read_flow(&bare).expect("a flow");
+        assert_eq!(plan.binding, fs_workflow_run::PlanBinding::default());
+        assert_ne!(digest(&bare), digest(BOUND));
+    }
+
+    #[test]
+    fn a_binding_key_that_is_no_text_is_refused() {
+        let source = BOUND.replace("kind = \"Object\"", "kind = 7");
+        let why = read_flow(&source).expect_err("refused").to_string();
+        assert!(why.contains("kind"), "{why}");
+    }
+}

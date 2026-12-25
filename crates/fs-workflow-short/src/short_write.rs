@@ -57,6 +57,16 @@ pub fn write_flow(plan: &Plan, profile: Profile, comments: &[&str]) -> Result<St
     let _ = writeln!(out, "[{K_WORKFLOW}]");
     let _ = writeln!(out, "name = {}", quote(plan.name.as_str()));
     let _ = writeln!(out, "profile = {}", quote(profile.word()));
+    for (key, value) in [
+        ("for", &plan.binding.program),
+        ("kind", &plan.binding.kind),
+        ("word", &plan.binding.word),
+        ("variant", &plan.binding.variant),
+    ] {
+        if let Some(value) = value {
+            let _ = writeln!(out, "{key} = {}", quote(value));
+        }
+    }
     for step in &plan.steps {
         out.push('\n');
         write_step(step, &mut out)?;
