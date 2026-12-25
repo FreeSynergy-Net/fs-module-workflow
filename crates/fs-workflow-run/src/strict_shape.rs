@@ -83,8 +83,10 @@ pub fn check_strict(plan: &Plan, targets: &CallTargets, limit: usize) -> Result<
         return Err(ShapeRefusal::NoDecision);
     }
     every_path_asks(plan)?;
-    crate::decision_guard::check(plan, targets).map_err(|why| ShapeRefusal::DecisionNotCovered {
-        step: why.step().clone(),
+    crate::decision_guard::check(plan, targets).map_err(|why| match why.step() {
+        Some(step) => ShapeRefusal::DecisionNotCovered { step: step.clone() },
+        // the guard only names steps; a refusal that names none is still a refusal, never a pass
+        None => ShapeRefusal::NoDecision,
     })
 }
 

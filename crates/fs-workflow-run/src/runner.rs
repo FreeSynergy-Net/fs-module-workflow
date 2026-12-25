@@ -96,7 +96,7 @@ impl<'a> Runner<'a> {
             return refused(plan.name.clone(), Some(at), why, run);
         }
         if let Err(unknown) = self.tasks.check(plan, self.targets) {
-            let at = Some(unknown.step().clone());
+            let at = unknown.step().cloned();
             return refused(plan.name.clone(), at, not_runnable(&unknown), run);
         }
         let stored = match &self.store {

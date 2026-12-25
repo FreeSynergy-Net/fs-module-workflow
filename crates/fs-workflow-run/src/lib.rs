@@ -17,7 +17,7 @@
 #![warn(clippy::pedantic)]
 
 mod arg;
-mod binding;
+pub(crate) mod binding;
 mod call_target;
 mod call_task;
 mod case_test;

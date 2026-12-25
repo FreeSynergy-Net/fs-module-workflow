@@ -49,6 +49,12 @@ pub enum UnknownTask {
         /// The part.
         part: &'static str,
     },
+    /// A document key that binds the workflow to a word is not read as it must be: its value is not a text, or its name is a look-alike
+    /// of one of the four binding keys (another case, another namespace prefix). Refused with the key named, so an author sees the typo.
+    BadBinding {
+        /// The key as the file wrote it.
+        key: String,
+    },
     /// A step names a step that is not in the plan.
     Dangling {
         /// The step that names.
@@ -59,9 +65,9 @@ pub enum UnknownTask {
 }
 
 impl UnknownTask {
-    /// The step that cannot run.
+    /// The step that cannot run; `None` when the refusal is about the document (a binding key) and not about one step.
     #[must_use]
-    pub fn step(&self) -> &StepId {
+    pub fn step(&self) -> Option<&StepId> {
         match self {
             Self::Foreign(step)
             | Self::DecisionNotSwitched { step }
@@ -69,7 +75,8 @@ impl UnknownTask {
             | Self::NoObject { step, .. }
             | Self::NoTarget { step, .. }
             | Self::BadPart { step, .. }
-            | Self::Dangling { step, .. } => step,
+            | Self::Dangling { step, .. } => Some(step),
+            Self::BadBinding { .. } => None,
         }
     }
 }

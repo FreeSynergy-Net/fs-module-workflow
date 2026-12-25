@@ -196,6 +196,8 @@ impl Plan {
             .iter()
             .map(TaskStep::read)
             .collect::<Result<Vec<_>, _>>()?;
+        crate::binding::check_binding_keys(workflow)
+            .map_err(|key| UnknownTask::BadBinding { key })?;
         let mut plan = Self::new(workflow.name().clone(), steps);
         plan.binding = PlanBinding::of(workflow);
         plan.goto_targets_exist()?;
