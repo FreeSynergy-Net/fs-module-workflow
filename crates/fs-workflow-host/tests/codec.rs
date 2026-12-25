@@ -118,3 +118,26 @@ fn an_own_layer_without_shipped_parent_has_no_workflow_to_run() {
             .is_none()
     );
 }
+
+#[test]
+fn an_orphan_is_listed_and_can_be_let_go_never_lost_silently() {
+    let shelf = FakeShelf::default();
+    let mut own = fs_record_words::Fields::new();
+    own.insert("aliases".into(), vec!["x".into()]);
+    block_on(shelf.put_own(&kind(), &host_name("orphan"), own)).expect("kept");
+    let shelf_ref = WorkflowShelf::over(&shelf);
+    assert_eq!(
+        block_on(shelf_ref.orphans()).unwrap(),
+        vec![name("orphan")],
+        "listed although `get` has nothing to run"
+    );
+    block_on(shelf_ref.discard_orphan(&name("orphan"))).expect("let go");
+    assert_eq!(
+        block_on(shelf_ref.orphans()).unwrap(),
+        Vec::<WorkflowName>::new()
+    );
+    assert!(
+        block_on(shelf_ref.discard_orphan(&name("orphan"))).is_err(),
+        "a record that is no orphan is not let go by this word"
+    );
+}

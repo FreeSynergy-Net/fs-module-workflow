@@ -3,11 +3,11 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the one refusal type of the contract
 
-use fs_kernel_interfaces::module::Refusal;
+use fs_kernel_interfaces::module::{Refusal, kinds};
 use fs_kernel_interfaces::object::KindName;
 use fs_kernel_types::CheckedName as _;
 use fs_kernel_types::WorkflowName;
-use fs_object_host::{RecordName, RecordShelf};
+use fs_object_host::{Layer, RecordName, RecordShelf};
 use fs_workflow::Workflow;
 use fs_workflow_run::{Reading, WorkflowRecord, WorkflowSource};
 
@@ -57,6 +57,50 @@ impl<'a> WorkflowShelf<'a> {
             .iter()
             .filter_map(|n| WorkflowName::parse(n.as_str()).ok())
             .collect())
+    }
+}
+
+impl WorkflowShelf<'_> {
+    /// The names of the ORPHANS: records the person still has an own layer of, whose shipped layer is gone (an uninstall or a package
+    /// update dropped it). They are listed here, never lost: `get` answers `None` for them (nothing to run), this list and
+    /// [`WorkflowShelf::discard_orphan`] are how they are shown and let go. They come back to life by the install of the package that
+    /// ships the name again (the own layer then lies on the new shipped layer).
+    ///
+    /// # Errors
+    /// The shelf's refusal.
+    pub async fn orphans(&self) -> Result<Vec<WorkflowName>, Refusal> {
+        let mut found = Vec::new();
+        for name in self.names().await? {
+            if self.is_orphan(&name).await? {
+                found.push(name);
+            }
+        }
+        Ok(found)
+    }
+
+    /// Lets go of the own layer of an orphan (the person deleted it): the own layer is emptied and the record no longer counts as an orphan
+    /// (proven on the fake shelf; against the real host shelf it is a card).
+    ///
+    /// # Errors
+    /// `unknown-record` (`not-an-orphan`): the record does not exist, or still has a shipped layer (its own layer is edited and
+    /// reset by the ordinary words, never dropped here); the shelf's refusal.
+    pub async fn discard_orphan(&self, name: &WorkflowName) -> Result<(), Refusal> {
+        if !self.is_orphan(name).await? {
+            return Err(Refusal::saying(&kinds::UNKNOWN_RECORD, "not-an-orphan"));
+        }
+        self.shelf
+            .put_own(&kind(), &record_name(name)?, fs_record_words::Fields::new())
+            .await
+    }
+
+    async fn is_orphan(&self, name: &WorkflowName) -> Result<bool, Refusal> {
+        Ok(self
+            .shelf
+            .get(&kind(), &record_name(name)?)
+            .await?
+            .is_some_and(|layered| {
+                layered.layer(Layer::Shipped).is_empty() && !layered.layer(Layer::Own).is_empty()
+            }))
     }
 }
 

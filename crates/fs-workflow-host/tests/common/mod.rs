@@ -111,7 +111,11 @@ pub fn start(
 
 /// A copy of the package with the title of one file changed: the next release of the same package.
 pub fn changed_package() -> PackageSource {
-    let dir: PathBuf = Path::new(env!("CARGO_TARGET_TMPDIR")).join("slice-package-v2");
+    // one folder per call and per process: two tests that build it at once (nextest runs each test in its own process) never share one
+    static CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let call = CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let dir: PathBuf = Path::new(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("slice-package-v2-{}-{call}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).expect("a folder");
     for of in FOUR {
