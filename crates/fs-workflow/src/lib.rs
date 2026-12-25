@@ -40,7 +40,7 @@ pub use field_name::{FIELD_NAME_MAX, FieldName, InputRef};
 pub use foreign::Foreign;
 pub use foreign_reason::{FOREIGN_REASON_MAX, ForeignReason};
 pub use gate_name::{GATE_NAME_MAX, GateName};
-pub use metadata::{METADATA_KEY_MAX, Metadata, MetadataKey, MetadataValue};
+pub use metadata::{METADATA_KEY_MAX, Metadata, MetadataKey, MetadataValue, UNTYPED_NAMES_MAX};
 pub use next::{Case, Next};
 pub use problem::WorkflowProblem;
 pub use set_part::{SetPart, SetValue};

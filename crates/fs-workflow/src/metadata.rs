@@ -45,11 +45,19 @@ pub enum MetadataValue {
     Flag(bool),
 }
 
-/// The typed entries of `document.metadata`, in file order, and how many entries could not be typed.
+/// The most key names of untyped entries a [`Metadata`] keeps. Past it the names are dropped and [`Metadata::names_dropped`] says so, so a
+/// reader that needs to know whether an untyped entry hides a key of its namespace fails closed.
+pub const UNTYPED_NAMES_MAX: usize = 64;
+
+/// The typed entries of `document.metadata`, in file order, how many entries could not be typed, and the NAMES of those entries.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Metadata {
     entries: Vec<(MetadataKey, MetadataValue)>,
     untyped: usize,
+    /// The key text of untyped entries, as the file wrote it (at most [`UNTYPED_NAMES_MAX`]).
+    untyped_names: Vec<String>,
+    /// More untyped entries were met than names fit: some names are not here.
+    names_dropped: bool,
 }
 
 impl Metadata {
@@ -75,6 +83,38 @@ impl Metadata {
     pub fn with_untyped(mut self) -> Self {
         self.untyped += 1;
         self
+    }
+
+    /// With one entry counted as not typed AND its key kept by name (the key as the file wrote it, which may be no checked key). Past
+    /// [`UNTYPED_NAMES_MAX`] names the name is not kept and [`Metadata::names_dropped`] is set.
+    #[must_use]
+    pub fn with_untyped_named(mut self, name: &str) -> Self {
+        self.untyped += 1;
+        if self.untyped_names.len() < UNTYPED_NAMES_MAX {
+            self.untyped_names.push(name.to_owned());
+        } else {
+            self.names_dropped = true;
+        }
+        self
+    }
+
+    /// Notes that names of untyped entries were lost (a reader of a stored record that lost them).
+    #[must_use]
+    pub fn with_names_dropped(mut self) -> Self {
+        self.names_dropped = true;
+        self
+    }
+
+    /// The names of the untyped entries that are kept.
+    #[must_use]
+    pub fn untyped_names(&self) -> &[String] {
+        &self.untyped_names
+    }
+
+    /// Whether some names of untyped entries were not kept.
+    #[must_use]
+    pub fn names_dropped(&self) -> bool {
+        self.names_dropped
     }
 
     /// The value of `key`, if it is typed here.

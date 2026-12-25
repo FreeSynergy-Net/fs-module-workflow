@@ -5,11 +5,13 @@
 #![allow(clippy::result_large_err)] // `Refusal` is the one refusal type of the contract
 
 use fs_kernel_interfaces::module::{Refusal, kinds};
-use fs_workflow::{Metadata, MetadataKey, MetadataValue};
+use fs_workflow::{Metadata, MetadataKey, MetadataValue, UNTYPED_NAMES_MAX};
 use serde_json::{Value, json};
 
 /// The most untyped entries a stored record may claim: a floor, not a profile value (a damaged or hostile count must not stall a load).
 const UNTYPED_MAX: u64 = 4096;
+/// The longest name of an untyped entry a stored record may claim, in bytes.
+const NAME_MAX: usize = 256;
 
 fn unreadable() -> Refusal {
     Refusal::saying(&kinds::BAD_ARGUMENTS, "stored-record")
@@ -39,7 +41,15 @@ pub fn metadata_to_wire(metadata: &Metadata) -> Result<Vec<String>, Refusal> {
     if untyped > UNTYPED_MAX {
         return Err(unreadable());
     }
-    texts.push(json!({"untyped": untyped}).to_string());
+    let named: Vec<&str> = metadata
+        .untyped_names()
+        .iter()
+        .map(String::as_str)
+        .collect();
+    texts.push(
+        json!({"untyped": untyped, "named": named, "dropped": metadata.names_dropped()})
+            .to_string(),
+    );
     Ok(texts)
 }
 
@@ -63,8 +73,33 @@ pub fn metadata_from_wire(texts: &[String]) -> Result<Metadata, Refusal> {
                 .as_u64()
                 .filter(|n| *n <= UNTYPED_MAX)
                 .ok_or_else(unreadable)?;
-            for _ in 0..count {
+            // the names of the untyped entries (an old record has none: then every entry counts without a name, and the names are not
+            // known, which a reader that needs them treats as "dropped")
+            let named: Vec<&str> = match map.get("named") {
+                None => Vec::new(),
+                Some(Value::Array(list)) if list.len() <= UNTYPED_NAMES_MAX => list
+                    .iter()
+                    .map(|name| name.as_str().filter(|n| n.len() <= NAME_MAX))
+                    .collect::<Option<Vec<_>>>()
+                    .ok_or_else(unreadable)?,
+                _ => return Err(unreadable()),
+            };
+            let dropped = match map.get("dropped") {
+                None => count > 0 && named.is_empty(),
+                Some(Value::Bool(flag)) => *flag,
+                _ => return Err(unreadable()),
+            };
+            if u64::try_from(named.len()).unwrap_or(u64::MAX) > count {
+                return Err(unreadable());
+            }
+            for name in &named {
+                metadata = metadata.with_untyped_named(name);
+            }
+            for _ in 0..(count - u64::try_from(named.len()).unwrap_or(0)) {
                 metadata = metadata.with_untyped();
+            }
+            if dropped {
+                metadata = metadata.with_names_dropped();
             }
             continue;
         }
@@ -157,5 +192,50 @@ mod tests {
             metadata = metadata.with_untyped();
         }
         assert!(metadata_to_wire(&metadata).is_err());
+    }
+
+    /// WV-3 head B slice 4: the names of untyped entries survive a round trip, so the binding-key check still sees them after a store.
+    #[test]
+    fn the_names_of_untyped_entries_round_trip() {
+        let metadata = Metadata::none()
+            .with(
+                key("freesynergy.net:word"),
+                MetadataValue::Text("delete".into()),
+            )
+            .with_untyped_named("freesynergy.net:variant")
+            .with_untyped_named("x.org:odd key");
+        let back =
+            metadata_from_wire(&metadata_to_wire(&metadata).expect("writes")).expect("reads");
+        assert_eq!(back, metadata);
+        assert_eq!(
+            back.untyped_names(),
+            ["freesynergy.net:variant", "x.org:odd key"]
+        );
+        assert!(!back.names_dropped());
+    }
+
+    /// A record stored before the names were kept has an untyped count and no names: the reader says the names are dropped, never that
+    /// there is nothing to see.
+    #[test]
+    fn an_old_record_with_untyped_entries_but_no_names_counts_as_dropped() {
+        let old = json!({"untyped": 2}).to_string();
+        let back = metadata_from_wire(&[old]).expect("reads");
+        assert_eq!(back.untyped(), 2);
+        assert!(back.names_dropped());
+        let none = metadata_from_wire(&[json!({"untyped": 0}).to_string()]).expect("reads");
+        assert!(!none.names_dropped());
+    }
+
+    /// A damaged `named` list (more names than the count, a name that is no text, too many) is refused, never guessed.
+    #[test]
+    fn a_damaged_names_list_is_refused() {
+        for text in [
+            json!({"untyped": 1, "named": ["a", "b"]}),
+            json!({"untyped": 1, "named": [7]}),
+            json!({"untyped": 1, "named": "a"}),
+            json!({"untyped": 1, "named": ["a"], "dropped": "yes"}),
+        ] {
+            assert!(metadata_from_wire(&[text.to_string()]).is_err(), "{text}");
+        }
     }
 }

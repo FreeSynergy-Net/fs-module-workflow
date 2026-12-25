@@ -202,7 +202,7 @@ fn read_metadata(document: &Mapping) -> Metadata {
         });
         metadata = match typed {
             Some((key, value)) => metadata.with(key, value),
-            None => metadata.with_untyped(),
+            None => metadata.with_untyped_named(key.as_str().unwrap_or("<not a text>")),
         };
     }
     metadata

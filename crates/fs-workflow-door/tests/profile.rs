@@ -253,3 +253,22 @@ fn a_document_key_written_twice_is_refused() {
         "a duplicate key must not read"
     );
 }
+
+/// WV-3 head B slice 4 (A3): the door's reader refuses a look-alike too, not only the plan read: a flow with a valid `kind` and `word`
+/// plus a mistyped key does not bind at all.
+#[test]
+fn the_door_refuses_a_look_alike_beside_valid_keys() {
+    let table = owners(&[("Entry", "files.delete", true)]);
+    let good = "    freesynergy.net:kind: Entry\n    freesynergy.net:word: delete";
+    assert!(fs_workflow_door::bound_word_of(&imported(good), &table).is_ok());
+    for extra in [
+        "    freesynergy.net:Variant: confirmed",
+        "    x.org:word: restore",
+        "    freesynergy.net:variant: [confirmed]",
+        "    freesynergy.net:other: 1",
+    ] {
+        let flow = imported(&format!("{good}\n{extra}"));
+        let refusal = fs_workflow_door::bound_word_of(&flow, &table).expect_err("refused");
+        assert_eq!(refusal.detail(), "bad-binding", "{extra}");
+    }
+}

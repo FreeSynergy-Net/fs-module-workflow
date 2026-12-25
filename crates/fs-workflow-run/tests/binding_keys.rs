@@ -50,11 +50,11 @@ fn a_binding_key_that_holds_no_text_is_refused() {
 #[test]
 fn the_exact_keys_and_other_keys_are_read() {
     let plan = plan_with(
-        "    freesynergy.net:kind: Entry\n    freesynergy.net:word: delete\n    freesynergy.net:profile: narrow.one\n    freesynergy.net:note: anything",
+        "    freesynergy.net:kind: Entry\n    freesynergy.net:word: delete\n    freesynergy.net:profile: narrow.one\n    freesynergy.net:group: some-group",
     )
     .expect("read");
     assert_eq!(plan.binding.kind.as_deref(), Some("Entry"));
-    // a key with another bare name is none of our business: `profile` and `note` are not binding keys
+    // the other known words (`profile`, `group`) are not binding keys and read fine
     assert!(plan_with("    freesynergy.net:profile: narrow.one").is_ok());
 }
 
@@ -80,4 +80,50 @@ fn a_key_with_a_space_is_untyped_and_never_binds() {
     let workflow = Walker.walk(text, "keys.yaml").expect("a workflow").workflow;
     assert_eq!(workflow.metadata.untyped(), 1);
     assert!(fs_workflow_run::ActionBinding::read(&workflow).is_none());
+}
+
+/// WV-3 head B slice 4 (A1 K1): the namespace `freesynergy.net:` is CLOSED. A key under it that is not one of the six known words is
+/// refused, whether it is a typo or a look-alike with a non-ASCII letter (a Cyrillic "і" in `kind`), so a binding key can never be lost
+/// silently.
+#[test]
+fn the_namespace_is_closed_and_a_non_ascii_look_alike_is_refused() {
+    assert_eq!(
+        refused_key("    freesynergy.net:note: anything"),
+        "freesynergy.net:note"
+    );
+    let cyrillic = "freesynergy.net:k\u{456}nd";
+    assert_eq!(refused_key(&format!("    {cyrillic}: Entry")), cyrillic);
+    // a flow without any of these is fine
+    assert!(plan_with("    freesynergy.net:word: delete").is_ok());
+}
+
+/// WV-3 head B slice 4 (A4, A3): an UNTYPED value (a list or a map) under a binding key is no longer read as absent: the importer keeps
+/// the name and the check refuses it.
+#[test]
+fn an_untyped_value_under_a_binding_key_is_refused_with_the_key() {
+    assert_eq!(
+        refused_key("    freesynergy.net:variant: [confirmed]\n    freesynergy.net:word: delete"),
+        "freesynergy.net:variant"
+    );
+    assert_eq!(
+        refused_key("    freesynergy.net:for: {a: b}"),
+        "freesynergy.net:for"
+    );
+    // an untyped value under a key outside the six words of the namespace is refused as well (closed namespace)
+    assert_eq!(
+        refused_key("    freesynergy.net:other: {a: b}"),
+        "freesynergy.net:other"
+    );
+    // an untyped value under a known non-binding word is not our business here (the door's profile reader refuses it itself)
+    assert!(plan_with("    freesynergy.net:profile: {a: b}").is_ok());
+}
+
+/// More untyped entries than the names fit: the check cannot know what they hide, so it refuses.
+#[test]
+fn too_many_untyped_entries_refuse_because_their_names_are_gone() {
+    let metadata = (0..=fs_workflow::UNTYPED_NAMES_MAX)
+        .map(|index| format!("    'x.org:a{index}': [1]"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert_eq!(refused_key(&metadata), "<names not kept>");
 }
