@@ -11,7 +11,7 @@ use fs_workflow::{Canonical, CanonicalOut, UnknownKind};
 use crate::task_step::{Plan, TaskStep};
 
 /// The format name written first; raise the number when anything below changes.
-const FORMAT: &str = "fs-workflow-plan/1";
+const FORMAT: &str = "fs-workflow-plan/2";
 
 impl Plan {
     /// The canonical bytes of this plan (see the module doc), or [`UnknownKind`] when a part is of a kind the format does not know (never a
@@ -23,6 +23,20 @@ impl Plan {
         let mut out = CanonicalOut::new();
         out.text(FORMAT);
         out.text(self.name.as_str());
+        for key in [
+            &self.binding.program,
+            &self.binding.kind,
+            &self.binding.word,
+            &self.binding.variant,
+        ] {
+            match key {
+                Some(text) => {
+                    out.tag(1);
+                    out.text(text);
+                }
+                None => out.tag(0),
+            }
+        }
         out.count(self.steps.len());
         for step in &self.steps {
             step_bytes(&mut out, step);

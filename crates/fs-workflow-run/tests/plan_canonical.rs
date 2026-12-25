@@ -4,6 +4,7 @@
 
 mod support;
 
+use fs_kernel_types::CheckedName as _;
 use fs_workflow_run::{Plan, WorkflowDigest};
 use support::parsed;
 
@@ -88,17 +89,17 @@ fn a_set_value_and_its_type_change_the_digest() {
 
 #[test]
 fn the_digest_of_a_fixed_plan_is_a_golden_value() {
-    // 64 hex characters of SHA-256 over the canonical bytes of CALL, format `fs-workflow-plan/1`. If this row fails after a change of
+    // 64 hex characters of SHA-256 over the canonical bytes of CALL, format `fs-workflow-plan/2`. If this row fails after a change of
     // plan_canonical.rs, the format changed: raise the number in FORMAT and write the new value here, knowingly.
     assert_eq!(
         digest(CALL).as_str(),
-        "1fade39e20457ef50cc50762de8a34c724d5421ba3f60614a9687c8630a17c46"
+        "aad84c2a1fe30983f8214747b72368213efb4e5b314a6a10d2f1fc9052237550"
     );
 }
 
 /// The WIDE golden row: one plan that holds every typed part that writes itself (all three argument kinds, a switch with an answer test, a
 /// field test with equals, not equals and at least, an `&&`, a default, `goto` and `end`, a `set` with a literal and with a context
-/// reference). Its digest was taken BEFORE the typed parts wrote themselves (at 811cb60f) and must not move.
+/// reference). Its digest was first taken at 811cb60f, BEFORE the typed parts wrote themselves, and held through that move (format /1: 9630bae4...); it was renewed knowingly when the binding keys joined the bytes (format /2).
 fn wide_plan() -> Plan {
     use fs_kernel_decision::Answer;
     use fs_kernel_types::CheckedName as _;
@@ -146,6 +147,90 @@ fn wide_plan() -> Plan {
 fn the_digest_of_a_wide_plan_is_a_golden_value() {
     assert_eq!(
         WorkflowDigest::of(&wide_plan()).expect("a digest").as_str(),
-        "9630bae49a3c06fde6a04a2ba7300f8b4ef17f7d6b40801ad43472245b320056"
+        "70b8adb8b5735ec63c1756dd67b8126d614141fd06ad918e88aa1b95492266a3"
     );
+}
+
+/// WV-3 head B: the document keys that bind a workflow to a word are part of the bytes. A plan with no binding writes four "absent" tags
+/// right after its name; a stored workflow whose `for`, `kind`, `word` or `variant` changes never keeps its digest, so a resumed run
+/// never continues under another binding.
+fn bound(
+    program: Option<&str>,
+    kind: Option<&str>,
+    word: Option<&str>,
+    variant: Option<&str>,
+) -> WorkflowDigest {
+    let mut plan = Plan::read(&parsed(CALL)).expect("a plan");
+    plan.binding.program = program.map(str::to_owned);
+    plan.binding.kind = kind.map(str::to_owned);
+    plan.binding.word = word.map(str::to_owned);
+    plan.binding.variant = variant.map(str::to_owned);
+    WorkflowDigest::of(&plan).expect("a digest")
+}
+
+#[test]
+fn the_binding_is_written_right_after_the_name() {
+    let plan = Plan::read(&parsed(CALL)).expect("a plan");
+    let bytes = plan.canonical().expect("bytes");
+    let mut head = Vec::new();
+    for text in ["fs-workflow-plan/2", plan.name.as_str()] {
+        head.extend_from_slice(&(text.len() as u64).to_be_bytes());
+        head.extend_from_slice(text.as_bytes());
+    }
+    assert!(bytes.starts_with(&head), "format, then the name");
+    assert_eq!(
+        &bytes[head.len()..head.len() + 4],
+        [0, 0, 0, 0],
+        "four absent keys"
+    );
+    let mut with_kind = plan.clone();
+    with_kind.binding.kind = Some("Object".to_owned());
+    let kind_bytes = with_kind.canonical().expect("bytes");
+    // for (0), kind (1 + length + text), word (0), variant (0)
+    assert_eq!(kind_bytes[head.len()], 0);
+    assert_eq!(kind_bytes[head.len() + 1], 1);
+    assert_eq!(
+        &kind_bytes[head.len() + 2..head.len() + 10],
+        6u64.to_be_bytes()
+    );
+    assert_eq!(&kind_bytes[head.len() + 10..head.len() + 16], b"Object");
+}
+
+#[test]
+fn a_changed_binding_key_changes_the_digest() {
+    let base = bound(Some("p"), Some("Object"), Some("delete"), Some("direct"));
+    assert_eq!(
+        base,
+        bound(Some("p"), Some("Object"), Some("delete"), Some("direct")),
+        "the same keys, the same digest"
+    );
+    for other in [
+        bound(Some("q"), Some("Object"), Some("delete"), Some("direct")),
+        bound(Some("p"), Some("Entry"), Some("delete"), Some("direct")),
+        bound(Some("p"), Some("Object"), Some("restore"), Some("direct")),
+        bound(Some("p"), Some("Object"), Some("delete"), Some("confirmed")),
+        bound(None, Some("Object"), Some("delete"), Some("direct")),
+        bound(Some("p"), Some("Object"), Some("delete"), None),
+    ] {
+        assert_ne!(base, other);
+    }
+    assert_ne!(
+        bound(Some("x"), None, None, None),
+        bound(None, Some("x"), None, None),
+        "the same text under another key differs"
+    );
+}
+
+#[test]
+fn the_binding_is_read_from_the_document_keys() {
+    let text = "document:\n  dsl: 1.0.3\n  namespace: freesynergy.net\n  name: bound\n  version: 0.0.1\n  title: kit\n  metadata:\n    freesynergy.net:for: prog\n    freesynergy.net:kind: Object\n    freesynergy.net:word: delete\n    freesynergy.net:variant: confirmed\ndo:\n  - one:\n      call: act:1.0.0@rec\n";
+    let workflow = fs_workflow_import_swf::Walker
+        .walk(text, "bound.yaml")
+        .expect("a workflow")
+        .workflow;
+    let plan = Plan::read(&workflow).expect("a plan");
+    assert_eq!(plan.binding.program.as_deref(), Some("prog"));
+    assert_eq!(plan.binding.kind.as_deref(), Some("Object"));
+    assert_eq!(plan.binding.word.as_deref(), Some("delete"));
+    assert_eq!(plan.binding.variant.as_deref(), Some("confirmed"));
 }

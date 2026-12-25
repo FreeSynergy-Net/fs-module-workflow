@@ -135,11 +135,42 @@ impl TaskStep {
     }
 }
 
+/// Pattern: Value Object – the document keys that bind a workflow to a command word, as the file wrote them. They are part of the plan
+/// bytes: a stored workflow whose binding changes never keeps its digest, so a resumed run never continues under another binding.
+/// Reading the binding for the door is [`crate::ActionBinding`]; this holds the text, never a decision.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct PlanBinding {
+    /// `freesynergy.net:for`: the program the workflow is for.
+    pub program: Option<String>,
+    /// `freesynergy.net:kind`: the object kind the word is on.
+    pub kind: Option<String>,
+    /// `freesynergy.net:word`: the command word the workflow answers.
+    pub word: Option<String>,
+    /// `freesynergy.net:variant`: the slot name (how much is shown and confirmed).
+    pub variant: Option<String>,
+}
+
+impl PlanBinding {
+    /// The binding keys of the document metadata of `workflow`; a key that is not a text is absent (never guessed).
+    #[must_use]
+    pub fn of(workflow: &Workflow) -> Self {
+        let text = |key: &str| workflow.metadata.text(key).map(str::to_owned);
+        Self {
+            program: text("freesynergy.net:for"),
+            kind: text("freesynergy.net:kind"),
+            word: text("freesynergy.net:word"),
+            variant: text("freesynergy.net:variant"),
+        }
+    }
+}
+
 /// Pattern: Value Object – a workflow as the runner reads it: the flat list of its steps, in order.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Plan {
     /// The workflow.
     pub name: WorkflowName,
+    /// The document keys that bind it to a word.
+    pub binding: PlanBinding,
     /// The steps; a `do` names its members by id.
     pub steps: Vec<TaskStep>,
 }
@@ -148,7 +179,11 @@ impl Plan {
     /// A plan of `steps`.
     #[must_use]
     pub fn new(name: WorkflowName, steps: Vec<TaskStep>) -> Self {
-        Self { name, steps }
+        Self {
+            name,
+            binding: PlanBinding::default(),
+            steps,
+        }
     }
 
     /// Reads every step of a record.
@@ -161,7 +196,8 @@ impl Plan {
             .iter()
             .map(TaskStep::read)
             .collect::<Result<Vec<_>, _>>()?;
-        let plan = Self::new(workflow.name().clone(), steps);
+        let mut plan = Self::new(workflow.name().clone(), steps);
+        plan.binding = PlanBinding::of(workflow);
         plan.goto_targets_exist()?;
         Ok(plan)
     }

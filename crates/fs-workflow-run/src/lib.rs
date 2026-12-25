@@ -93,7 +93,7 @@ pub use subject::{RECORD_FIELD, RecordRef, Subject};
 pub use switch_task::SwitchTask;
 pub use task::{Running, Task, TaskOutcome, World};
 pub use task_registry::{TaskRegistry, UnknownTask};
-pub use task_step::{Plan, TaskStep};
+pub use task_step::{Plan, PlanBinding, TaskStep};
 pub use writer_role::WriterRole;
 
 pub use fs_kernel_decision::Answer;
