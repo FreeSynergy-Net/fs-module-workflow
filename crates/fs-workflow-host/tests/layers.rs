@@ -102,9 +102,7 @@ fn a_bot_or_ai_seat_cannot_write_either_layer() {
     installed(&shelf);
     let store = LinkStore::over_link(&shelf, who(Actor::Bot));
     assert!(block_on(OwnLayerWriter::over(&store).set(&name(FOUR[0]), own_title("x"))).is_err());
-    let layers = fs_workflow_run::shipped_from_dir(Path::new(WORKFLOWS), None)
-        .expect("reads")
-        .layers;
+    let layers = shipped_layers();
     assert!(
         block_on(StoreImporter::over(&store).import(&layers)).is_err(),
         "no shipped refresh over a bot link"

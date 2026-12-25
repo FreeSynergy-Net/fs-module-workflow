@@ -4,7 +4,6 @@ mod common;
 
 use common::*;
 use fs_object_host::{Layer, RecordName, RecordShelf, ShippedShelf, Source};
-use fs_workflow_run::shipped_from_dir;
 
 fn host_name(of: &str) -> RecordName {
     RecordName::parse(of).expect("a record name")
@@ -18,9 +17,9 @@ fn kind() -> fs_kernel_interfaces::object::KindName {
 fn a_shipped_record_comes_back_equal_from_the_host_fields() {
     let shelf = FakeShelf::default();
     installed(&shelf);
-    let files = shipped_from_dir(Path::new(WORKFLOWS), None).expect("reads");
-    assert_eq!(files.layers.len(), SHIPPED.len());
-    for layer in &files.layers {
+    let layers = shipped_layers();
+    assert_eq!(layers.len(), SHIPPED.len());
+    for layer in &layers {
         let record = block_on(WorkflowShelf::over(&shelf).get(layer.workflow.name()))
             .expect("reads")
             .expect("kept");

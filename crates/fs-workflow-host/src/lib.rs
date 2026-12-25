@@ -20,6 +20,7 @@ mod codec;
 mod install;
 mod link_store;
 mod metadata_wire;
+mod package_files;
 mod run_request;
 mod runner;
 mod shelf;

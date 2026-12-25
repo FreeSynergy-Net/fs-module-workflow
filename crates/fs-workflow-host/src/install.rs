@@ -12,12 +12,12 @@ use fs_kernel_types::WorkflowName;
 use fs_workflow_import_swf::ImportReport;
 use fs_workflow_run::{
     Imported, Importer, LayerStore, StoreImporter, Stored, WorkflowRecord, WriterRole,
-    shipped_from_dir,
 };
 
 use fs_object_host::{RecordShelf, ShippedShelf};
 
 use crate::codec::shipped_fields;
+use crate::package_files::package_layers;
 use crate::shelf::{WorkflowShelf, kind, record_name};
 
 /// Pattern: Value Object – the folder of the workflow files the INSTALLED package ships (the package source dir the install hook
@@ -94,7 +94,8 @@ impl LayerStore for InstallStore<'_> {
     }
 }
 
-/// Imports the workflow files of `package` as shipped records: a new name is added, a changed file refreshes the shipped parent
+/// Imports the workflow files of `package` (the short TOML form `*.toml` and the Serverless Workflow form `*.yaml`, one owner per flow
+/// name across both; the short form is read as the package host's) as shipped records: a new name is added, a changed file refreshes the shipped parent
 /// only, an unchanged one stays; a person's own layer is never touched. `seat` is the host's own seat of the install hook (a label
 /// for the store; the role is fixed inside and does not depend on it).
 ///
@@ -108,7 +109,7 @@ pub async fn install_package<S: RecordShelf + ShippedShelf>(
     package: &PackageSource,
     aliases: Option<&Path>,
 ) -> Result<Installed, Refusal> {
-    let files = shipped_from_dir(package.dir(), aliases)
+    let files = package_layers(package.dir(), aliases)
         .map_err(|_| Refusal::saying(&kinds::NOT_FOUND, "the package folder cannot be read"))?;
     let store = InstallStore {
         shelf,

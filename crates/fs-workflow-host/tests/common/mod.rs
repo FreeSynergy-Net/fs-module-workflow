@@ -21,9 +21,10 @@ pub use fs_workflow_run::{
     namespaces,
 };
 
-/// The nine shipped flows in the Serverless Workflow form, the form the install path reads today (`shipped_from_dir`, `*.yaml`). The
-/// package ships them as short TOML (`workflows/*.toml`); the rows of `fs-workflow-short` prove both give the same plan and digest.
-pub const WORKFLOWS: &str = concat!(
+/// The package's own folder of shipped flows (the short TOML form).
+pub const WORKFLOWS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../workflows");
+/// The same nine flows in the Serverless Workflow form they were converted from (foreign-standard fixtures).
+pub const FOREIGN: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../fs-workflow-short/tests/fixtures/serverless-workflow"
 );
@@ -125,13 +126,27 @@ pub fn changed_package() -> PackageSource {
     fs::create_dir_all(&dir).expect("a folder");
     for of in FOUR {
         let text =
-            fs::read_to_string(Path::new(WORKFLOWS).join(format!("{of}.yaml"))).expect("a file");
+            fs::read_to_string(Path::new(WORKFLOWS).join(format!("{of}.toml"))).expect("a file");
         let text = if of == FOUR[0] {
-            text.replace("version: 0.0.1", "version: 0.0.2")
+            text.replace("version = \"0.0.1\"", "version = \"0.0.2\"")
         } else {
             text
         };
-        fs::write(dir.join(format!("{of}.yaml")), text).expect("written");
+        fs::write(dir.join(format!("{of}.toml")), text).expect("written");
     }
     PackageSource::installed_at(dir)
+}
+
+/// The shipped layers of the package's own files, in name order (each short TOML file read into its objects).
+pub fn shipped_layers() -> Vec<fs_workflow_run::ShippedLayer> {
+    SHIPPED
+        .iter()
+        .map(|of| {
+            let text = fs::read_to_string(Path::new(WORKFLOWS).join(format!("{of}.toml")))
+                .expect("a file");
+            fs_workflow_short::short_toml::read_flow(&text, fs_workflow_short::flow::Origin::Other)
+                .and_then(|flow| flow.shipped_layer())
+                .expect("a shipped layer")
+        })
+        .collect()
 }

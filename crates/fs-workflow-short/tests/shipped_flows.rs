@@ -3,8 +3,7 @@
 //! converted from (kept below `tests/fixtures/serverless-workflow/` as foreign-standard sample input, byte for byte the last shipped
 //! text): the same steps, the same binding (`kind = "Object"`, its `word`, no program, no variant), the same canonical digest. The file
 //! carries the version the YAML said, its title is the one the YAML wrote (`workflow.title.<name>`, the name the short form derives it
-//! from), and it is the writer's own output (writing the flow read from it gives the same bytes). The second half runs the TOML plans: each passes the
-//! plan check, a direct flow sends its command, a delete runs only after a yes.
+//! from), and it is the writer's own output (writing the flow read from it gives the same bytes). The TOML plans run in `shipped_runs.rs`.
 
 use std::fs;
 use std::path::Path;
@@ -145,147 +144,17 @@ fn each_file_is_the_writer_s_own_output_of_the_imported_flow() {
     }
 }
 
-/// The TOML plans run: the plan check, the command a direct flow sends, the answer a delete waits for.
-mod run {
-    use std::cell::RefCell;
-
-    use fs_kernel_interfaces::module::{
-        Applied, CommandFacts, Declaration, Page, PageQuery, Refusal, kinds,
-    };
-    use fs_kernel_interfaces::object::{
-        Budget, Command, CommandKey, Dispatch, KindName, Node, Reply, STEPS, TreeAsk,
-    };
-    use fs_kernel_types::CheckedName as _;
-    use fs_workflow_run::kit::exec::block_on;
-    use fs_workflow_run::kit::fake::{AskTarget, NoSource, id};
-    use fs_workflow_run::{
-        Answer, CallTarget, CallTargets, CommandTarget, OperatorTarget, RunOutcome, Runner, Sort,
-        TaskRegistry, UnknownTask, namespaces,
-    };
-
-    use super::{NINE, from_toml};
-
-    #[derive(Default)]
-    struct Recording(RefCell<Vec<String>>);
-
-    impl Dispatch for Recording {
-        fn send(&self, command: Command) -> Reply<'_, Applied> {
-            self.0.borrow_mut().push(command.what.command);
-            Box::pin(async { Ok(Applied::default()) })
-        }
-        fn page<'a>(&'a self, _: &'a KindName, _: PageQuery) -> Reply<'a, Page> {
-            Box::pin(async { Err(Refusal::saying(&kinds::UNSUPPORTED, "page")) })
-        }
-        fn tree(&self, _: TreeAsk) -> Reply<'_, Node> {
-            Box::pin(async { Err(Refusal::saying(&kinds::UNSUPPORTED, "tree")) })
-        }
-    }
-
-    /// The targets of every namespace of the flows; the operator answers `answer`.
-    fn targets(answer: Answer) -> CallTargets {
-        let fact = |word: &str, activity: &str| {
-            CommandFacts::new(
-                CommandKey::parse(&format!("workflow.{word}")).expect("a key"),
-                KindName::parse("Workflow").expect("a kind"),
-                activity,
-            )
-        };
-        let declaration = || {
-            Declaration::of(vec![
-                fact("create", "Create"),
-                fact("update", "Update"),
-                fact("delete", "Delete"),
-                fact("restore", "Add"),
-                fact("clone", "Create"),
-                fact("link", "Add"),
-                fact("unlink", "Remove"),
-                fact("archive", "Update"),
-                fact("unarchive", "Update"),
-            ])
-            .expect("a declaration")
-        };
-        let mut targets = CallTargets::new();
-        for namespace in namespaces() {
-            let target: Box<dyn CallTarget> = match namespace.sort {
-                Sort::Command => Box::new(
-                    CommandTarget::new(namespace.key, declaration()).for_subject("workflow"),
-                ),
-                Sort::Operator => Box::new(OperatorTarget::new(
-                    namespace.key,
-                    Box::new(AskTarget(answer)),
-                )),
-            };
-            targets.register(target).expect("distinct");
-        }
-        targets
-    }
-
-    fn run(name: &str, answer: Answer) -> (RunOutcome, Vec<String>) {
-        let (tasks, targets, link) = (
-            TaskRegistry::standard(),
-            targets(answer),
-            Recording::default(),
+#[test]
+fn each_object_made_from_its_file_reads_back_as_the_plan_of_the_file() {
+    for (name, _) in NINE {
+        let flow = toml_flow(name);
+        let workflow = flow.workflow().expect("a workflow");
+        assert_eq!(Plan::read(&workflow).expect("a plan"), flow.plan, "{name}");
+        assert_eq!(workflow.foreign_count(), 0, "{name}: no text is kept");
+        assert_eq!(
+            flow.shipped_layer().expect("a layer").version,
+            flow.version,
+            "{name}"
         );
-        let runner = Runner::new(
-            &tasks,
-            &targets,
-            &link,
-            &NoSource,
-            Budget::of([(STEPS, 10)]),
-        );
-        let report = block_on(runner.run_plan(&from_toml(name)));
-        (report.outcome, link.0.take())
-    }
-
-    #[test]
-    fn each_passes_the_plan_check_with_only_call_and_switch() {
-        for (name, _) in NINE {
-            let plan = from_toml(name);
-            for step in &plan.steps {
-                assert!(
-                    matches!(step.key.as_str(), "call" | "switch"),
-                    "{name}: {}",
-                    step.key
-                );
-            }
-            TaskRegistry::standard()
-                .check(&plan, &targets(Answer::Yes))
-                .unwrap_or_else(|why| panic!("{name}: {why:?}"));
-        }
-    }
-
-    #[test]
-    fn a_delete_without_its_switch_is_refused_by_the_check() {
-        let mut plan = from_toml("object.delete.confirmed");
-        plan.steps.retain(|step| step.id != id("route"));
-        assert!(matches!(
-            TaskRegistry::standard().check(&plan, &targets(Answer::Yes)),
-            Err(UnknownTask::DecisionNotSwitched { .. })
-        ));
-    }
-
-    #[test]
-    fn the_direct_flows_send_their_command() {
-        for (name, word) in NINE {
-            if name == "object.delete.confirmed" {
-                continue;
-            }
-            let (outcome, sent) = run(name, Answer::Yes);
-            assert!(matches!(outcome, RunOutcome::Finished), "{name}");
-            assert_eq!(sent, [format!("workflow.{word}")], "{name}");
-        }
-    }
-
-    #[test]
-    fn a_delete_runs_only_after_a_yes() {
-        let (outcome, sent) = run("object.delete.confirmed", Answer::Yes);
-        assert!(matches!(outcome, RunOutcome::Finished));
-        assert_eq!(sent, ["workflow.delete"]);
-        let (outcome, sent) = run("object.delete.confirmed", Answer::No);
-        assert!(matches!(outcome, RunOutcome::Finished));
-        assert!(sent.is_empty(), "a no deleted: {sent:?}");
-        let (outcome, sent) = run("object.delete.confirmed", Answer::Open);
-        assert!(matches!(outcome, RunOutcome::Waiting(_)));
-        assert!(sent.is_empty(), "an open deleted: {sent:?}");
     }
 }

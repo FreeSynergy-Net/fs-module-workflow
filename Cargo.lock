@@ -1232,6 +1232,7 @@ dependencies = [
  "fs-workflow-client",
  "fs-workflow-import-swf",
  "fs-workflow-run",
+ "fs-workflow-short",
  "futures-executor",
  "sha2",
 ]
@@ -1250,6 +1251,7 @@ dependencies = [
  "fs-workflow-host",
  "fs-workflow-import-swf",
  "fs-workflow-run",
+ "fs-workflow-short",
  "serde_json",
 ]
 

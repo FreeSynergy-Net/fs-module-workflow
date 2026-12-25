@@ -1,8 +1,7 @@
-//! The importer bodies over the layered store (profile shape, own wins), the files it reads, and who may start it.
+//! The importer bodies over the layered store (profile shape, own wins) and who may start it (the shipped files of the module are read
+//! in `fs-workflow-host/tests/shipped_files.rs`, where the install reads the short form).
 //!
 //! Pattern: Conformance run (the kit rows over the in-memory store) plus scenarios.
-
-use std::path::Path;
 
 use fs_kernel_interfaces::module::{Actor, Caller, Context};
 use fs_kernel_types::WorkflowName;
@@ -10,10 +9,7 @@ use fs_kernel_types::{BasicValue as _, CheckedName, PersonArt, PersonRef, Refere
 use fs_workflow_run::kit::exec::block_on;
 use fs_workflow_run::kit::*;
 use fs_workflow_run::kit::{InstallerSeat, MemoryStore};
-use fs_workflow_run::{
-    ActionBinding, Imported, Importer, LayerStore, OwnLayer, OwnLayerWriter, ResolvedSource,
-    StoreImporter, WorkflowSource, shipped_from_dir,
-};
+use fs_workflow_run::{Imported, Importer, LayerStore, OwnLayer, OwnLayerWriter, StoreImporter};
 
 /// The identity of the link, minted here in the test (the kit never mints one).
 fn who(actor: Actor) -> Context {
@@ -25,13 +21,6 @@ fn who(actor: Actor) -> Context {
     };
     Context::from_connection(caller, actor, person)
 }
-
-/// The nine shipped flows in the Serverless Workflow form, the form the install path reads today (`shipped_from_dir`, `*.yaml`). The
-/// package ships them as short TOML (`workflows/*.toml`); the rows of `fs-workflow-short` prove both give the same plan and digest.
-const WORKFLOWS: &str = concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../fs-workflow-short/tests/fixtures/serverless-workflow"
-);
 
 #[test]
 fn rows_hold_for_a_person() {
@@ -64,48 +53,6 @@ fn rows_hold_for_a_person_as_writer() {
 #[test]
 fn rows_hold_for_nobody_else() {
     writer_nobody_else_writes(&MemoryStore::acting_as(who(Actor::Bot)));
-}
-
-#[test]
-fn the_files_of_the_module_import_as_shipped_layers() {
-    let files = shipped_from_dir(Path::new(WORKFLOWS), None).expect("a folder");
-    assert_eq!(files.layers.len(), 9, "{:?}", files.report);
-    assert!(files.layers.iter().all(|l| l.version.is_some()));
-    assert!(
-        files
-            .layers
-            .iter()
-            .all(|l| ActionBinding::read(&l.workflow).is_some())
-    );
-    let store = MemoryStore::acting_as(who(Actor::Person));
-    let importer = StoreImporter::over(&store);
-    let first = block_on(importer.import(&files.layers)).expect("imported");
-    assert!(first.iter().all(|i| matches!(i, Imported::Added(_))));
-    let again = block_on(importer.import(&files.layers)).expect("imported");
-    assert!(again.iter().all(|i| matches!(i, Imported::Unchanged(_))));
-}
-
-#[test]
-fn the_runner_reads_the_resolved_workflow() {
-    let store = MemoryStore::acting_as(who(Actor::Person));
-    let files = shipped_from_dir(Path::new(WORKFLOWS), None).expect("a folder");
-    block_on(StoreImporter::over(&store).import(&files.layers)).expect("imported");
-    let name = WorkflowName::parse("object.create.direct").expect("a name");
-    let own = OwnLayer {
-        title: Some(fs_workflow::Shown::Imported(
-            <fs_kernel_types::Text as fs_kernel_types::BasicValue>::parse("Mine").expect("text"),
-        )),
-        ..OwnLayer::empty()
-    };
-    block_on(OwnLayerWriter::over(&store).set(&name, own)).expect("a person");
-    let source = ResolvedSource::over(&store);
-    let read = block_on(source.workflow(&name))
-        .expect("read")
-        .expect("there");
-    assert_eq!(read.title.text(), "Mine");
-    let unknown = WorkflowName::parse("ghost").expect("a name");
-    assert!(block_on(store.record(&unknown)).expect("read").is_none());
-    assert!(block_on(OwnLayerWriter::over(&store).clear(&unknown)).is_err());
 }
 
 fn layer(title: &str, version: &str) -> fs_workflow_run::ShippedLayer {

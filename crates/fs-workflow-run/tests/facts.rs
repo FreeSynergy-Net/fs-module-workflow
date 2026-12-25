@@ -1,5 +1,5 @@
 //! The facts of a step (actor, actor type, kind, gate) are derived from the namespace of its call (the facts column of
-//! `data/call-namespaces.txt`); on every shipped flow the derived facts equal the facts the file carries.
+//! `data/call-namespaces.txt`); on every shipped flow the derived facts equal the facts its Serverless Workflow text carries.
 
 use std::fs;
 use std::path::Path;
@@ -9,7 +9,12 @@ use fs_workflow::{CallRef, Step, StepId};
 use fs_workflow_import_swf::Walker;
 use fs_workflow_run::{derive_facts, namespaces, switch_facts};
 
-const WORKFLOWS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../workflows");
+/// The nine shipped flows in the Serverless Workflow form they were converted from: the files that still WRITE the facts, so the derived
+/// facts are compared with what an author wrote (the shipped short TOML files never say them).
+const WORKFLOWS: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../fs-workflow-short/tests/fixtures/serverless-workflow"
+);
 
 fn facts(step: &Step) -> String {
     format!(

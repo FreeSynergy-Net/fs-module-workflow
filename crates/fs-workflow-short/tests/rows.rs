@@ -125,3 +125,11 @@ fn c3_a_file_over_the_limit_is_refused_before_it_is_parsed() {
     let big = "#".repeat(usize::try_from(fs_workflow_import_swf::FILE_LIMIT_BYTES).unwrap() + 1);
     refused(&big, "limit");
 }
+
+#[test]
+fn an_object_of_a_call_to_an_unlisted_namespace_is_refused_with_the_namespace() {
+    let source = format!("{HEAD}[[step]]\nid = \"one\"\ncall = \"a.b:0.0.1@nowhere\"\n");
+    let flow = read_flow(&source, Origin::Other).expect("the file reads");
+    let why = flow.workflow().expect_err("refused").to_string();
+    assert!(why.contains("nowhere"), "{why}");
+}

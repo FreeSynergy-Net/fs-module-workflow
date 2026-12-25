@@ -1,4 +1,4 @@
-//! Shared helpers of the door rows: a real `Ports`, the seats, the shipped flows (Serverless Workflow fixtures), the links that apply everything.
+//! Shared helpers of the door rows: a real `Ports`, the seats, the shipped flows (short TOML files), the links that apply everything.
 #![allow(dead_code, unused_imports)]
 
 use std::fs;
@@ -20,19 +20,16 @@ use fs_rpc::{FixedActor, FixedPerson, Ports, Run, START_COMMAND, Seat};
 use fs_workflow::Workflow;
 use fs_workflow_client::{RunInput, RunReport, RunWorkflow, StartRequest, kit_run};
 use fs_workflow_door::{DoorRunner, OwnerTable, RunLinks, WordOwners};
-use fs_workflow_import_swf::Walker;
 use fs_workflow_run::kit::fake::AskTarget;
 use fs_workflow_run::{
     Answer, CallTarget, CallTargets, CommandTarget, OperatorTarget, Reading, Sort, TaskRegistry,
     WorkflowSource, namespaces,
 };
+use fs_workflow_short::flow::Origin;
+use fs_workflow_short::short_toml::read_flow;
 
-/// The nine shipped flows in the Serverless Workflow form, the form the install path reads today (`shipped_from_dir`, `*.yaml`). The
-/// package ships them as short TOML (`workflows/*.toml`); the rows of `fs-workflow-short` prove both give the same plan and digest.
-pub const WORKFLOWS: &str = concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../fs-workflow-short/tests/fixtures/serverless-workflow"
-);
+/// The package's own folder of shipped flows (the short TOML form).
+pub const WORKFLOWS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../workflows");
 
 /// Every profile is this permit: it lists `run.start` and some steps.
 pub struct Everything;
@@ -50,8 +47,7 @@ impl Permits for Everything {
     }
 }
 
-/// The workflow objects are the Serverless Workflow fixtures of the nine shipped flows (a `WorkflowSource` serves a `Workflow`, which the
-/// short form does not build yet).
+/// The workflow objects are the shipped short TOML files of the module, each read into its `Workflow` object.
 pub struct Files;
 
 impl WorkflowSource for Files {
@@ -59,12 +55,11 @@ impl WorkflowSource for Files {
         &'a self,
         name: &'a fs_kernel_types::WorkflowName,
     ) -> Reading<'a, Option<Workflow>> {
-        let path = Path::new(WORKFLOWS).join(format!("{}.yaml", name.as_str()));
+        let path = Path::new(WORKFLOWS).join(format!("{}.toml", name.as_str()));
         let found = fs::read_to_string(path).ok().map(|text| {
-            Walker
-                .walk(&text, name.as_str())
+            read_flow(&text, Origin::Other)
+                .and_then(|flow| flow.workflow())
                 .expect("a workflow")
-                .workflow
         });
         Box::pin(std::future::ready(Ok(found)))
     }

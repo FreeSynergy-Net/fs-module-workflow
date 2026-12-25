@@ -56,27 +56,26 @@ fn form_words() -> BTreeSet<String> {
         .collect()
 }
 
-/// The words the shipped data workflows say: the `title` of each and the `text` of every `with`, each a text name. Read from their
-/// Serverless Workflow form (the fixtures of `fs-workflow-short`): the shipped short TOML (`workflows/*.toml`) has no `title` key yet,
-/// and the install path still reads the titles from that form.
+/// The words the shipped data workflows (`workflows/*.toml`) say: the title of each (derived from its name, `workflow.title.<name>`) and
+/// the `text` of every `with`, each a text name.
 fn workflow_words() -> BTreeSet<String> {
-    let dir = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../fs-workflow-short/tests/fixtures/serverless-workflow"
-    );
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../workflows");
     let mut out = BTreeSet::new();
     for file in std::fs::read_dir(dir)
         .unwrap()
         .filter_map(Result::ok)
-        .filter(|f| f.path().extension().is_some_and(|e| e == "yaml") && f.path().is_file())
+        .filter(|f| f.path().extension().is_some_and(|e| e == "toml") && f.path().is_file())
     {
         for line in std::fs::read_to_string(file.path()).unwrap().lines() {
-            let line = line.trim();
-            out.extend(
-                ["title: ", "text: "]
-                    .iter()
-                    .filter_map(|k| line.strip_prefix(k).map(str::to_owned)),
-            );
+            let quoted = |key: &str| {
+                line.trim()
+                    .strip_prefix(key)
+                    .map(|rest| rest.trim_matches('"').to_owned())
+            };
+            if let Some(name) = quoted("name = ") {
+                out.insert(format!("workflow.title.{name}"));
+            }
+            out.extend(quoted("text = "));
         }
     }
     out
