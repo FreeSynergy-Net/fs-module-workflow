@@ -74,7 +74,7 @@ fn an_open_answer_is_no_verdict_the_walk_waits_and_a_strict_guard_never_pauses()
     // `Open` is never `Yes`: the run waits, and waiting is a refusal here (fail closed), never the answer of an earlier call
     match decide(&and_chain("open")) {
         Err(NoVerdict::Refused { at, .. }) => {
-            assert_eq!(at.as_ref().map(|s| s.as_str()), Some("first"))
+            assert_eq!(at.as_ref().map(fs_workflow::StepId::as_str), Some("first"));
         }
         other => panic!("{other:?}"),
     }
