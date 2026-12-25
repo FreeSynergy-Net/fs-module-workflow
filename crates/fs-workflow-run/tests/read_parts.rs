@@ -96,3 +96,13 @@ fn a_step_without_arguments_reads_bare() {
         TaskStep::read(&parsed(include_str!("fixtures/steps.yaml")).steps()[3]).expect("a step");
     assert!(step.with.is_empty() && step.body.is_empty() && step.cases.is_empty());
 }
+
+#[test]
+fn a_workflow_with_one_unread_part_runs_no_step_at_all() {
+    // the first step is fine; the unread part is in the LAST step: the whole plan is refused at read time, before anything could start
+    let text = "document:\n  dsl: 1.0.3\n  namespace: freesynergy.net\n  name: late\n  version: 0.0.1\ndo:\n  - one:\n      call: a:1@fs\n  - two:\n      switch:\n        - x:\n            when: '${ $context.one.answer == \"yes\" }'\n            then: end\n            extra: 1\n";
+    assert!(matches!(
+        Plan::read(&parsed(text)),
+        Err(UnknownTask::Unread { part, .. }) if part == "switch"
+    ));
+}

@@ -139,8 +139,9 @@ fn case(entry: &Yaml) -> Result<Case, &'static str> {
     Ok(Case { test, then })
 }
 
-/// `${ <term> && <term> }`: the closed tests of a `switch` (answer, or one typed field), joined by `&&`. The text is split on the operators, so
-/// a quoted literal that holds `==`, `!=`, `>=` or `&&` is REFUSED (fails closed, A2 K1).
+/// `${ <term> && <term> }`: the closed tests of a `switch` (answer, or one typed field), joined by `&&`. The text is split on `&&` first, so a quoted
+/// literal that holds `&&` is REFUSED (fails closed, A2 K1); in a term the first of `==`, `!=`, `>=` is the operator and the rest is the value, so a
+/// quoted literal that holds an operator reads as that text, and a misplaced operator makes no known shape and is refused.
 fn parse_test(when: &str) -> Option<Test> {
     let inner = when.trim().strip_prefix("${")?.strip_suffix('}')?.trim();
     let mut parts = inner

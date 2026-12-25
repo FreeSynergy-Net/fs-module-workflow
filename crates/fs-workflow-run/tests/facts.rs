@@ -66,3 +66,11 @@ fn every_namespace_has_facts() {
     }
     let _ = Path::new(WORKFLOWS);
 }
+
+#[test]
+fn every_gate_word_of_the_data_file_parses() {
+    // the gate is parsed when the file is read (a typo panics there, never becomes "no gate")
+    for namespace in namespaces() {
+        assert!(!namespace.gate.to_string().is_empty(), "{}", namespace.key);
+    }
+}

@@ -13,7 +13,7 @@ pub enum Sort {
 }
 
 /// One namespace of the data file.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Namespace {
     /// The name as a `call` writes it after the `@`.
     pub key: &'static str,
@@ -26,7 +26,7 @@ pub struct Namespace {
     /// Objective or subjective.
     pub task_kind: TaskKind,
     /// The gate such a step stands behind.
-    pub gate: &'static str,
+    pub gate: GateName,
 }
 
 /// The facts of a step that is a `switch`: nobody decides, the machine reads typed values.
@@ -50,7 +50,7 @@ pub fn derive_facts(step: &mut Step, call: &CallRef) -> Result<(), String> {
     step.actor = Some(namespace.actor);
     step.actor_type = Some(namespace.actor_type);
     step.task_kind = Some(namespace.task_kind);
-    step.gate = GateName::parse(namespace.gate).ok();
+    step.gate = Some(namespace.gate);
     Ok(())
 }
 
@@ -62,7 +62,11 @@ const DATA: &str = include_str!("../data/call-namespaces.txt");
 /// Never in a built crate: the data file ships with the crate and a test reads it.
 #[must_use]
 pub fn namespaces() -> Vec<Namespace> {
-    DATA.lines()
+    read_namespaces(DATA)
+}
+
+fn read_namespaces(data: &'static str) -> Vec<Namespace> {
+    data.lines()
         .map(str::trim)
         .filter(|l| !l.is_empty() && !l.starts_with('#'))
         .map(|line| {
@@ -98,8 +102,24 @@ pub fn namespaces() -> Vec<Namespace> {
                 actor: StepActor::from_marker(actor).expect("an actor word"),
                 actor_type: ActorType::parse(actor_type).expect("an actor type"),
                 task_kind: TaskKind::parse(kind).expect("a task kind"),
-                gate,
+                gate: GateName::parse(gate).expect("a gate name"),
             }
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::read_namespaces;
+
+    #[test]
+    fn every_line_of_the_data_file_loads() {
+        assert_eq!(super::namespaces().len(), 6);
+    }
+
+    #[test]
+    #[should_panic(expected = "a gate name")]
+    fn a_misspelt_gate_word_is_refused_at_load_never_read_as_no_gate() {
+        let _ = read_namespaces("fs command machine Service objective Not_A_Gate\n");
+    }
 }
