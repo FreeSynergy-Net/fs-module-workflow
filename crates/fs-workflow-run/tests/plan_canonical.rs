@@ -95,3 +95,57 @@ fn the_digest_of_a_fixed_plan_is_a_golden_value() {
         "1fade39e20457ef50cc50762de8a34c724d5421ba3f60614a9687c8630a17c46"
     );
 }
+
+/// The WIDE golden row: one plan that holds every typed part that writes itself (all three argument kinds, a switch with an answer test, a
+/// field test with equals, not equals and at least, an `&&`, a default, `goto` and `end`, a `set` with a literal and with a context
+/// reference). Its digest was taken BEFORE the typed parts wrote themselves (at 811cb60f) and must not move.
+fn wide_plan() -> Plan {
+    use fs_kernel_decision::Answer;
+    use fs_kernel_types::CheckedName as _;
+    use fs_workflow::{Case, Compare, FieldName, MetadataValue, Next, StepId, Test};
+
+    let steps = concat!(
+        "  - one:\n      call: act:1.0.0@rec\n      with:\n        lit: hello\n        who: '${ .input.repo }'\n        prev: '${ $context.one.n }'\n",
+        "  - gate:\n      switch:\n        - yes:\n            when: '${ $context.one.answer == \"yes\" }'\n            then: keep\n",
+        "        - big:\n            when: '${ $context.one.n >= 3 && $context.one.out == \"hello\" }'\n            then: end\n",
+        "        - other:\n            when: '${ $context.one.out != \"x\" }'\n            then: one\n",
+        "  - keep:\n      set:\n        n: 7\n",
+        "  - copy:\n      set:\n        m: '${ $context.one.n }'\n      then: end\n",
+    );
+    let mut plan = Plan::read(&parsed(steps)).expect("a plan");
+    let step = |text: &str| StepId::parse(text).expect("a step id");
+    let field = |text: &str| FieldName::parse(text).expect("a field name");
+    let gate = plan
+        .steps
+        .iter_mut()
+        .find(|s| s.id == step("gate"))
+        .expect("the gate");
+    gate.cases.push(Case {
+        test: Test::And(vec![
+            Test::Answer {
+                of: step("one"),
+                on: Answer::Open,
+            },
+            Test::Field {
+                of: step("one"),
+                field: field("ready"),
+                compare: Compare::Equals(MetadataValue::Flag(true)),
+                default: Some(MetadataValue::Flag(false)),
+            },
+            Test::Answer {
+                of: step("one"),
+                on: Answer::No,
+            },
+        ]),
+        then: Next::Continue,
+    });
+    plan
+}
+
+#[test]
+fn the_digest_of_a_wide_plan_is_a_golden_value() {
+    assert_eq!(
+        WorkflowDigest::of(&wide_plan()).expect("a digest").as_str(),
+        "9630bae49a3c06fde6a04a2ba7300f8b4ef17f7d6b40801ad43472245b320056"
+    );
+}
