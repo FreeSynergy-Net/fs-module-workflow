@@ -21,6 +21,7 @@ mod header;
 mod made;
 mod report;
 mod spec;
+mod step_parts;
 mod step_walk;
 mod swf_yaml;
 mod walker;

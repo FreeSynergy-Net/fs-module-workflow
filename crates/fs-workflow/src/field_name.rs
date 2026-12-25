@@ -55,3 +55,6 @@ impl fmt::Display for InputRef {
         write!(f, "${{ .input.{} }}", self.0.as_str())
     }
 }
+
+/// The field name that is reserved for the decision of a step: a target cannot report it and a `set` cannot write it.
+pub const RESERVED_ANSWER: &str = "answer";

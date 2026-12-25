@@ -75,18 +75,18 @@ fn a_part_outside_the_closed_shapes_is_refused() {
     let expression = "      call: a:1@fs\n      with:\n        id: '${ .id }'\n";
     assert!(matches!(
         refused(expression),
-        UnknownTask::BadPart { part: "with", .. }
+        UnknownTask::Unread { part, .. } if part == "with"
     ));
     let test =
         "      switch:\n        - x:\n            when: '${ .a > 1 }'\n            then: end\n";
     assert!(matches!(
         refused(test),
-        UnknownTask::BadPart { part: "switch", .. }
+        UnknownTask::Unread { part, .. } if part == "switch"
     ));
     let target = "      call: a:1@fs\n      then: [a]\n";
     assert!(matches!(
         refused(target),
-        UnknownTask::BadPart { part: "then", .. }
+        UnknownTask::Unread { part, .. } if part == "then"
     ));
 }
 

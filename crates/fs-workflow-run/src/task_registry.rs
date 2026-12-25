@@ -49,6 +49,14 @@ pub enum UnknownTask {
         /// The part.
         part: &'static str,
     },
+    /// The importer could not read a part of the step as its closed shape (`Step::unread_parts`): the workflow is shown, never run, until it
+    /// is imported again from a file that reads.
+    Unread {
+        /// The step.
+        step: StepId,
+        /// The name of the first part that did not read.
+        part: String,
+    },
     /// A document key that binds the workflow to a word is not read as it must be: its value is not a text, or its name is a look-alike
     /// of one of the four binding keys (another case, another namespace prefix). Refused with the key named, so an author sees the typo.
     BadBinding {
@@ -75,6 +83,7 @@ impl UnknownTask {
             | Self::NoObject { step, .. }
             | Self::NoTarget { step, .. }
             | Self::BadPart { step, .. }
+            | Self::Unread { step, .. }
             | Self::Dangling { step, .. } => Some(step),
             Self::BadBinding { .. } => None,
         }

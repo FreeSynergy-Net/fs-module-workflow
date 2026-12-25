@@ -1,73 +1,74 @@
-//! Pattern: Adapter (over the foreign part of a step) – reads the parts of a task that `fs_workflow::Step` has no field for: the
-//! arguments (`with`), the members of a `do`, the cases of a `switch` and the flow directive `then`.
+//! Pattern: Adapter (swf task -> typed step parts) – reads the parts of one task that `fs_workflow::Step` types: the arguments (`with`), the
+//! members of a `do`, the cases of a `switch`, the one value of a `set` and the flow directive `then`.
 //!
-//! `fs_workflow::Step` is a released standard crate and keeps exactly these parts inside its `foreign` data: the raw task as YAML
-//! (`{id: {call: ..., with: ..., do: ...}}`, format `application/yaml`). This module reads that text, and nothing else; it never
-//! changes the standard crate. Fail closed: a part that does not read as one of the closed shapes below is refused, never guessed.
+//! The importer fills the typed fields once; the runner reads ONLY those (no second read path). Fail closed: a part that does not read as one
+//! of the closed shapes below is NOT guessed: its name goes into `Step::unread_parts` (the raw task stays whole in the foreign part, so the
+//! import stays lossless) and the runner refuses the step until the workflow is re-imported from a file that reads.
 //!
-//! * `with`: a mapping of scalars; a value that holds `${` must be exactly `${ .input.<field> }` (an [`InputRef`]), any other expression is refused.
-//! * `do`: a list of `{id: task}`; the members are the ids, in order (the importer of S3 makes them steps of the flat plan).
-//! * `switch`: a list of `{name: {when: '${ $context.<step>.answer == "yes" }', then: <target>}}`; only that one test is read.
+//! * `with`: a mapping of scalars; a value that holds `${` must be exactly `${ .input.<field> }` or `${ $context.<step>.<field> }`.
+//! * `do`: a list of `{id: task}`; the members are the ids, in order.
+//! * `switch`: a list of `{name: {when: '${ ... }', then: <target>}}`; an arm holds exactly `when` and `then` (an unknown key is unread).
 //! * `then`: `continue`, `end` / `exit`, or the id of a step.
 
 use fs_kernel_decision::Answer;
-use fs_kernel_types::{BasicValue as _, CheckedName};
-use fs_workflow::{MetadataValue, Step, StepId};
-use serde_norway::{Mapping, Value as Yaml};
+use fs_kernel_types::CheckedName as _;
+use fs_workflow::{
+    Arg, Case, Compare, ContextRef, FieldName, InputRef, MetadataValue, Next, RESERVED_ANSWER,
+    SetPart, SetValue, Step, StepId, Test,
+};
+use serde_norway::Value as Yaml;
 
-use fs_workflow::Arg;
-use fs_workflow::{ContextRef, InputRef};
-
-use crate::RESERVED_ANSWER;
-use fs_workflow::{Case, Compare, FieldName, Next, SetPart, SetValue, Test};
-
-/// What the standard step cannot carry, read from its raw task.
-#[derive(Debug, Default)]
-pub struct Parts {
-    /// `with`, by field name.
-    pub with: Vec<Arg>,
-    /// The ids of the members of a `do`.
-    pub body: Vec<StepId>,
-    /// The branches of a `switch`.
-    pub cases: Vec<Case>,
-    /// The one value of a `set`.
-    pub set: Option<SetPart>,
-    /// The flow directive.
-    pub then: Option<Next>,
-}
-
-/// The raw task of `step`: the first foreign part that is a one-key mapping under the id of the step.
-fn raw_task(step: &Step) -> Option<Mapping> {
-    step.foreign.iter().find_map(|part| {
-        let Yaml::Mapping(one) = serde_norway::from_str(&part.source().canonical()).ok()? else {
-            return None;
-        };
-        match one.get(step.id().as_str())? {
-            Yaml::Mapping(task) => Some(task.clone()),
-            _ => None,
-        }
-    })
-}
-
-/// Reads the parts of `step`; a step with no raw task has none.
-///
-/// # Errors
-/// The name of the part that does not read as its closed shape.
-pub fn read(step: &Step) -> Result<Parts, &'static str> {
-    let Some(task) = raw_task(step) else {
-        return Ok(Parts::default());
+/// Fills the typed parts of `step` from its raw `task`; the name of every part that does not read goes into `step.unread_parts`.
+pub(crate) fn fill(step: &mut Step, task: &Yaml) {
+    let Yaml::Mapping(task) = task else {
+        return;
     };
-    Ok(Parts {
-        with: task.get("with").map(with).transpose()?.unwrap_or_default(),
-        body: task.get("do").map(body).transpose()?.unwrap_or_default(),
-        cases: task
-            .get("switch")
-            .map(cases)
-            .transpose()?
-            .unwrap_or_default(),
-        set: task.get("set").map(set_part).transpose()?,
-        then: task.get("then").map(flow).transpose()?,
-    })
+    let mut unread = |part: &'static str| step.unread_parts.push(part.to_owned());
+    let mut read = Parts::default();
+    if let Some(v) = task.get("with") {
+        match with(v) {
+            Ok(x) => read.with = x,
+            Err(p) => unread(p),
+        }
+    }
+    if let Some(v) = task.get("do") {
+        match body(v) {
+            Ok(x) => read.body = x,
+            Err(p) => unread(p),
+        }
+    }
+    if let Some(v) = task.get("switch") {
+        match cases(v) {
+            Ok(x) => read.cases = x,
+            Err(p) => unread(p),
+        }
+    }
+    if let Some(v) = task.get("set") {
+        match set_part(v) {
+            Ok(x) => read.set = Some(x),
+            Err(p) => unread(p),
+        }
+    }
+    if let Some(v) = task.get("then") {
+        match flow(v) {
+            Ok(x) => read.then = Some(x),
+            Err(p) => unread(p),
+        }
+    }
+    step.with = read.with;
+    step.body = read.body;
+    step.cases = read.cases;
+    step.set = read.set;
+    step.then = read.then;
+}
+
+#[derive(Default)]
+struct Parts {
+    with: Vec<Arg>,
+    body: Vec<StepId>,
+    cases: Vec<Case>,
+    set: Option<SetPart>,
+    then: Option<Next>,
 }
 
 /// `with`: a mapping of scalars; a string that holds `${` must BE `${ .input.<field> }` or `${ $context.<step>.<field> }` whole (F1: no text around it, no other form).
@@ -128,6 +129,10 @@ fn case(entry: &Yaml) -> Result<Case, &'static str> {
     let (Some(Yaml::Mapping(body)), None) = (values.next(), values.next()) else {
         return Err("switch");
     };
+    // an arm holds exactly `when` and `then`: a key this reader does not know could carry a condition (fail closed)
+    if body.len() != 2 {
+        return Err("switch");
+    }
     let when = body.get("when").and_then(Yaml::as_str).ok_or("switch")?;
     let test = parse_test(when).ok_or("switch")?;
     let then = body.get("then").ok_or("switch").and_then(flow)?;

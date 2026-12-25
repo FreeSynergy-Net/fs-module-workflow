@@ -72,6 +72,7 @@ pub fn read_step(entry: &Value, left_out: &mut Vec<String>) -> Result<Step, Walk
         }
         (None, Some(_)) => "not-in-model",
     };
+    crate::step_parts::fill(&mut step, body);
     let mut one = Mapping::new();
     one.insert(key.clone(), body.clone());
     let yaml = serde_norway::to_string(&Value::Mapping(one))

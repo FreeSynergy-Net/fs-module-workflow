@@ -36,7 +36,7 @@ pub use body::Body;
 pub use call_ref::{CALL_PART_MAX, CallRef};
 pub use canonical::{Canonical, CanonicalOut, UnknownKind};
 pub use context_ref::ContextRef;
-pub use field_name::{FIELD_NAME_MAX, FieldName, InputRef};
+pub use field_name::{FIELD_NAME_MAX, FieldName, InputRef, RESERVED_ANSWER};
 pub use foreign::Foreign;
 pub use foreign_reason::{FOREIGN_REASON_MAX, ForeignReason};
 pub use gate_name::{GATE_NAME_MAX, GateName};

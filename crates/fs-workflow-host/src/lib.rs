@@ -24,6 +24,9 @@ mod run_request;
 mod runner;
 mod shelf;
 mod wire;
+mod wire_parts;
+#[cfg(test)]
+mod wire_parts_tests;
 
 #[cfg(feature = "fake")]
 pub mod fake;

@@ -4,7 +4,8 @@
 //! re-exported beside it.
 
 use crate::{
-    ActorType, CallRef, Foreign, GateName, Shown, StepActor, StepId, StepKindWord, TaskKind,
+    ActorType, Arg, CallRef, Case, Foreign, GateName, Next, SetPart, Shown, StepActor, StepId,
+    StepKindWord, TaskKind,
 };
 use fs_kernel_interfaces::object::ProfileRef;
 use fs_kernel_types::MultilineText;
@@ -32,6 +33,19 @@ pub struct Step {
     pub summary: Option<Shown<MultilineText>>,
     /// The call, when the source has one that reads as `function:version@namespace`.
     pub call: Option<CallRef>,
+    /// The `with` arguments of a `call`, in the order written.
+    pub with: Vec<Arg>,
+    /// The ids of the members of a `do`, in order.
+    pub body: Vec<StepId>,
+    /// The cases of a `switch`, in order.
+    pub cases: Vec<Case>,
+    /// The one value of a `set`.
+    pub set: Option<SetPart>,
+    /// The flow directive `then`.
+    pub then: Option<Next>,
+    /// The names of the parts (`with`, `do`, `switch`, `set`, `then`) the importer could not read as a closed shape: such a step is shown and
+    /// kept whole in `foreign`, and the runner refuses it ("re-import this workflow").
+    pub unread_parts: Vec<String>,
     /// Parts of the source without a field here (raw expression parts, a call that does not read, unknown keys).
     pub foreign: Vec<Foreign>,
 }
@@ -51,6 +65,12 @@ impl Step {
             bot_seat: None,
             summary: None,
             call: None,
+            with: Vec::new(),
+            body: Vec::new(),
+            cases: Vec::new(),
+            set: None,
+            then: None,
+            unread_parts: Vec::new(),
             foreign: Vec::new(),
         }
     }

@@ -43,7 +43,6 @@ mod runner;
 mod set_task;
 mod shipped_files;
 mod source;
-mod step_source;
 mod store_importer;
 mod strict_decide;
 mod strict_shape;
@@ -72,9 +71,7 @@ pub use operator_target::OperatorTarget;
 pub use outcome::{RunOutcome, RunReport, StepTrace};
 pub use record_run_store::RecordRunStore;
 pub use resolved_source::ResolvedSource;
-pub use result::{
-    RESERVED_ANSWER, RESULT_FIELD_BYTES, RESULT_FIELDS, RESULT_RUN_BYTES, Results, StepResult,
-};
+pub use result::{RESULT_FIELD_BYTES, RESULT_FIELDS, RESULT_RUN_BYTES, Results, StepResult};
 pub use run::{Answers, Run};
 pub use run_records::{
     Given, Held, NewRecord, Op, RUN_KIND, RecordName, RunRecords, STEP_KIND, Stamp, StoredRecord,

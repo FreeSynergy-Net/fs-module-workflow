@@ -7,12 +7,10 @@
 
 use std::collections::BTreeMap;
 
-use fs_workflow::{MetadataValue, StepId};
+use fs_workflow::{MetadataValue, RESERVED_ANSWER, StepId};
 
 use fs_workflow::FieldName;
 
-/// The field name that is reserved for the decision of a step: a target cannot report it.
-pub const RESERVED_ANSWER: &str = "answer";
 /// The budget counter: how many fields one step may report (a counter that is not listed allows none).
 pub const RESULT_FIELDS: &str = "result-fields";
 /// The budget counter: the longest text of one reported field, in bytes.

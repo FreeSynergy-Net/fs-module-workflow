@@ -14,9 +14,9 @@ use fs_workflow::{
 };
 use serde_json::{Map, Value, json};
 
-type Back<T> = Result<T, Refusal>;
+pub(crate) type Back<T> = Result<T, Refusal>;
 
-fn unreadable() -> Refusal {
+pub(crate) fn unreadable() -> Refusal {
     Refusal::saying(&kinds::BAD_ARGUMENTS, "stored-record")
 }
 
@@ -27,7 +27,7 @@ fn read(text: &str) -> Back<Map<String, Value>> {
     }
 }
 
-fn word<'a>(map: &'a Map<String, Value>, key: &str) -> Option<&'a str> {
+pub(crate) fn word<'a>(map: &'a Map<String, Value>, key: &str) -> Option<&'a str> {
     map.get(key).and_then(Value::as_str)
 }
 
@@ -110,6 +110,7 @@ pub(crate) fn step_to_wire(step: &Step) -> String {
     put("call", step.call.as_ref().map(ToString::to_string));
     let foreign: Vec<String> = step.foreign.iter().map(foreign_to_wire).collect();
     map.insert("foreign".into(), json!(foreign));
+    crate::wire_parts::put(&mut map, step);
     Value::Object(map).to_string()
 }
 
@@ -154,5 +155,6 @@ pub(crate) fn step_from_wire(text: &str) -> Back<Step> {
                 .push(foreign_from_wire(part.as_str().ok_or_else(unreadable)?)?);
         }
     }
+    crate::wire_parts::read(&map, &mut step)?;
     Ok(step)
 }
