@@ -11,10 +11,12 @@
 
 mod act_refusal;
 mod act_start;
+mod declared_input;
 mod read;
 
 pub use act_refusal::ActRefusal;
 pub use act_start::ActStart;
+pub use declared_input::DeclaredInput;
 pub use read::{read_act, workflow_of};
 
 /// The name of the parameter that names the record an action is about.

@@ -13,6 +13,8 @@ pub enum ActRefusal {
     UndeclaredInput,
     /// `subject` is not an object id.
     BadSubject,
+    /// A required input is absent.
+    MissingInput,
 }
 
 impl ActRefusal {
@@ -25,6 +27,15 @@ impl ActRefusal {
             Self::NotWorkflow => "not-workflow",
             Self::UndeclaredInput => "input-undeclared",
             Self::BadSubject => "subject-bad",
+            Self::MissingInput => "input-missing",
         }
     }
 }
+
+impl std::fmt::Display for ActRefusal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.code())
+    }
+}
+
+impl std::error::Error for ActRefusal {}
