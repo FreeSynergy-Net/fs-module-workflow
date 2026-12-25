@@ -75,6 +75,7 @@ pub use layer_store::{LayerStore, OwnLayerWriter, Stored};
 pub use namespaces::{Namespace, Sort, namespaces};
 pub use operator_target::OperatorTarget;
 pub use outcome::{RunOutcome, RunReport, StepTrace};
+pub use plan_canonical::UnknownKind;
 pub use record_run_store::RecordRunStore;
 pub use resolved_source::ResolvedSource;
 pub use result::{

@@ -101,8 +101,14 @@ impl<'a> Runner<'a> {
         }
         let stored = match &self.store {
             Some((store, profile)) => {
-                let origin =
-                    crate::RunOrigin::new(crate::WorkflowDigest::of(plan), profile.clone());
+                let Ok(digest) = crate::WorkflowDigest::of(plan) else {
+                    let why = Refusal::saying(
+                        &kinds::BAD_ARGUMENTS,
+                        "the workflow has a value of a kind this version cannot fingerprint",
+                    );
+                    return refused(plan.name.clone(), None, why, run);
+                };
+                let origin = crate::RunOrigin::new(digest, profile.clone());
                 match store.begin(&plan.name, origin).await {
                     Ok(id) => Some((*store, id)),
                     Err(why) => return refused(plan.name.clone(), None, why, run),

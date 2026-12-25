@@ -8,7 +8,7 @@ use fs_workflow_run::{Plan, WorkflowDigest};
 use support::parsed;
 
 fn digest(steps: &str) -> WorkflowDigest {
-    WorkflowDigest::of(&Plan::read(&parsed(steps)).expect("a plan"))
+    WorkflowDigest::of(&Plan::read(&parsed(steps)).expect("a plan")).expect("a digest")
 }
 
 const CALL: &str = "  - one:\n      call: act:1.0.0@rec\n";

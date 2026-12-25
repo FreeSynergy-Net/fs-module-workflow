@@ -27,7 +27,7 @@ const COUNTERS: [(&str, u64); 3] = [
 fn origin_of(steps: &str) -> fs_workflow_run::RunOrigin {
     let plan = fs_workflow_run::Plan::read(&parsed(steps)).expect("a plan");
     fs_workflow_run::RunOrigin::new(
-        fs_workflow_run::WorkflowDigest::of(&plan),
+        fs_workflow_run::WorkflowDigest::of(&plan).expect("a digest"),
         fs_kernel_interfaces::object::ProfileRef::named("run.profile").expect("a profile"),
     )
 }

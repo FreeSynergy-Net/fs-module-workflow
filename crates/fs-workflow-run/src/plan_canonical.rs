@@ -16,36 +16,62 @@ use crate::{Compare, Test};
 /// The format name written first; raise the number when anything below changes.
 const FORMAT: &str = "fs-workflow-plan/1";
 
-/// A byte writer with the three shapes the format needs.
-struct Out(Vec<u8>);
+/// A plan that has no canonical bytes: it holds a metadata value of a kind this format does not know. The digest is refused, so no run
+/// starts on it; the bytes are never made from a fallback text.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct UnknownKind;
+
+impl std::fmt::Display for UnknownKind {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("the plan holds a metadata value of a kind the plan format does not know")
+    }
+}
+
+impl std::error::Error for UnknownKind {}
+
+/// A byte writer with the three shapes the format needs; `unknown` is set when a value of an unknown kind was met.
+struct Out {
+    bytes: Vec<u8>,
+    unknown: bool,
+}
 
 impl Out {
     fn tag(&mut self, tag: u8) {
-        self.0.push(tag);
+        self.bytes.push(tag);
     }
 
     fn text(&mut self, text: &str) {
-        self.0.extend_from_slice(&(text.len() as u64).to_be_bytes());
-        self.0.extend_from_slice(text.as_bytes());
+        self.bytes
+            .extend_from_slice(&(text.len() as u64).to_be_bytes());
+        self.bytes.extend_from_slice(text.as_bytes());
     }
 
     fn count(&mut self, count: usize) {
-        self.0.extend_from_slice(&(count as u64).to_be_bytes());
+        self.bytes.extend_from_slice(&(count as u64).to_be_bytes());
     }
 }
 
 impl Plan {
-    /// The canonical bytes of this plan (see the module doc).
-    #[must_use]
-    pub fn canonical(&self) -> Vec<u8> {
-        let mut out = Out(Vec::new());
+    /// The canonical bytes of this plan (see the module doc), or [`UnknownKind`] when a metadata value is of a kind the format does not
+    /// know (never a fallback text: such a plan gets no digest, so no run starts on it).
+    ///
+    /// # Errors
+    /// [`UnknownKind`] as said above.
+    pub fn canonical(&self) -> Result<Vec<u8>, UnknownKind> {
+        let mut out = Out {
+            bytes: Vec::new(),
+            unknown: false,
+        };
         out.text(FORMAT);
         out.text(self.name.as_str());
         out.count(self.steps.len());
         for step in &self.steps {
             step_bytes(&mut out, step);
         }
-        out.0
+        if out.unknown {
+            return Err(UnknownKind);
+        }
+        Ok(out.bytes)
     }
 }
 
@@ -162,7 +188,7 @@ fn test_bytes(out: &mut Out, test: &Test) {
                 }
                 Compare::AtLeast(least) => {
                     out.tag(3);
-                    out.0.extend_from_slice(&least.to_be_bytes());
+                    out.bytes.extend_from_slice(&least.to_be_bytes());
                 }
             }
             match default {
@@ -191,16 +217,14 @@ fn value_bytes(out: &mut Out, value: &MetadataValue) {
         }
         MetadataValue::Whole(whole) => {
             out.tag(2);
-            out.0.extend_from_slice(&whole.to_be_bytes());
+            out.bytes.extend_from_slice(&whole.to_be_bytes());
         }
         MetadataValue::Flag(flag) => {
             out.tag(3);
             out.tag(u8::from(*flag));
         }
-        // the type is open for new kinds: an unknown kind is written by its debug text, never dropped
-        other => {
-            out.tag(255);
-            out.text(&format!("{other:?}"));
-        }
+        // the type is open for new kinds (`#[non_exhaustive]`): a kind met here that is not written above makes the whole plan
+        // refuse its bytes. The head that adds a kind to `MetadataValue` writes it above and raises FORMAT in the same go.
+        _ => out.unknown = true,
     }
 }

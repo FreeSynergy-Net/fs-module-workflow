@@ -30,6 +30,10 @@ impl MetadataKey {
 }
 
 /// A scalar value of a metadata entry.
+///
+/// A new kind here is never added alone: `fs-workflow-run` writes every kind into the canonical bytes of a plan (`plan_canonical.rs`,
+/// `value_bytes`), and a kind it does not know makes the plan refuse its digest. The head that adds a kind extends that function and
+/// raises its format name (`/2`) in the same go; the test `every_kind_is_named_here` below stops compiling until it is told.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum MetadataValue {
@@ -101,5 +105,25 @@ impl Metadata {
     #[must_use]
     pub fn untyped(&self) -> usize {
         self.untyped
+    }
+}
+
+#[cfg(test)]
+mod kind_list {
+    use super::MetadataValue;
+
+    /// Names every kind of `MetadataValue` with no wildcard: adding a kind stops this from compiling, which is the reminder to extend
+    /// the canonical bytes of a plan (`fs-workflow-run`, `value_bytes`) and raise their format name in the same head.
+    #[test]
+    fn every_kind_is_named_here() {
+        for value in [
+            MetadataValue::Text(String::new()),
+            MetadataValue::Whole(0),
+            MetadataValue::Flag(false),
+        ] {
+            match value {
+                MetadataValue::Text(_) | MetadataValue::Whole(_) | MetadataValue::Flag(_) => {}
+            }
+        }
     }
 }

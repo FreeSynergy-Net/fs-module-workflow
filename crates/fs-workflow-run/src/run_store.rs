@@ -104,15 +104,17 @@ pub struct WorkflowDigest(String);
 
 impl WorkflowDigest {
     /// The digest of `plan`.
-    #[must_use]
-    pub fn of(plan: &crate::Plan) -> Self {
+    ///
+    /// # Errors
+    /// [`crate::UnknownKind`] when the plan holds a metadata value of a kind the plan format does not know: it has no digest.
+    pub fn of(plan: &crate::Plan) -> Result<Self, crate::UnknownKind> {
         use sha2::{Digest as _, Sha256};
         use std::fmt::Write as _;
-        let hash = Sha256::digest(plan.canonical());
-        Self(hash.iter().fold(String::new(), |mut text, b| {
+        let hash = Sha256::digest(plan.canonical()?);
+        Ok(Self(hash.iter().fold(String::new(), |mut text, b| {
             let _ = write!(text, "{b:02x}");
             text
-        }))
+        })))
     }
 
     /// A digest read back from a store: 64 lower-case hex characters, else `None`.
