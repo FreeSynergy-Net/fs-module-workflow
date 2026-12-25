@@ -98,8 +98,9 @@ fn comments_are_kept_as_lines_before_the_header() {
 #[test]
 fn a_reference_in_with_is_refused_with_a_sentence_until_the_reader_has_a_key_for_it() {
     use fs_kernel_types::CheckedName as _;
+    use fs_workflow::InputRef;
     use fs_workflow::{CallRef, StepId};
-    use fs_workflow_run::{Arg, InputRef, Plan, TaskStep};
+    use fs_workflow_run::{Arg, Plan, TaskStep};
     let id = StepId::parse("one").unwrap();
     let call = CallRef::parse("a.b:0.0.1@operator").unwrap();
     let with = vec![Arg::input(

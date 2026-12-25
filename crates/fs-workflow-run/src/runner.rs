@@ -130,9 +130,9 @@ impl<'a> Runner<'a> {
             };
             let step = &plan.steps[i];
             match world.execute(step, &mut run).await {
-                TaskOutcome::Next(crate::Next::Continue) => place = plan.top_from(i + 1),
-                TaskOutcome::Next(crate::Next::Goto(id)) => place = plan.index_of(&id),
-                TaskOutcome::Next(crate::Next::End) => break RunOutcome::Finished,
+                TaskOutcome::Next(fs_workflow::Next::Continue) => place = plan.top_from(i + 1),
+                TaskOutcome::Next(fs_workflow::Next::Goto(id)) => place = plan.index_of(&id),
+                TaskOutcome::Next(fs_workflow::Next::End) => break RunOutcome::Finished,
                 TaskOutcome::Waiting(pending) => break RunOutcome::Waiting(pending),
                 TaskOutcome::Refused(why) => {
                     break RunOutcome::Refused {
@@ -237,7 +237,7 @@ fn check_inputs(plan: &Plan, run: &Run) -> Result<(), Box<(fs_workflow::StepId, 
             .cases
             .iter()
             .flat_map(|c| c.test.field_reads())
-            .chain(step.set.as_ref().and_then(crate::SetPart::reads))
+            .chain(step.set.as_ref().and_then(fs_workflow::SetPart::reads))
         {
             let ok = plan
                 .index_of(read)

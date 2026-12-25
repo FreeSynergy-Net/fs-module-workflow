@@ -11,8 +11,9 @@ use std::sync::Arc;
 
 use fs_kernel_interfaces::module::{Initiator, Refusal, Value, kinds};
 
-use crate::{FieldName, InputRef, Results, Subject};
+use crate::{Results, Subject};
 use fs_workflow::StepId;
+use fs_workflow::{FieldName, InputRef};
 
 /// What an argument may read: the subject of the run and who started it.
 #[derive(Clone, Copy, Debug)]
@@ -166,7 +167,7 @@ impl Arg {
 
     /// The argument `path` = a field an earlier step reported.
     #[must_use]
-    pub fn context(path: &str, reference: crate::ContextRef) -> Self {
+    pub fn context(path: &str, reference: fs_workflow::ContextRef) -> Self {
         Self::from_source(path, crate::Context(reference))
     }
 

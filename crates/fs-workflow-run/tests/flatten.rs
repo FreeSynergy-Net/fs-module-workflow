@@ -5,11 +5,12 @@
 use fs_kernel_decision::Answer;
 use fs_kernel_interfaces::object::{Budget, STEPS};
 use fs_kernel_types::CheckedName;
+use fs_workflow::{Next, Test};
 use fs_workflow::{StepId, Workflow};
 use fs_workflow_import_swf::{WalkProblem, Walker};
 use fs_workflow_run::kit::exec::block_on;
 use fs_workflow_run::kit::fake::{FakeLink, NoSource, targets};
-use fs_workflow_run::{Next, Plan, RunOutcome, Runner, TaskRegistry, Test};
+use fs_workflow_run::{Plan, RunOutcome, Runner, TaskRegistry};
 
 const NESTED: &str = include_str!("fixtures/nested.yaml");
 

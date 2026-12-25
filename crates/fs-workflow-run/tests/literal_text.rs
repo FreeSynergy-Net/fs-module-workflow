@@ -1,7 +1,8 @@
 //! `Arg::literal_text`: the typed answer for a writer. A literal gives its text byte for byte; an input or context reference gives `None`
 //! (a reference is never a literal, whatever its shown text looks like).
 
-use fs_workflow_run::{Arg, ContextRef, InputRef};
+use fs_workflow::{ContextRef, InputRef};
+use fs_workflow_run::Arg;
 
 #[test]
 fn a_literal_gives_its_text_byte_for_byte() {

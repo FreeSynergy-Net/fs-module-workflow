@@ -189,7 +189,7 @@ mod tests {
     use fs_workflow::{MetadataValue, StepId};
 
     use super::*;
-    use crate::FieldName;
+    use fs_workflow::FieldName;
 
     /// Row `run.reported-by-is-this-pass` (A4 M4): what a step reported in an EARLIER pass is not what this pass reported.
     #[test]

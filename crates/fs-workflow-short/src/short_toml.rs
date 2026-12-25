@@ -7,7 +7,8 @@ use std::fmt;
 use fs_kernel_types::{CheckedName as _, WorkflowName};
 use fs_workflow::MetadataValue;
 use fs_workflow::{CallRef, StepId};
-use fs_workflow_run::{Answer, Arg, Case, Compare, FieldName, Next, Plan, TaskStep, Test};
+use fs_workflow::{Case, Compare, FieldName, Next, Test};
+use fs_workflow_run::{Answer, Arg, Plan, TaskStep};
 use toml::{Table, Value};
 
 // `version`, `for` and `word` are the header facts of a shipped flow (the title is derived from the name, never written).

@@ -3,9 +3,7 @@
 //! A `set` writes only the run's own context (A2 S4): no object, no command, no door, never a secret. The value is a typed literal
 //! (text, whole number, flag) or a whole `${ $context.<step>.<field> }` reference that copies a typed result (results hold no secret, R3).
 
-use fs_workflow::MetadataValue;
-
-use crate::{ContextRef, FieldName};
+use crate::{ContextRef, FieldName, MetadataValue, StepId};
 
 /// Where the value of a `set` comes from.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -28,7 +26,7 @@ pub struct SetPart {
 impl SetPart {
     /// The earlier step this value is copied from, if any.
     #[must_use]
-    pub fn reads(&self) -> Option<&fs_workflow::StepId> {
+    pub fn reads(&self) -> Option<&StepId> {
         match &self.value {
             SetValue::Context(reference) => Some(reference.step()),
             SetValue::Literal(_) => None,

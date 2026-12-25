@@ -9,12 +9,13 @@ use std::rc::Rc;
 use fs_kernel_interfaces::module::{Applied, Value};
 use fs_kernel_interfaces::object::{Budget, Dispatch, Keyed, STEPS};
 use fs_kernel_types::CheckedName as _;
+use fs_workflow::FieldName;
 use fs_workflow::{CallRef, MetadataValue, Workflow};
 use fs_workflow_import_swf::Walker;
 use fs_workflow_run::kit::exec::block_on;
 use fs_workflow_run::kit::fake::{FakeLink, NoSource};
 use fs_workflow_run::{
-    CallTarget, CallTargets, Called, Calling, FieldName, Plan, RESULT_FIELD_BYTES, RESULT_FIELDS,
+    CallTarget, CallTargets, Called, Calling, Plan, RESULT_FIELD_BYTES, RESULT_FIELDS,
     RESULT_RUN_BYTES, RunOutcome, Runner, StepResult, TaskRegistry,
 };
 

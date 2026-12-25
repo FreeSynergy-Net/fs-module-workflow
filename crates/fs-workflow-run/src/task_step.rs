@@ -3,30 +3,9 @@
 use fs_kernel_interfaces::module::Value;
 use fs_kernel_types::CheckedName;
 use fs_kernel_types::WorkflowName;
-use fs_workflow::{CallRef, StepId, StepKindWord, Workflow};
+use fs_workflow::{CallRef, Case, Next, SetPart, StepId, StepKindWord, Workflow};
 
-use crate::{Arg, SetPart, Test, UnknownTask};
-
-/// Pattern: Value Object (closed set of three) – where the run goes after a step.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Next {
-    /// The next step of the flat plan that is not the body of a `do`.
-    Continue,
-    /// Continue at this step.
-    Goto(StepId),
-    /// The workflow is finished.
-    End,
-}
-
-/// One branch of a `switch`: when its closed [`Test`] holds, go `then`. There is no expression language: a test is the answer of an
-/// earlier step (`yes` / `no` / `open`), a typed field it reported compared by equals / not equals / at least, or an `&&` of those.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Case {
-    /// The test of this branch.
-    pub test: Test,
-    /// Where to go.
-    pub then: Next,
-}
+use crate::{Arg, UnknownTask};
 
 /// Pattern: Value Object – a step in the shape the runner needs: the task key and the parts that key needs.
 #[derive(Clone, Debug, PartialEq, Eq)]

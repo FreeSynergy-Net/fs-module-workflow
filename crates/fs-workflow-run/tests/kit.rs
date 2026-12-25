@@ -2,11 +2,12 @@
 
 use fs_kernel_interfaces::object::{Budget, STEPS};
 use fs_kernel_types::CheckedName;
+use fs_workflow::Next;
 use fs_workflow_run::kit::exec::block_on;
 use fs_workflow_run::kit::fake::{FakeLink, NoSource, call, id, targets};
 use fs_workflow_run::kit::*;
 use fs_workflow_run::{
-    CallTask, DoTask, Next, Plan, RunOutcome, Runner, SwitchTask, TaskRegistry, TaskStep,
+    CallTask, DoTask, Plan, RunOutcome, Runner, SwitchTask, TaskRegistry, TaskStep,
 };
 
 #[test]

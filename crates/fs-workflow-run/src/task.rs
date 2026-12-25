@@ -7,7 +7,8 @@ use fs_kernel_decision::Pending;
 use fs_kernel_interfaces::module::{Refusal, kinds};
 use fs_kernel_interfaces::object::{Dispatch, Keyed};
 
-use crate::{CallTargets, Next, Plan, Run, StepTrace, TaskRegistry, TaskStep};
+use crate::{CallTargets, Plan, Run, StepTrace, TaskRegistry, TaskStep};
+use fs_workflow::Next;
 
 /// What one step did.
 #[derive(Debug)]

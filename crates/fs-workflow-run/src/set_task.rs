@@ -4,7 +4,8 @@ use fs_kernel_interfaces::module::{Refusal, kinds};
 use fs_kernel_interfaces::object::Keyed;
 
 use crate::call_task::within_limits;
-use crate::{Next, Run, Running, SetValue, StepResult, Task, TaskOutcome, TaskStep, World};
+use crate::{Run, Running, StepResult, Task, TaskOutcome, TaskStep, World};
+use fs_workflow::{Next, SetValue};
 
 /// Pattern: Interpreter – `set`. The value becomes the step's own result (`$context.<step>.<field>`), under the same result budgets as a
 /// call (over a limit the step is refused, never truncated); a step that runs again replaces its own value only.

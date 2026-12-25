@@ -6,7 +6,8 @@ use fs_workflow::{CallRef, StepId, StepKindWord};
 
 use fs_kernel_decision::Answer;
 
-use crate::{CallTargets, CallTask, DoTask, Next, Plan, SwitchTask, Task};
+use crate::{CallTargets, CallTask, DoTask, Plan, SwitchTask, Task};
+use fs_workflow::Next;
 
 /// Why a plan cannot be run. Found by [`TaskRegistry::check`] BEFORE the first step.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -146,7 +147,7 @@ impl TaskRegistry {
                 .body
                 .iter()
                 .chain(step.cases.iter().flat_map(|c| c.test.reads()))
-                .chain(step.set.as_ref().and_then(crate::SetPart::reads))
+                .chain(step.set.as_ref().and_then(fs_workflow::SetPart::reads))
                 .collect();
             let nexts = step.cases.iter().map(|c| &c.then).chain(step.then.as_ref());
             named.extend(nexts.filter_map(|n| match n {

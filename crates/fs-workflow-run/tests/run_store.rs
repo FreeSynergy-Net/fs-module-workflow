@@ -160,7 +160,7 @@ fn the_finished_record_holds_the_typed_result() {
         panic!("no finished record");
     };
     assert_eq!(*answer, Some(Answer::Yes));
-    let field = fs_workflow_run::FieldName::parse("n").expect("name");
+    let field = fs_workflow::FieldName::parse("n").expect("name");
     assert_eq!(result.get(&field), Some(&MetadataValue::Whole(3)));
 }
 

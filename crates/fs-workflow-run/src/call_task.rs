@@ -5,9 +5,10 @@ use fs_kernel_interfaces::module::{Refusal, kinds};
 use fs_kernel_interfaces::object::Keyed;
 
 use crate::{
-    Next, RESULT_FIELD_BYTES, RESULT_FIELDS, RESULT_RUN_BYTES, Run, Running, StepResult, Task,
+    RESULT_FIELD_BYTES, RESULT_FIELDS, RESULT_RUN_BYTES, Run, Running, StepResult, Task,
     TaskOutcome, TaskStep, World,
 };
+use fs_workflow::Next;
 
 /// Pattern: Interpreter – `call`. A refusal stops the run; `Open` waits and the action is NOT done; `Yes` and `No` are noted so a
 /// later `switch` can route on them.

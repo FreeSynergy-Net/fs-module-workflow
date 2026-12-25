@@ -8,7 +8,8 @@ use fs_kernel_interfaces::module::{Refusal, kinds};
 use fs_kernel_types::CheckedName as _;
 use fs_workflow::{MetadataValue, StepId, StepKindWord};
 
-use crate::{FieldName, Given, RunState, StepEnd, StepRecord, StepResult, StoredRecord};
+use crate::{Given, RunState, StepEnd, StepRecord, StepResult, StoredRecord};
+use fs_workflow::FieldName;
 
 pub(crate) fn text(value: &str) -> Given {
     Given::Value(MetadataValue::Text(value.to_owned()))

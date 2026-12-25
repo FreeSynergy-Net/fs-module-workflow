@@ -2,9 +2,10 @@
 
 use fs_kernel_decision::Answer;
 use fs_kernel_types::CheckedName;
+use fs_workflow::{Next, Test};
 use fs_workflow::{StepId, Workflow};
 use fs_workflow_import_swf::Walker;
-use fs_workflow_run::{Next, Plan, TaskStep, Test, UnknownTask};
+use fs_workflow_run::{Plan, TaskStep, UnknownTask};
 
 fn parsed(text: &str) -> Workflow {
     Walker

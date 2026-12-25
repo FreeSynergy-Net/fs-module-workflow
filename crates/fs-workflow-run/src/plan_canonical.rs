@@ -7,11 +7,9 @@
 
 use fs_kernel_decision::Answer;
 use fs_kernel_types::CheckedName as _;
-use fs_workflow::MetadataValue;
+use fs_workflow::{Case, Compare, MetadataValue, Next, SetValue, Test};
 
-use crate::set_part::SetValue;
-use crate::task_step::{Case, Next, Plan, TaskStep};
-use crate::{Compare, Test};
+use crate::task_step::{Plan, TaskStep};
 
 /// The format name written first; raise the number when anything below changes.
 const FORMAT: &str = "fs-workflow-plan/1";

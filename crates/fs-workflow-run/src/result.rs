@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 
 use fs_workflow::{MetadataValue, StepId};
 
-use crate::FieldName;
+use fs_workflow::FieldName;
 
 /// The field name that is reserved for the decision of a step: a target cannot report it.
 pub const RESERVED_ANSWER: &str = "answer";

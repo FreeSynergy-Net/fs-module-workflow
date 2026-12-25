@@ -24,7 +24,7 @@ impl Task for SwitchTask {
     ) -> Running<'a> {
         Box::pin(async move {
             for case in &step.cases {
-                match case.test.holds(run) {
+                match crate::holds(&case.test, run) {
                     Ok(true) => return TaskOutcome::Next(case.then.clone()),
                     Ok(false) => {}
                     Err(mismatch) => return TaskOutcome::bad(mismatch.saying()),
