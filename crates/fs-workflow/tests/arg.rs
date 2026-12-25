@@ -1,6 +1,7 @@
 //! `Arg`: the shape of a `with` argument. A literal, an input reference and a context reference are three different things, even when a
 //! literal is written like a reference; `Debug` names the reference and never more than the flow file holds.
 
+use fs_kernel_types::CheckedName as _;
 use fs_workflow::{Arg, ContextRef, InputRef};
 
 #[test]
@@ -48,4 +49,28 @@ fn debug_and_display_are_the_name_and_the_written_value() {
     );
     assert_eq!(format!("{arg:?}"), "repo = ${ .input.repo }");
     assert_eq!(format!("{arg}"), format!("{arg:?}"));
+}
+
+#[test]
+fn every_part_writes_itself_with_its_own_tags() {
+    use fs_workflow::{Canonical, CanonicalOut, Next, StepId};
+    fn bytes(part: &dyn Canonical) -> Vec<u8> {
+        let mut out = CanonicalOut::new();
+        part.write(&mut out);
+        out.finish().expect("a known kind")
+    }
+    let literal = Arg::literal("p", "${ .input.repo }");
+    let input = Arg::input(
+        "p",
+        InputRef::parse("${ .input.repo }").expect("a reference"),
+    );
+    assert_ne!(
+        bytes(&literal),
+        bytes(&input),
+        "a literal and a reference that print the same differ"
+    );
+    assert_eq!(bytes(&Next::End), [2]);
+    assert_eq!(bytes(&Next::Continue), [0]);
+    let goto = Next::Goto(StepId::parse("a").expect("a step id"));
+    assert_eq!(bytes(&goto)[0], 1);
 }

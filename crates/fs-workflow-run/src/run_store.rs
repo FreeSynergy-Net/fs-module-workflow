@@ -106,8 +106,8 @@ impl WorkflowDigest {
     /// The digest of `plan`.
     ///
     /// # Errors
-    /// [`crate::UnknownKind`] when the plan holds a metadata value of a kind the plan format does not know: it has no digest.
-    pub fn of(plan: &crate::Plan) -> Result<Self, crate::UnknownKind> {
+    /// [`fs_workflow::UnknownKind`] when the plan holds a metadata value of a kind the plan format does not know: it has no digest.
+    pub fn of(plan: &crate::Plan) -> Result<Self, fs_workflow::UnknownKind> {
         use sha2::{Digest as _, Sha256};
         use std::fmt::Write as _;
         let hash = Sha256::digest(plan.canonical()?);
