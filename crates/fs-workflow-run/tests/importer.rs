@@ -26,7 +26,12 @@ fn who(actor: Actor) -> Context {
     Context::from_connection(caller, actor, person)
 }
 
-const WORKFLOWS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../workflows");
+/// The nine shipped flows in the Serverless Workflow form, the form the install path reads today (`shipped_from_dir`, `*.yaml`). The
+/// package ships them as short TOML (`workflows/*.toml`); the rows of `fs-workflow-short` prove both give the same plan and digest.
+const WORKFLOWS: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../fs-workflow-short/tests/fixtures/serverless-workflow"
+);
 
 #[test]
 fn rows_hold_for_a_person() {

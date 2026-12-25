@@ -1,0 +1,9 @@
+[workflow]
+name = "object.update.direct"
+profile = "data"
+kind = "Object"
+word = "update"
+
+[[step]]
+id = "update"
+call = "update:0.0.1@fs"

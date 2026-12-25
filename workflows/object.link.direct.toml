@@ -1,0 +1,9 @@
+[workflow]
+name = "object.link.direct"
+profile = "data"
+kind = "Object"
+word = "link"
+
+[[step]]
+id = "link"
+call = "link:0.0.1@fs"

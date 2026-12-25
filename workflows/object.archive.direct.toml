@@ -1,0 +1,9 @@
+[workflow]
+name = "object.archive.direct"
+profile = "data"
+kind = "Object"
+word = "archive"
+
+[[step]]
+id = "archive"
+call = "archive:0.0.1@fs"

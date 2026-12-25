@@ -1,0 +1,9 @@
+[workflow]
+name = "object.unarchive.direct"
+profile = "data"
+kind = "Object"
+word = "unarchive"
+
+[[step]]
+id = "unarchive"
+call = "unarchive:0.0.1@fs"

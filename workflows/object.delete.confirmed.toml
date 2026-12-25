@@ -1,0 +1,31 @@
+[workflow]
+name = "object.delete.confirmed"
+profile = "data"
+kind = "Object"
+word = "delete"
+
+[[step]]
+id = "confirm"
+call = "confirm:0.0.1@operator"
+
+[step.with]
+text = "workflow.confirm.delete"
+
+[[step]]
+id = "route"
+
+[[step.switch]]
+when = { test = "answer", step = "confirm", equals = "yes" }
+then = "delete"
+
+[[step.switch]]
+when = { test = "answer", step = "confirm", equals = "no" }
+then = "end"
+
+[[step.switch]]
+when = { test = "answer", step = "confirm", equals = "open" }
+then = "end"
+
+[[step]]
+id = "delete"
+call = "delete:0.0.1@fs"

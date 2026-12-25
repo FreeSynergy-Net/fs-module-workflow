@@ -21,7 +21,12 @@ pub use fs_workflow_run::{
     namespaces,
 };
 
-pub const WORKFLOWS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../workflows");
+/// The nine shipped flows in the Serverless Workflow form, the form the install path reads today (`shipped_from_dir`, `*.yaml`). The
+/// package ships them as short TOML (`workflows/*.toml`); the rows of `fs-workflow-short` prove both give the same plan and digest.
+pub const WORKFLOWS: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../fs-workflow-short/tests/fixtures/serverless-workflow"
+);
 /// Every workflow the package ships (the four of life and the five of the second wave), sorted.
 pub const SHIPPED: [&str; 9] = [
     "object.archive.direct",

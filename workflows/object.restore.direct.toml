@@ -1,0 +1,9 @@
+[workflow]
+name = "object.restore.direct"
+profile = "data"
+kind = "Object"
+word = "restore"
+
+[[step]]
+id = "restore"
+call = "restore:0.0.1@fs"

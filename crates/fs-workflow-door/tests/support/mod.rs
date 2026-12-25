@@ -1,4 +1,4 @@
-//! Shared helpers of the door rows: a real `Ports`, the seats, the workflow files of the module, the links that apply everything.
+//! Shared helpers of the door rows: a real `Ports`, the seats, the shipped flows (Serverless Workflow fixtures), the links that apply everything.
 #![allow(dead_code, unused_imports)]
 
 use std::fs;
@@ -27,7 +27,12 @@ use fs_workflow_run::{
     WorkflowSource, namespaces,
 };
 
-pub const WORKFLOWS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../workflows");
+/// The nine shipped flows in the Serverless Workflow form, the form the install path reads today (`shipped_from_dir`, `*.yaml`). The
+/// package ships them as short TOML (`workflows/*.toml`); the rows of `fs-workflow-short` prove both give the same plan and digest.
+pub const WORKFLOWS: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../fs-workflow-short/tests/fixtures/serverless-workflow"
+);
 
 /// Every profile is this permit: it lists `run.start` and some steps.
 pub struct Everything;
@@ -45,7 +50,8 @@ impl Permits for Everything {
     }
 }
 
-/// The workflow objects are the YAML files of the module.
+/// The workflow objects are the Serverless Workflow fixtures of the nine shipped flows (a `WorkflowSource` serves a `Workflow`, which the
+/// short form does not build yet).
 pub struct Files;
 
 impl WorkflowSource for Files {

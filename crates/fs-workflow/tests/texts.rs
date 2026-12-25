@@ -56,9 +56,14 @@ fn form_words() -> BTreeSet<String> {
         .collect()
 }
 
-/// The words the shipped data workflows (`workflows/*.yaml`) say: the `title` of each and the `text` of every `with`, each a text name.
+/// The words the shipped data workflows say: the `title` of each and the `text` of every `with`, each a text name. Read from their
+/// Serverless Workflow form (the fixtures of `fs-workflow-short`): the shipped short TOML (`workflows/*.toml`) has no `title` key yet,
+/// and the install path still reads the titles from that form.
 fn workflow_words() -> BTreeSet<String> {
-    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../workflows");
+    let dir = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../fs-workflow-short/tests/fixtures/serverless-workflow"
+    );
     let mut out = BTreeSet::new();
     for file in std::fs::read_dir(dir)
         .unwrap()

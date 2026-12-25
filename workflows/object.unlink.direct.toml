@@ -1,0 +1,9 @@
+[workflow]
+name = "object.unlink.direct"
+profile = "data"
+kind = "Object"
+word = "unlink"
+
+[[step]]
+id = "unlink"
+call = "unlink:0.0.1@fs"

@@ -1,0 +1,9 @@
+[workflow]
+name = "object.clone.direct"
+profile = "data"
+kind = "Object"
+word = "clone"
+
+[[step]]
+id = "clone"
+call = "clone:0.0.1@fs"

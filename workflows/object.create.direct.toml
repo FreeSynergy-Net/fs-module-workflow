@@ -1,0 +1,9 @@
+[workflow]
+name = "object.create.direct"
+profile = "data"
+kind = "Object"
+word = "create"
+
+[[step]]
+id = "create"
+call = "create:0.0.1@fs"

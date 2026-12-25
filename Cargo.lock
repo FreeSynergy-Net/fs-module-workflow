@@ -1310,6 +1310,7 @@ dependencies = [
 name = "fs-workflow-short"
 version = "0.5.0"
 dependencies = [
+ "fs-kernel-interfaces",
  "fs-kernel-types",
  "fs-workflow",
  "fs-workflow-import-swf",
