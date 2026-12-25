@@ -65,6 +65,10 @@ impl DescribesType for StepType {
                     .choices(&["person", "ai", "machine", "other"]),
             )
             .field(field("actorType", BasicType::Key, "step.actor-type"))
+            .field(
+                field("taskKind", BasicType::Choice, "step.task-kind")
+                    .choices(&["objective", "subjective"]),
+            )
             .field(field("gate", BasicType::Key, "step.gate"))
             .field(field("botSeat", BasicType::Key, "step.bot-seat"))
             .field(field(

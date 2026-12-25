@@ -10,7 +10,7 @@ use fs_kernel_interfaces::module::{Refusal, kinds};
 use fs_kernel_types::{BasicValue as _, CheckedName as _, MultilineText, ObjectName, Text};
 use fs_workflow::{
     ActorType, CallRef, Foreign, ForeignReason, GateName, Shown, Step, StepActor, StepId,
-    StepKindWord,
+    StepKindWord, TaskKind,
 };
 use serde_json::{Map, Value, json};
 
@@ -100,6 +100,7 @@ pub(crate) fn step_to_wire(step: &Step) -> String {
     put("kind", step.kind_word.as_ref().map(ToString::to_string));
     put("actor", step.actor.map(|a| a.marker().to_owned()));
     put("actorType", step.actor_type.map(|a| a.word().to_owned()));
+    put("taskKind", step.task_kind.map(|k| k.word().to_owned()));
     put("gate", step.gate.as_ref().map(ToString::to_string));
     put(
         "botSeat",
@@ -133,6 +134,9 @@ pub(crate) fn step_from_wire(text: &str) -> Back<Step> {
     })?;
     step.actor_type = optional(&map, "actorType", |t| {
         ActorType::parse(t).map_err(|_| unreadable())
+    })?;
+    step.task_kind = optional(&map, "taskKind", |t| {
+        TaskKind::parse(t).map_err(|_| unreadable())
     })?;
     step.gate = optional(&map, "gate", |t| {
         GateName::parse(t).map_err(|_| unreadable())

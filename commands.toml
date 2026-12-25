@@ -76,6 +76,7 @@ field = [
   { name = "kindWord", basic = "key", label = "step.kind-word" },
   { name = "actor", basic = "choice", choices = ["person", "ai", "machine"], label = "step.actor" },
   { name = "actorType", basic = "key", label = "step.actor-type" },
+  { name = "taskKind", basic = "choice", choices = ["objective", "subjective"], label = "step.task-kind" },
   { name = "gate", basic = "key", label = "step.gate" },
   { name = "botSeat", basic = "key", label = "step.bot-seat" },
   { name = "summary", basic = "multilineText", label = "step.summary" },

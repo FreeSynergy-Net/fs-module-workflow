@@ -3,7 +3,9 @@
 //! Name: `fs_actor_kinds::Step` already exists (a state step of an actor kind); this one is `fs_workflow::Step` and is never
 //! re-exported beside it.
 
-use crate::{ActorType, CallRef, Foreign, GateName, Shown, StepActor, StepId, StepKindWord};
+use crate::{
+    ActorType, CallRef, Foreign, GateName, Shown, StepActor, StepId, StepKindWord, TaskKind,
+};
 use fs_kernel_interfaces::object::ProfileRef;
 use fs_kernel_types::MultilineText;
 
@@ -20,6 +22,8 @@ pub struct Step {
     pub actor: Option<StepActor>,
     /// The AS2 type of that actor.
     pub actor_type: Option<ActorType>,
+    /// Whether the step is objective (a machine can check it) or subjective (a person or an AI judges it).
+    pub task_kind: Option<TaskKind>,
     /// The gate the step stands behind.
     pub gate: Option<GateName>,
     /// The permit profile of the bot seat that runs it.
@@ -42,6 +46,7 @@ impl Step {
             kind_word: None,
             actor: None,
             actor_type: None,
+            task_kind: None,
             gate: None,
             bot_seat: None,
             summary: None,

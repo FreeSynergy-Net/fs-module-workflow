@@ -3,7 +3,9 @@
 
 use fs_kernel_interfaces::object::ProfileRef;
 use fs_kernel_types::{BasicValue, CheckedName, MultilineText};
-use fs_workflow::{ActorType, CallRef, GateName, Shown, Step, StepActor, StepId, StepKindWord};
+use fs_workflow::{
+    ActorType, CallRef, GateName, Shown, Step, StepActor, StepId, StepKindWord, TaskKind,
+};
 use serde_norway::{Mapping, Value};
 
 use crate::WalkProblem;
@@ -13,6 +15,7 @@ use crate::foreign_part::foreign;
 
 const ACTOR: &str = "freesynergy.net:actor";
 const ACTOR_TYPE: &str = "freesynergy.net:actor-type";
+const TASK_KIND: &str = "freesynergy.net:kind";
 const GATE: &str = "freesynergy.net:gate";
 const BOT_SEAT: &str = "freesynergy.net:bot-seat";
 const SUMMARY: &str = "freesynergy.net:summary";
@@ -99,6 +102,12 @@ fn read_metadata(meta: &Mapping, id: &str, step: &mut Step, left_out: &mut Vec<S
         match ActorType::parse(v) {
             Ok(a) => step.actor_type = Some(a),
             Err(_) => bad("actor-type", v),
+        }
+    }
+    if let Some(v) = text(TASK_KIND) {
+        match TaskKind::parse(v) {
+            Ok(k) => step.task_kind = Some(k),
+            Err(_) => bad("kind", v),
         }
     }
     if let Some(v) = text(GATE) {

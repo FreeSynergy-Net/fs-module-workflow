@@ -230,6 +230,15 @@
           "name": "actorType"
         },
         {
+          "basic": "choice",
+          "choices": [
+            "objective",
+            "subjective"
+          ],
+          "label": "step.task-kind",
+          "name": "taskKind"
+        },
+        {
           "basic": "key",
           "label": "step.gate",
           "name": "gate"

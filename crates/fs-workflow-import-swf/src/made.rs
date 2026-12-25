@@ -46,6 +46,9 @@ fn step_made(place: u32, step: &Step) -> Made {
     if let Some(kind) = step.actor_type {
         made = made.with("actorType", kind.word());
     }
+    if let Some(kind) = step.task_kind {
+        made = made.with("taskKind", kind.word());
+    }
     if let Some(gate) = &step.gate {
         made = made.with("gate", gate.as_str());
     }

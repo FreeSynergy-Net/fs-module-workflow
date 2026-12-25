@@ -196,3 +196,39 @@ fn the_document_metadata_is_typed_once() {
             .any(|p| p.source().canonical().contains("k:list"))
     );
 }
+
+/// The step-level `freesynergy.net:kind` is the typed field `task_kind`; a word that is neither `objective` nor `subjective` has no place in
+/// the model and is named, never guessed (the document-level key of the same name is another thing: the object kind).
+#[test]
+fn the_step_kind_is_a_typed_field_and_a_bad_word_is_named() {
+    use fs_workflow::TaskKind;
+    let flow = |word: &str| {
+        format!(
+            "document:\n  dsl: 1.0.3\n  namespace: freesynergy.net\n  name: kinds\n  version: 0.0.1\ndo:\n  - one:\n      call: act:1.0.0@rec\n      metadata:\n        freesynergy.net:kind: {word}\n"
+        )
+    };
+    let good = Walker
+        .walk(&flow("subjective"), "kinds.yaml")
+        .expect("walks");
+    assert_eq!(
+        good.workflow.steps()[0].task_kind,
+        Some(TaskKind::Subjective)
+    );
+    let other = Walker
+        .walk(&flow("objective"), "kinds.yaml")
+        .expect("walks");
+    assert_eq!(
+        other.workflow.steps()[0].task_kind,
+        Some(TaskKind::Objective)
+    );
+    let bad = Walker.walk(&flow("neither"), "kinds.yaml").expect("walks");
+    assert_eq!(bad.workflow.steps()[0].task_kind, None);
+    assert!(
+        bad.report
+            .left_out
+            .iter()
+            .any(|line| line.contains("kind `neither`")),
+        "{:?}",
+        bad.report.left_out
+    );
+}
