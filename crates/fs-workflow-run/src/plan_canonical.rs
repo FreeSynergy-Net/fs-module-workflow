@@ -7,7 +7,7 @@
 
 use fs_kernel_decision::Answer;
 use fs_kernel_types::CheckedName as _;
-use fs_workflow::{Case, Compare, MetadataValue, Next, SetValue, Test};
+use fs_workflow::{ArgValue, Case, Compare, MetadataValue, Next, SetValue, Test};
 
 use crate::task_step::{Plan, TaskStep};
 
@@ -86,22 +86,24 @@ fn step_bytes(out: &mut Out, step: &TaskStep) {
     out.count(step.with.len());
     for arg in &step.with {
         out.text(arg.path());
-        // a literal and a reference that print the same must still differ
-        if let Some(text) = arg.literal_text() {
-            out.tag(1);
-            out.text(text);
-        } else if arg.references() > 0 {
+        // a literal and a reference that print the same must still differ; a kind this format does not know fails closed (the plan
+        // format is raised first), like an unknown metadata kind
+        match arg.value() {
+            ArgValue::Literal(text) => {
+                out.tag(1);
+                out.text(text);
+            }
             // an input reference
-            out.tag(2);
-            out.text(&arg.shown());
-        } else if arg.context_step().is_some() {
+            ArgValue::Input(_) => {
+                out.tag(2);
+                out.text(&arg.shown());
+            }
             // the typed result of an earlier step
-            out.tag(3);
-            out.text(&arg.shown());
-        } else {
-            // any other source: its own tag, so it never merges with the two above
-            out.tag(4);
-            out.text(&arg.shown());
+            ArgValue::Context(_) => {
+                out.tag(3);
+                out.text(&arg.shown());
+            }
+            _ => out.unknown = true,
         }
     }
     out.count(step.body.len());

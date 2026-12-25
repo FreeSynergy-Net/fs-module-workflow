@@ -8,8 +8,9 @@ use std::fmt;
 
 use crate::{ContextRef, InputRef, StepId};
 
-/// Where the value of an argument comes from.
+/// Where the value of an argument comes from. A new kind (a step result of another shape) is an added arm, never a breaking change.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ArgValue {
     /// The text written in the flow file.
     Literal(String),

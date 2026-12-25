@@ -70,6 +70,13 @@ pub fn resolve(arg: &Arg, from: &Sources<'_>) -> Result<Value, Refusal> {
                 _ => return Err(gone()),
             }
         }
+        // a kind of value this runner does not know is refused, never guessed (fail closed)
+        _ => {
+            return Err(Refusal::saying(
+                &kinds::BAD_ARGUMENTS,
+                "an argument of a kind this runner does not read",
+            ));
+        }
     };
     Ok(Value::new(arg.path(), &text))
 }
