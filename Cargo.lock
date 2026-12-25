@@ -804,6 +804,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "fs-core-code"
+version = "0.1.0"
+
+[[package]]
+name = "fs-core-command"
+version = "0.1.0"
+dependencies = [
+ "fs-core-value",
+]
+
+[[package]]
+name = "fs-core-value"
+version = "0.1.0"
+dependencies = [
+ "fs-core-code",
+ "iri-string",
+ "unicode-normalization",
+]
+
+[[package]]
 name = "fs-jscalendar"
 version = "0.2.1"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
@@ -1209,6 +1229,14 @@ dependencies = [
  "fs-kernel-mf2",
  "fs-kernel-types",
  "serde_json",
+]
+
+[[package]]
+name = "fs-workflow-act"
+version = "0.5.0"
+dependencies = [
+ "fs-core-command",
+ "fs-core-value",
 ]
 
 [[package]]

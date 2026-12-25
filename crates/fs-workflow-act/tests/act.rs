@@ -1,0 +1,139 @@
+//! The Act path reads exactly one shape of command and refuses everything else with a stable code.
+
+use fs_core_command::{Command, FrontendName, Mode, ParamName, Target, WorkflowName, encode};
+use fs_core_value::{CheckedName as _, CommandWord, ModuleName, ProgramName};
+use fs_workflow_act::{ActRefusal, read_act, workflow_of};
+
+const SUBJECT_ID: &str = "0193a5c0-7d3e-7000-8000-000000000001";
+
+fn workflow(name: &str) -> Target {
+    Target::Workflow {
+        name: WorkflowName::parse(name).expect("a workflow name"),
+    }
+}
+
+fn bytes(mode: Mode, target: Target, params: &[(&str, &str)]) -> Vec<u8> {
+    let params = params
+        .iter()
+        .map(|(n, v)| (ParamName::parse(n).expect("a name"), (*v).to_owned()))
+        .collect();
+    encode(&Command::new(mode, target, params).expect("a command")).expect("bytes")
+}
+
+#[test]
+fn a_dotted_shipped_flow_with_declared_inputs_starts() {
+    let wire = bytes(
+        Mode::Act,
+        workflow("object.create.direct"),
+        &[("subject", SUBJECT_ID), ("title", "Buy milk")],
+    );
+    let start = read_act(&wire, &["title", "subject"]).expect("reads");
+    assert_eq!(start.workflow.as_str(), "object.create.direct");
+    assert_eq!(start.subject.expect("a subject").to_string(), SUBJECT_ID);
+    let inputs: Vec<_> = start
+        .inputs
+        .iter()
+        .map(|(n, v)| (n.as_str(), v.as_str()))
+        .collect();
+    assert_eq!(inputs, [("title", "Buy milk")]);
+}
+
+#[test]
+fn a_command_without_parameters_starts() {
+    let wire = bytes(Mode::Act, workflow("object.archive.direct"), &[]);
+    let start = read_act(&wire, &[]).expect("reads");
+    assert!(start.subject.is_none() && start.inputs.is_empty());
+    assert_eq!(
+        workflow_of(&wire).expect("named").as_str(),
+        "object.archive.direct"
+    );
+}
+
+#[test]
+fn an_undeclared_parameter_is_refused_and_so_is_subject_when_not_declared() {
+    let wire = bytes(
+        Mode::Act,
+        workflow("object.create.direct"),
+        &[("extra", "1")],
+    );
+    assert_eq!(
+        read_act(&wire, &["title"]),
+        Err(ActRefusal::UndeclaredInput)
+    );
+    let wire = bytes(
+        Mode::Act,
+        workflow("object.create.direct"),
+        &[("subject", SUBJECT_ID)],
+    );
+    assert_eq!(
+        read_act(&wire, &["title"]),
+        Err(ActRefusal::UndeclaredInput)
+    );
+}
+
+#[test]
+fn a_subject_that_is_not_an_object_id_is_refused() {
+    for bad in [
+        "",
+        "task",
+        "0193a5c0-7d3e-4000-8000-000000000001",
+        "00000000-0000-0000-0000-000000000000",
+    ] {
+        let wire = bytes(
+            Mode::Act,
+            workflow("object.update.direct"),
+            &[("subject", bad)],
+        );
+        assert_eq!(
+            read_act(&wire, &["subject"]),
+            Err(ActRefusal::BadSubject),
+            "{bad:?}"
+        );
+    }
+}
+
+#[test]
+fn a_render_and_a_target_that_is_not_a_workflow_are_refused() {
+    let wire = bytes(Mode::Render, workflow("object.create.direct"), &[]);
+    assert_eq!(read_act(&wire, &[]), Err(ActRefusal::NotAct));
+    assert_eq!(workflow_of(&wire), Err(ActRefusal::NotAct));
+    let word = Target::Word {
+        module: ModuleName::parse("tasks").expect("module"),
+        word: CommandWord::parse("create").expect("word"),
+    };
+    let wire = bytes(Mode::Act, word, &[]);
+    assert_eq!(read_act(&wire, &[]), Err(ActRefusal::NotWorkflow));
+    let program = Target::Program {
+        name: ProgramName::parse("tasks").expect("program"),
+        frontend: Some(FrontendName::parse("window").expect("frontend")),
+    };
+    let wire = bytes(Mode::Act, program, &[]);
+    assert_eq!(workflow_of(&wire), Err(ActRefusal::NotWorkflow));
+}
+
+#[test]
+fn bytes_that_are_not_a_command_are_refused_and_the_codes_are_stable() {
+    let good = bytes(Mode::Act, workflow("object.create.direct"), &[]);
+    for broken in [&[][..], &[0xff, 0x01][..], &good[..good.len() - 1]] {
+        assert_eq!(read_act(broken, &[]), Err(ActRefusal::Syntax));
+    }
+    let codes: Vec<_> = [
+        ActRefusal::Syntax,
+        ActRefusal::NotAct,
+        ActRefusal::NotWorkflow,
+        ActRefusal::UndeclaredInput,
+        ActRefusal::BadSubject,
+    ]
+    .map(ActRefusal::code)
+    .into();
+    assert_eq!(
+        codes,
+        [
+            "command-syntax",
+            "not-act",
+            "not-workflow",
+            "input-undeclared",
+            "subject-bad"
+        ]
+    );
+}

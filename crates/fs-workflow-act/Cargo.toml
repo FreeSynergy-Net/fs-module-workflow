@@ -1,0 +1,18 @@
+[package]
+name = "fs-workflow-act"
+description = "The Act path of the workflow module: reads the one command (fs-command/1) a starter or a compositor hands the workflow host and says which workflow to start with which inputs; the run itself stays with the runner"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = ["freesynergy"]
+rust-version.workspace = true
+
+[lib]
+name = "fs_workflow_act"
+
+# New parts depend on no fs-kernel-* and no fs-lib-* crate (the core page, rule 1).
+[dependencies]
+fs-core-command = { version = "0.1.0", registry = "freesynergy" }
+fs-core-value = { version = "0.1.0", registry = "freesynergy" }
