@@ -146,6 +146,12 @@ impl Arg {
         self.source.literal()
     }
 
+    /// The text the source shows for itself (a reference as it is written); the canonical bytes of a plan take it for a non-literal.
+    #[must_use]
+    pub(crate) fn shown(&self) -> String {
+        self.source.shown()
+    }
+
     /// How many input references it is.
     #[must_use]
     pub fn references(&self) -> usize {

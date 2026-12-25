@@ -97,8 +97,8 @@ impl StepRecord {
 }
 
 /// The digest of a workflow plan as it was when a run started (SHA-256 over the plan, lower-case hex). The RUNNER computes it from the plan it
-/// runs; a caller cannot claim one (H8: a resume refuses a changed workflow, a changed workflow means a new run). It is stable for one build
-/// of the runner; a new build may give another digest, which only refuses a resume (fails closed).
+/// runs; a caller cannot claim one (H8: a resume refuses a changed workflow, a changed workflow means a new run). It is made of the canonical bytes of the plan
+/// (`Plan::canonical`, a versioned format), so the same workflow has the same digest on every build.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WorkflowDigest(String);
 
@@ -108,7 +108,7 @@ impl WorkflowDigest {
     pub fn of(plan: &crate::Plan) -> Self {
         use sha2::{Digest as _, Sha256};
         use std::fmt::Write as _;
-        let hash = Sha256::digest(format!("{plan:?}").as_bytes());
+        let hash = Sha256::digest(plan.canonical());
         Self(hash.iter().fold(String::new(), |mut text, b| {
             let _ = write!(text, "{b:02x}");
             text
