@@ -2,14 +2,13 @@
 //!
 //! Pattern: Conformance Kit (table of rows) – the row about the plan-time guard of decisions.
 
-use fs_kernel_decision::Answer;
 use fs_kernel_types::CheckedName;
 use fs_kernel_types::WorkflowName;
 
 use super::fake::{FakeLink, id, targets};
 use super::rows_flow::{ask, fs, go, guard};
 use crate::{Plan, RunOutcome, TaskRegistry, TaskStep, UnknownTask};
-use fs_workflow::{Case, Next, Test};
+use fs_workflow::{Case, Next, StepAnswer, Test};
 
 /// Row `check.decision-needs-switch`: a decision call (an operator) must be followed at once by a `switch` with a branch for yes, no
 /// AND open; otherwise `check` refuses the plan and nothing runs. A call that is not a decision is not asked for a `switch`.
@@ -43,13 +42,13 @@ pub fn decision_needs_switch(registry: &TaskRegistry) {
     };
     let partial = vec![
         ask("c", "yes"),
-        TaskStep::switch(id("sw"), vec![case(Answer::Yes), case(Answer::No)]),
+        TaskStep::switch(id("sw"), vec![case(StepAnswer::Yes), case(StepAnswer::No)]),
     ];
     assert!(
         matches!(
             registry.check(&plan(partial), &targets),
             Err(UnknownTask::DecisionUncovered {
-                answer: Answer::Open,
+                answer: StepAnswer::Open,
                 ..
             })
         ),

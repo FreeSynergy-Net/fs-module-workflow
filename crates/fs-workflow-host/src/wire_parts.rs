@@ -4,11 +4,10 @@
 
 #![allow(clippy::result_large_err)] // `Refusal` is the one refusal type of the contract
 
-use fs_kernel_decision::Answer;
 use fs_kernel_types::CheckedName as _;
 use fs_workflow::{
     Arg, ArgValue, Case, Compare, ContextRef, FieldName, InputRef, MetadataValue, Next, SetPart,
-    SetValue, Step, StepId, Test,
+    SetValue, Step, StepAnswer, StepId, Test,
 };
 use serde_json::{Map, Value, json};
 
@@ -123,27 +122,14 @@ fn value_from_json(value: &Value) -> Back<MetadataValue> {
         .ok_or_else(unreadable)
 }
 
-fn answer_word(answer: Answer) -> &'static str {
-    match answer {
-        Answer::Yes => "yes",
-        Answer::No => "no",
-        Answer::Open => "open",
-    }
-}
-
-fn answer_from(text: &str) -> Back<Answer> {
-    match text {
-        "yes" => Ok(Answer::Yes),
-        "no" => Ok(Answer::No),
-        "open" => Ok(Answer::Open),
-        _ => Err(unreadable()),
-    }
+fn answer_from(text: &str) -> Back<StepAnswer> {
+    StepAnswer::parse(text).ok_or_else(unreadable)
 }
 
 fn test_to_json(test: &Test) -> Value {
     match test {
         Test::Answer { of, on } => {
-            json!({ "answer": { "of": of.to_string(), "on": answer_word(*on) } })
+            json!({ "answer": { "of": of.to_string(), "on": on.word() } })
         }
         Test::Field {
             of,

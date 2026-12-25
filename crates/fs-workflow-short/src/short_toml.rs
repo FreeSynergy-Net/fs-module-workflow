@@ -7,9 +7,10 @@ use std::fmt;
 use fs_kernel_types::{CheckedName as _, WorkflowName};
 use fs_workflow::Arg;
 use fs_workflow::MetadataValue;
+use fs_workflow::StepAnswer;
 use fs_workflow::{CallRef, StepId};
 use fs_workflow::{Case, Compare, FieldName, Next, Test};
-use fs_workflow_run::{Answer, Plan, PlanBinding, TaskStep};
+use fs_workflow_run::{Plan, PlanBinding, TaskStep};
 use toml::{Table, Value};
 
 // `version` is a header fact that is only checked; `for` (the program), `kind` (the object kind), `word` and `variant` are the BINDING of a
@@ -76,15 +77,9 @@ fn next_of(word: &str, ids: &BTreeSet<String>, place: &str) -> Result<Next, Flow
     Ok(Next::Goto(id))
 }
 
-fn answer_of(word: &str, place: &str) -> Result<Answer, FlowProblem> {
-    match word {
-        "yes" => Ok(Answer::Yes),
-        "no" => Ok(Answer::No),
-        "open" => Ok(Answer::Open),
-        other => Err(problem(format!(
-            "{place}: `{other}` is not yes, no or open"
-        ))),
-    }
+fn answer_of(word: &str, place: &str) -> Result<StepAnswer, FlowProblem> {
+    StepAnswer::parse(word)
+        .ok_or_else(|| problem(format!("{place}: `{word}` is not yes, no or open")))
 }
 
 fn arm(raw: &Value, ids: &BTreeSet<String>, place: &str) -> Result<Case, FlowProblem> {

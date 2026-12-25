@@ -4,9 +4,7 @@
 //! language: the closed shapes are `Answer`, `Field` (equals, not equals, at least) and `And` of those. Judging a test against a run is the
 //! runner's work (`fs-workflow-run`); a value of the wrong type is never coerced there.
 
-use fs_kernel_decision::Answer;
-
-use crate::{FieldName, MetadataValue, StepId};
+use crate::{FieldName, MetadataValue, StepAnswer, StepId};
 
 /// How a field is compared.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -27,7 +25,7 @@ pub enum Test {
         /// The earlier step whose answer is read.
         of: StepId,
         /// The answer this test is for.
-        on: Answer,
+        on: StepAnswer,
     },
     /// One typed field of the step `of`.
     Field {
@@ -77,7 +75,7 @@ impl Test {
     /// Whether this test IS `of` answering `on`, on its own (a part of an `And` covers nothing: the other parts may fail, so the guard of a
     /// decision call never counts it).
     #[must_use]
-    pub fn is_answer(&self, step: &StepId, answer: Answer) -> bool {
+    pub fn is_answer(&self, step: &StepId, answer: StepAnswer) -> bool {
         match self {
             Self::Answer { of, on } => of == step && *on == answer,
             Self::And(_) | Self::Field { .. } => false,

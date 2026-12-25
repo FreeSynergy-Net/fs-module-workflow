@@ -2,7 +2,6 @@
 //!
 //! Pattern: Conformance Kit (table of rows) – the rows about the flow: `call`, `do`, `switch`, and `Open`.
 
-use fs_kernel_decision::Answer;
 use fs_kernel_interfaces::object::{Budget, STEPS};
 use fs_kernel_types::CheckedName;
 use fs_kernel_types::WorkflowName;
@@ -10,7 +9,7 @@ use fs_kernel_types::WorkflowName;
 use super::exec::block_on;
 use super::fake::{FakeLink, NoSource, call, id, targets};
 use crate::{Plan, RunOutcome, RunReport, Runner, TaskRegistry, TaskStep};
-use fs_workflow::{Case, Next, Test};
+use fs_workflow::{Case, Next, StepAnswer, Test};
 
 pub(super) fn go(registry: &TaskRegistry, link: &FakeLink, steps: Vec<TaskStep>) -> RunReport {
     let plan = Plan::new(WorkflowName::parse("kit-run").expect("a name"), steps);
@@ -40,9 +39,9 @@ pub(super) fn guard(step: &str, of: &str, yes: Next, no: Next, open: Next) -> Ta
     TaskStep::switch(
         id(step),
         vec![
-            case(Answer::Yes, yes),
-            case(Answer::No, no),
-            case(Answer::Open, open),
+            case(StepAnswer::Yes, yes),
+            case(StepAnswer::No, no),
+            case(StepAnswer::Open, open),
         ],
     )
 }

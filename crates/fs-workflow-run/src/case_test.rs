@@ -47,7 +47,7 @@ pub fn holds(test: &Test, run: &Run) -> Result<bool, Mismatch> {
 
 fn evaluate(test: &Test, run: &Run) -> Result<bool, Mismatch> {
     match test {
-        Test::Answer { of, on } => Ok(run.answers.of(of) == *on),
+        Test::Answer { of, on } => Ok(crate::answer_edge::step_answer(run.answers.of(of)) == *on),
         Test::And(parts) => {
             // every part is judged (a mismatch in a later part is refused even when an earlier part fails: no hidden branch)
             let mut all = true;

@@ -10,11 +10,10 @@
 //! * `switch`: a list of `{name: {when: '${ ... }', then: <target>}}`; an arm holds exactly `when` and `then` (an unknown key is unread).
 //! * `then`: `continue`, `end` / `exit`, or the id of a step.
 
-use fs_kernel_decision::Answer;
 use fs_kernel_types::CheckedName as _;
 use fs_workflow::{
     Arg, Case, Compare, ContextRef, FieldName, InputRef, MetadataValue, Next, RESERVED_ANSWER,
-    SetPart, SetValue, Step, StepId, Test,
+    SetPart, SetValue, Step, StepAnswer, StepId, Test,
 };
 use serde_norway::Value as Yaml;
 
@@ -199,14 +198,9 @@ fn typed(text: &str) -> Option<MetadataValue> {
     }
 }
 
-/// The three words of an answer (a closed set of three, read in this one place).
-fn answer(word: &str) -> Option<Answer> {
-    match word {
-        "yes" => Some(Answer::Yes),
-        "no" => Some(Answer::No),
-        "open" => Some(Answer::Open),
-        _ => None,
-    }
+/// The three words of an answer: the vocabulary of the file format (`StepAnswer`).
+fn answer(word: &str) -> Option<StepAnswer> {
+    StepAnswer::parse(word)
 }
 
 fn flow(value: &Yaml) -> Result<Next, &'static str> {

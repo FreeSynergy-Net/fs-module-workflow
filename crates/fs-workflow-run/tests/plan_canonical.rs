@@ -5,6 +5,7 @@
 mod support;
 
 use fs_kernel_types::CheckedName as _;
+use fs_workflow::StepAnswer;
 use fs_workflow_run::{Plan, WorkflowDigest};
 use support::parsed;
 
@@ -101,7 +102,6 @@ fn the_digest_of_a_fixed_plan_is_a_golden_value() {
 /// field test with equals, not equals and at least, an `&&`, a default, `goto` and `end`, a `set` with a literal and with a context
 /// reference). Its digest was first taken at 811cb60f, BEFORE the typed parts wrote themselves, and held through that move (format /1: 9630bae4...); it was renewed knowingly when the binding keys joined the bytes (format /2).
 fn wide_plan() -> Plan {
-    use fs_kernel_decision::Answer;
     use fs_kernel_types::CheckedName as _;
     use fs_workflow::{Case, Compare, FieldName, MetadataValue, Next, StepId, Test};
 
@@ -125,7 +125,7 @@ fn wide_plan() -> Plan {
         test: Test::And(vec![
             Test::Answer {
                 of: step("one"),
-                on: Answer::Open,
+                on: StepAnswer::Open,
             },
             Test::Field {
                 of: step("one"),
@@ -135,7 +135,7 @@ fn wide_plan() -> Plan {
             },
             Test::Answer {
                 of: step("one"),
-                on: Answer::No,
+                on: StepAnswer::No,
             },
         ]),
         then: Next::Continue,

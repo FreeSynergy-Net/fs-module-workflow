@@ -2,9 +2,9 @@
 //!
 //! Pattern: Scenario test over `tests/fixtures/nested.yaml` (two levels, sibling references in `then` and in a `switch` test).
 
-use fs_kernel_decision::Answer;
 use fs_kernel_interfaces::object::{Budget, STEPS};
 use fs_kernel_types::CheckedName;
+use fs_workflow::StepAnswer;
 use fs_workflow::{Next, Test};
 use fs_workflow::{StepId, Workflow};
 use fs_workflow_import_swf::{WalkProblem, Walker};
@@ -91,7 +91,7 @@ fn the_plan_reads_flat_bodies_and_sibling_references() {
         gate.cases[0].test,
         Test::Answer {
             of: id("work.ask"),
-            on: Answer::Yes
+            on: StepAnswer::Yes
         }
     );
     assert_eq!(gate.cases[0].then, Next::Goto(id("work.prepare")));
@@ -100,7 +100,7 @@ fn the_plan_reads_flat_bodies_and_sibling_references() {
         outer.cases[0].test,
         Test::Answer {
             of: id("ask"),
-            on: Answer::Yes
+            on: StepAnswer::Yes
         },
         "an outer test is left as written"
     );

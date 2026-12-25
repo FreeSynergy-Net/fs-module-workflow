@@ -6,10 +6,11 @@
 //! it writes itself. A writer for a type from ANOTHER crate that is open for new kinds marks the output unknown and the plan gets no digest. A change of any written
 //! byte changes every digest, so the writer of the whole plan names its format first and raises it with any change.
 
-use fs_kernel_decision::Answer;
 use fs_kernel_types::CheckedName as _;
 
-use crate::{Arg, ArgValue, Case, Compare, MetadataValue, Next, SetPart, SetValue, Test};
+use crate::{
+    Arg, ArgValue, Case, Compare, MetadataValue, Next, SetPart, SetValue, StepAnswer, Test,
+};
 
 /// A plan that has no canonical bytes: it holds a part of a kind the format does not know. The digest is refused, so no run starts on it;
 /// the bytes are never made from a fallback text.
@@ -166,9 +167,9 @@ impl Canonical for Test {
                 out.tag(1);
                 out.text(of.as_str());
                 out.tag(match on {
-                    Answer::Yes => 1,
-                    Answer::No => 2,
-                    Answer::Open => 3,
+                    StepAnswer::Yes => 1,
+                    StepAnswer::No => 2,
+                    StepAnswer::Open => 3,
                 });
             }
             Self::Field {

@@ -1,6 +1,6 @@
 //! Pattern: Guard (checked at plan time) – a decision never falls through into the next command.
 
-use fs_kernel_decision::Answer;
+use fs_workflow::StepAnswer;
 use fs_workflow::StepId;
 
 use crate::{CallTargets, Plan, TaskStep, UnknownTask};
@@ -33,7 +33,7 @@ pub fn check(plan: &Plan, targets: &CallTargets) -> Result<(), UnknownTask> {
                 step: step.id.clone(),
             });
         };
-        for answer in [Answer::Yes, Answer::No, Answer::Open] {
+        for answer in StepAnswer::ALL {
             if !guard
                 .cases
                 .iter()

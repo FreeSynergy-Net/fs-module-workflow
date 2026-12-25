@@ -2,9 +2,7 @@
 
 use fs_kernel_interfaces::object::{Refused, Registry};
 use fs_kernel_types::CheckedName;
-use fs_workflow::{CallRef, StepId, StepKindWord};
-
-use fs_kernel_decision::Answer;
+use fs_workflow::{CallRef, StepAnswer, StepId, StepKindWord};
 
 use crate::{CallTargets, CallTask, DoTask, Plan, SwitchTask, Task};
 use fs_workflow::Next;
@@ -40,7 +38,7 @@ pub enum UnknownTask {
         /// The decision call.
         step: StepId,
         /// The answer no case is for.
-        answer: Answer,
+        answer: StepAnswer,
     },
     /// A part of the step (`with`, `do`, `switch`, `then`) does not read as its closed shape: refused, never guessed.
     BadPart {

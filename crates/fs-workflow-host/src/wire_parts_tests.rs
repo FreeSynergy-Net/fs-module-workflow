@@ -1,10 +1,9 @@
 //! Pattern: Conformance test – every typed part of a step comes back equal from its wire text.
 
-use fs_kernel_decision::Answer;
 use fs_kernel_types::CheckedName as _;
 use fs_workflow::{
     Arg, Case, Compare, ContextRef, FieldName, InputRef, MetadataValue, Next, SetPart, SetValue,
-    Step, StepId, Test,
+    Step, StepAnswer, StepId, Test,
 };
 
 use crate::wire::{step_from_wire, step_to_wire};
@@ -24,7 +23,7 @@ fn every_typed_part_of_a_step_comes_back_equal() {
             test: Test::And(vec![
                 Test::Answer {
                     of: of.clone(),
-                    on: Answer::Open,
+                    on: StepAnswer::Open,
                 },
                 Test::Field {
                     of: of.clone(),
