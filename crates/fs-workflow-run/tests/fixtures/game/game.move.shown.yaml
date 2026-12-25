@@ -5,7 +5,7 @@ document:
   version: 0.0.1
   title: workflow.title.game.move.shown
   metadata:
-    freesynergy.net:for: Match
+    freesynergy.net:kind: Match
     freesynergy.net:word: move
 do:
   - move:

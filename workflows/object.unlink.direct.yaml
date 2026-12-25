@@ -5,7 +5,7 @@ document:
   version: 0.0.1
   title: workflow.title.object.unlink.direct
   metadata:
-    freesynergy.net:for: Object
+    freesynergy.net:kind: Object
     freesynergy.net:word: unlink
 do:
   - unlink:

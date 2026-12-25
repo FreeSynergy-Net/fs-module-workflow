@@ -1,11 +1,11 @@
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
-  name: encounter.jump-on-head.show
+  name: encounter.jump-on-head.shown
   version: 0.0.1
-  title: workflow.title.encounter.jump-on-head.show
+  title: workflow.title.encounter.jump-on-head.shown
   metadata:
-    freesynergy.net:for: Encounter
+    freesynergy.net:kind: Encounter
     freesynergy.net:word: jump-on-head
 do:
   - approach:

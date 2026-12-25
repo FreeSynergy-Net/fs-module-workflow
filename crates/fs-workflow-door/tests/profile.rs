@@ -55,7 +55,7 @@ fn an_untyped_entry_without_a_typed_profile_refuses() {
 /// No metadata entry at all: the shipped default.
 #[test]
 fn no_entry_at_all_is_the_default() {
-    let workflow = imported("    freesynergy.net:for: Object");
+    let workflow = imported("    freesynergy.net:kind: Object");
     assert_eq!(workflow.metadata.untyped(), 0);
     assert_eq!(
         fs_workflow_door::profile_of(&workflow).expect("a profile"),
@@ -98,7 +98,7 @@ fn a_bad_profile_still_refuses_after_the_resolve() {
 
 #[test]
 fn the_binding_survives_the_resolve() {
-    let shipped = imported("    freesynergy.net:for: Object\n    freesynergy.net:word: update");
+    let shipped = imported("    freesynergy.net:kind: Object\n    freesynergy.net:word: update");
     let binding = fs_workflow_run::ActionBinding::read(&resolved(shipped)).expect("a binding");
     assert_eq!(binding.kind.as_str(), "Object");
     assert_eq!(binding.word.as_str(), "update");
@@ -132,7 +132,7 @@ fn owners(list: &[(&str, &str, bool)]) -> OwnerTable {
 /// The key is found in the OWNER's declaration by the facts (kind + word), never built from the kind name: Entry is `files.delete`.
 #[test]
 fn the_bound_key_comes_from_the_owners_facts() {
-    let flow = imported("    freesynergy.net:for: Entry\n    freesynergy.net:word: delete");
+    let flow = imported("    freesynergy.net:kind: Entry\n    freesynergy.net:word: delete");
     let table = owners(&[("Entry", "files.delete", true)]);
     let (key, _) = fs_workflow_door::bound_word_of(&flow, &table).expect("a key");
     assert_eq!(key, "files.delete");
@@ -150,19 +150,19 @@ fn a_missing_binding_owner_or_word_refuses() {
             .to_owned()
     };
     assert_eq!(
-        detail("    freesynergy.net:for: Entry", &table),
+        detail("    freesynergy.net:kind: Entry", &table),
         "bad-binding"
     );
     assert_eq!(
         detail(
-            "    freesynergy.net:for: Other\n    freesynergy.net:word: delete",
+            "    freesynergy.net:kind: Other\n    freesynergy.net:word: delete",
             &table
         ),
         "no-owner"
     );
     assert_eq!(
         detail(
-            "    freesynergy.net:for: Entry\n    freesynergy.net:word: restore",
+            "    freesynergy.net:kind: Entry\n    freesynergy.net:word: restore",
             &table
         ),
         "no-word"
@@ -185,7 +185,7 @@ fn a_missing_binding_owner_or_word_refuses() {
     );
     assert_eq!(
         detail(
-            "    freesynergy.net:for: Entry\n    freesynergy.net:word: delete",
+            "    freesynergy.net:kind: Entry\n    freesynergy.net:word: delete",
             &two
         ),
         "many-words"
@@ -199,10 +199,57 @@ fn the_facts_of_the_kinds_own_owner_decide() {
         ("Entry", "files.delete", true),
         ("Note", "notes.delete", false),
     ]);
-    let entry = imported("    freesynergy.net:for: Entry\n    freesynergy.net:word: delete");
+    let entry = imported("    freesynergy.net:kind: Entry\n    freesynergy.net:word: delete");
     let (_, declaration) = fs_workflow_door::bound_word_of(&entry, &table).expect("an owner");
     assert!(declaration.get("files.delete").expect("facts").human_only);
-    let note = imported("    freesynergy.net:for: Note\n    freesynergy.net:word: delete");
+    let note = imported("    freesynergy.net:kind: Note\n    freesynergy.net:word: delete");
     let (_, declaration) = fs_workflow_door::bound_word_of(&note, &table).expect("an owner");
     assert!(!declaration.get("notes.delete").expect("facts").human_only);
+}
+
+/// WV-3: the binding is the key `kind` and nothing else. A file in the old shape (`for` holding the kind, no `kind`) is refused, whatever
+/// `for` holds; `for` is never read for the binding, so a program name in it cannot bind or unbind a word; a look-alike of the key
+/// (another case, another namespace prefix) is no key at all.
+#[test]
+fn only_the_key_kind_binds_and_the_old_for_never_does() {
+    let table = owners(&[("Entry", "files.delete", true)]);
+    let detail = |text: &str| {
+        fs_workflow_door::bound_word_of(&imported(text), &table)
+            .map(|(key, _)| key)
+            .map_err(|refusal| refusal.detail().to_owned())
+    };
+    assert_eq!(
+        detail("    freesynergy.net:for: Entry\n    freesynergy.net:word: delete"),
+        Err("bad-binding".to_owned()),
+        "the old shape is refused, even though `for` holds a real kind"
+    );
+    assert_eq!(
+        detail(
+            "    freesynergy.net:for: Elsewhere\n    freesynergy.net:kind: Entry\n    freesynergy.net:word: delete"
+        ),
+        Ok("files.delete".to_owned()),
+        "`for` (a program) never changes the binding"
+    );
+    for lookalike in [
+        "    freesynergy.net:Kind: Entry",
+        "    other.net:kind: Entry",
+        "    'freesynergy.net:kind ': Entry",
+    ] {
+        assert_eq!(
+            detail(&format!("{lookalike}\n    freesynergy.net:word: delete")),
+            Err("bad-binding".to_owned()),
+            "{lookalike}"
+        );
+    }
+}
+
+/// WV-3: a key written twice is refused by the reader, never resolved by keeping the last one.
+#[test]
+fn a_document_key_written_twice_is_refused() {
+    use fs_workflow_import_swf::Walker;
+    let text = "document:\n  dsl: 1.0.3\n  namespace: freesynergy.net\n  name: twice\n  version: 0.0.1\n  title: kit\n  metadata:\n    freesynergy.net:kind: Entry\n    freesynergy.net:kind: Other\n    freesynergy.net:word: delete\ndo:\n  - one:\n      call: act:1.0.0@rec\n";
+    assert!(
+        Walker.walk(text, "twice.yaml").is_err(),
+        "a duplicate key must not read"
+    );
 }

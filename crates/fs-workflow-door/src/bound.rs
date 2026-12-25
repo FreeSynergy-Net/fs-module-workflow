@@ -1,6 +1,6 @@
 //! The command word a workflow is bound on: starting the workflow IS clearing that word.
 //!
-//! Pattern: Adapter (over the typed metadata of a workflow) + Port (`WordOwners`) – reads `freesynergy.net:for` (the kind) and
+//! Pattern: Adapter (over the typed metadata of a workflow) + Port (`WordOwners`) – reads `freesynergy.net:kind` (the kind) and
 //! `freesynergy.net:word` through `ActionBinding`, then finds the ONE command of the kind's OWNER whose facts say that kind and that
 //! word. The key is never built from the kind name (a real declaration has `files.delete` for the kind Entry); the declaration comes
 //! from the host's installed sheets through the port, never from this module's own sheet and never from the caller. Whether a

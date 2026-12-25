@@ -32,13 +32,13 @@ const GAME: [(&str, &str, &str); 4] = [
     ("game.undo.direct", "Match", "undo"),
 ];
 const ENCOUNTER: [(&str, &str, &str); 3] = [
-    ("encounter.jump-on-head.show", "Encounter", "jump-on-head"),
+    ("encounter.jump-on-head.shown", "Encounter", "jump-on-head"),
     (
-        "encounter.fight-small-big.show",
+        "encounter.fight-small-big.shown",
         "Encounter",
         "fight-small-big",
     ),
-    ("encounter.sit-on.show", "Encounter", "sit-on"),
+    ("encounter.sit-on.shown", "Encounter", "sit-on"),
 ];
 
 fn all() -> impl Iterator<Item = (&'static str, &'static str, &'static str)> {

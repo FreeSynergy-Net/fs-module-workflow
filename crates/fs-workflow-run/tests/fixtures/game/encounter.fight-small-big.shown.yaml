@@ -1,11 +1,11 @@
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
-  name: encounter.fight-small-big.show
+  name: encounter.fight-small-big.shown
   version: 0.0.1
-  title: workflow.title.encounter.fight-small-big.show
+  title: workflow.title.encounter.fight-small-big.shown
   metadata:
-    freesynergy.net:for: Encounter
+    freesynergy.net:kind: Encounter
     freesynergy.net:word: fight-small-big
 do:
   - approach:

@@ -5,7 +5,7 @@ document:
   version: 0.0.1
   title: workflow.title.object.delete.confirmed
   metadata:
-    freesynergy.net:for: Object
+    freesynergy.net:kind: Object
     freesynergy.net:word: delete
 do:
   - confirm:

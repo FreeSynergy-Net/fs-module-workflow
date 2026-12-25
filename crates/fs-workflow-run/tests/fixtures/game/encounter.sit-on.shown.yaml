@@ -1,11 +1,11 @@
 document:
   dsl: 1.0.3
   namespace: freesynergy.net
-  name: encounter.sit-on.show
+  name: encounter.sit-on.shown
   version: 0.0.1
-  title: workflow.title.encounter.sit-on.show
+  title: workflow.title.encounter.sit-on.shown
   metadata:
-    freesynergy.net:for: Encounter
+    freesynergy.net:kind: Encounter
     freesynergy.net:word: sit-on
 do:
   - approach:
