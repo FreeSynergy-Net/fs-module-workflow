@@ -2,15 +2,17 @@
 //! for each flow, the plan read from the committed TOML equals the plan the Serverless Workflow importer reads from the YAML it was
 //! converted from (kept below `tests/fixtures/serverless-workflow/` as foreign-standard sample input, byte for byte the last shipped
 //! text): the same steps, the same binding (`kind = "Object"`, its `word`, no program, no variant), the same canonical digest. The file
-//! is the writer's own output (writing the plan read from it gives the same bytes). The second half runs the TOML plans: each passes the
+//! carries the version the YAML said, its title is the one the YAML wrote (`workflow.title.<name>`, the name the short form derives it
+//! from), and it is the writer's own output (writing the flow read from it gives the same bytes). The second half runs the TOML plans: each passes the
 //! plan check, a direct flow sends its command, a delete runs only after a yes.
 
 use std::fs;
 use std::path::Path;
 
+use fs_workflow::Shown;
 use fs_workflow_import_swf::Walker;
-use fs_workflow_run::{Plan, WorkflowDigest};
-use fs_workflow_short::short_toml::read_flow;
+use fs_workflow_run::{Plan, WorkflowDigest, shipped_from_dir};
+use fs_workflow_short::short_toml::{Flow, Origin, read_flow};
 use fs_workflow_short::short_write::{Profile, write_flow};
 
 const SHIPPED: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../workflows");
@@ -36,15 +38,37 @@ fn shipped_text(name: &str) -> String {
     fs::read_to_string(Path::new(SHIPPED).join(format!("{name}.toml"))).expect("a shipped file")
 }
 
+fn toml_flow(name: &str) -> Flow {
+    read_flow(&shipped_text(name), Origin::Other).unwrap_or_else(|why| panic!("{name}: {why}"))
+}
+
 fn from_toml(name: &str) -> Plan {
-    read_flow(&shipped_text(name)).unwrap_or_else(|why| panic!("{name}: {why}"))
+    toml_flow(name).plan
+}
+
+fn yaml_workflow(name: &str) -> fs_workflow::Workflow {
+    let text =
+        fs::read_to_string(Path::new(FOREIGN).join(format!("{name}.yaml"))).expect("a fixture");
+    Walker.walk(&text, name).expect("a workflow").workflow
 }
 
 fn from_yaml(name: &str) -> Plan {
-    let text =
-        fs::read_to_string(Path::new(FOREIGN).join(format!("{name}.yaml"))).expect("a fixture");
-    let workflow = Walker.walk(&text, name).expect("a workflow").workflow;
-    Plan::read(&workflow).unwrap_or_else(|why| panic!("{name}: {why:?}"))
+    Plan::read(&yaml_workflow(name)).unwrap_or_else(|why| panic!("{name}: {why:?}"))
+}
+
+/// The flow the YAML gives: its plan and the version the shipped reader takes from it.
+fn yaml_flow(name: &str) -> Flow {
+    let layers = shipped_from_dir(Path::new(FOREIGN), None)
+        .expect("the fixtures")
+        .layers;
+    let layer = layers
+        .into_iter()
+        .find(|layer| layer.workflow.name().to_string() == name)
+        .expect("a layer");
+    Flow {
+        plan: from_yaml(name),
+        version: layer.version,
+    }
 }
 
 #[test]
@@ -91,12 +115,31 @@ fn each_has_the_same_canonical_digest_from_both_readers() {
 }
 
 #[test]
-fn each_file_is_the_writer_s_own_output_of_the_imported_plan() {
+fn each_carries_the_version_the_yaml_said() {
+    for (name, _) in NINE {
+        let version = toml_flow(name).version;
+        assert!(version.is_some(), "{name}");
+        assert_eq!(version, yaml_flow(name).version, "{name}");
+    }
+}
+
+#[test]
+fn each_yaml_title_is_the_name_the_short_form_derives_it_from() {
+    for (name, _) in NINE {
+        let derived = format!("workflow.title.{name}");
+        let title = yaml_workflow(name).title;
+        assert!(matches!(title, Shown::Imported(_)), "{name}");
+        assert_eq!(title.text(), derived, "{name}");
+    }
+}
+
+#[test]
+fn each_file_is_the_writer_s_own_output_of_the_imported_flow() {
     for (name, _) in NINE {
         let text = shipped_text(name);
-        let again = write_flow(&from_toml(name), Profile::Data, &[]).expect("written");
+        let again = write_flow(&toml_flow(name), Profile::Data, &[]).expect("written");
         assert_eq!(again, text, "{name}: not byte-stable");
-        let converted = write_flow(&from_yaml(name), Profile::Data, &[]).expect("written");
+        let converted = write_flow(&yaml_flow(name), Profile::Data, &[]).expect("written");
         assert_eq!(converted, text, "{name}: not the converted text");
     }
 }

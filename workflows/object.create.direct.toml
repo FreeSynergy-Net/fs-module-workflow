@@ -1,6 +1,7 @@
 [workflow]
 name = "object.create.direct"
 profile = "data"
+version = "0.0.1"
 kind = "Object"
 word = "create"
 

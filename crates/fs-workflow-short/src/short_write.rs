@@ -1,6 +1,6 @@
-//! Pattern: Builder (the inverse of [`crate::short_toml::read_flow`]) – a [`Plan`] as the short TOML text.
+//! Pattern: Builder (the inverse of [`crate::short_toml::read_flow`]) – a [`Flow`] (a plan and its header facts) as the short TOML text.
 //!
-//! One canonical text per plan: the same plan always gives the same bytes, and `read_flow(write_flow(plan))` is the plan again (the
+//! One canonical text per flow: the same flow always gives the same bytes, and `read_flow(write_flow(flow))` is the flow again (the
 //! round-trip rows in `tests/round_trip.rs`). The text is written by hand with a fixed key order, so comments the caller hands in
 //! stay where they are put (a comment is content: the leading lines are kept as `#` lines, never dropped). A shape the short form
 //! cannot say yet is refused with a sentence (the key table of the reader grows first, then this writer follows).
@@ -10,9 +10,9 @@ use std::fmt::Write as _;
 use fs_kernel_types::CheckedName as _;
 use fs_workflow::MetadataValue;
 use fs_workflow::{Case, Compare, Next, Test};
-use fs_workflow_run::{Plan, TaskStep};
+use fs_workflow_run::TaskStep;
 
-use crate::short_toml::{FlowProblem, problem};
+use crate::short_toml::{Flow, FlowProblem, problem};
 
 /// The profile of a flow file (the words of `[workflow] profile`): `data` for a shipped flow, `process` for a flow of the pipes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -38,11 +38,13 @@ impl Profile {
 const K_WORKFLOW: &str = "workflow";
 const K_STEP: &str = "step";
 
-/// The plan as short TOML text of the given `profile` (`data` or `process`); `comments` come first, one `#` line each.
+/// The flow (its plan and its header facts) as short TOML text of the given `profile` (`data` or `process`); `comments` come first, one
+/// `#` line each.
 ///
 /// # Errors
 /// [`FlowProblem`]: a step kind, an argument source, a test or a `then` that the short form has no key for yet.
-pub fn write_flow(plan: &Plan, profile: Profile, comments: &[&str]) -> Result<String, FlowProblem> {
+pub fn write_flow(flow: &Flow, profile: Profile, comments: &[&str]) -> Result<String, FlowProblem> {
+    let plan = &flow.plan;
     let mut out = String::new();
     for comment in comments {
         // a comment is one `#` line per line break; control characters are dropped (a comment never carries TOML into the file)
@@ -57,6 +59,9 @@ pub fn write_flow(plan: &Plan, profile: Profile, comments: &[&str]) -> Result<St
     let _ = writeln!(out, "[{K_WORKFLOW}]");
     let _ = writeln!(out, "name = {}", quote(plan.name.as_str()));
     let _ = writeln!(out, "profile = {}", quote(profile.word()));
+    if let Some(version) = &flow.version {
+        let _ = writeln!(out, "version = {}", quote(version.as_str()));
+    }
     for (key, value) in [
         ("for", &plan.binding.program),
         ("kind", &plan.binding.kind),

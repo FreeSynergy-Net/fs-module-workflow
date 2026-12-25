@@ -10,10 +10,10 @@ use fs_workflow::MetadataValue;
 use fs_workflow::StepAnswer;
 use fs_workflow::{CallRef, StepId};
 use fs_workflow::{Case, Compare, FieldName, Next, Test};
-use fs_workflow_run::{Plan, PlanBinding, TaskStep};
+use fs_workflow_run::{Plan, PlanBinding, ShippedVersion, TaskStep};
 use toml::{Table, Value};
 
-// `version` is a header fact that is only checked; `for` (the program), `kind` (the object kind), `word` and `variant` are the BINDING of a
+// `version` is a header fact of the file (the shipped version, carried beside the plan in [`Flow`], never part of the plan bytes); `for` (the program), `kind` (the object kind), `word` and `variant` are the BINDING of a
 // flow and are carried into the plan (`Plan::binding`), so a flow read from this form binds and digests like the same flow read from YAML.
 const WORKFLOW_KEYS: [&str; 7] = [
     "name", "profile", "version", "for", "kind", "word", "variant",
@@ -33,6 +33,37 @@ const PROCESS_STEP_KEYS: [&str; 8] = [
 ];
 const ARM_KEYS: [&str; 2] = ["when", "then"];
 const WHEN_KEYS: [&str; 4] = ["test", "step", "field", "equals"];
+
+/// Where a flow file comes from: the reader accepts the binding key `for` (it names a PROGRAM) only from the package host's install of
+/// the package that ships the file. Any other reading (a person's own import, a plain folder read, a tool) refuses a file that writes
+/// `for`, so a file can never claim a program outside the install.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Origin {
+    /// The package host's install of the package that ships the file.
+    PackageHost,
+    /// Every other reading.
+    Other,
+}
+
+/// A flow file as read: the plan the runner runs and the header facts of the file that are not part of the plan.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Flow {
+    /// The plan.
+    pub plan: Plan,
+    /// The version the file says (`[workflow] version`), when it says one.
+    pub version: Option<ShippedVersion>,
+}
+
+impl Flow {
+    /// A flow of `plan` with no header facts.
+    #[must_use]
+    pub fn of(plan: Plan) -> Self {
+        Self {
+            plan,
+            version: None,
+        }
+    }
+}
 
 /// Why a flow file is refused (the sentence names the place).
 #[derive(Debug, PartialEq, Eq)]
@@ -210,12 +241,12 @@ fn step(raw: &Value, ids: &BTreeSet<String>, keys: &[&str]) -> Result<TaskStep, 
     })
 }
 
-/// Reads a process flow into the plan the runner runs.
+/// Reads a process flow into the plan the runner runs and the header facts of the file; `origin` says who reads (see [`Origin`]).
 ///
 /// # Errors
-/// [`FlowProblem`]: not TOML, an unknown key, a profile other than `data` or `process`, a key the profile does not know (`actor`, `gate` in `data`), a missing or doubled action key, a duplicate or unknown
+/// [`FlowProblem`]: a `for` key read under [`Origin::Other`], a `version` that is no version, not TOML, an unknown key, a profile other than `data` or `process`, a key the profile does not know (`actor`, `gate` in `data`), a missing or doubled action key, a duplicate or unknown
 /// step id, an arm without a typed `when`, a `call` that is no `function:version@namespace`.
-pub fn read_flow(source: &str) -> Result<Plan, FlowProblem> {
+pub fn read_flow(source: &str, origin: Origin) -> Result<Flow, FlowProblem> {
     if source.len() as u64 > fs_workflow_import_swf::FILE_LIMIT_BYTES {
         return Err(problem("the file is larger than the limit of a flow file"));
     }
@@ -228,8 +259,19 @@ pub fn read_flow(source: &str) -> Result<Plan, FlowProblem> {
         .and_then(Value::as_table)
         .ok_or_else(|| problem("[workflow] is missing"))?;
     only_keys(head, &WORKFLOW_KEYS, "[workflow]")?;
-    if head.contains_key("version") {
-        text(head, "version", "[workflow]")?;
+    let version = head
+        .contains_key("version")
+        .then(|| text(head, "version", "[workflow]"))
+        .transpose()?
+        .map(|word| {
+            ShippedVersion::parse(word)
+                .map_err(|_| problem(format!("[workflow]: `version` `{word}` is no version")))
+        })
+        .transpose()?;
+    if origin == Origin::Other && head.contains_key("for") {
+        return Err(problem(
+            "[workflow]: `for` names a program and is read only on the package host's install of the package that ships the file",
+        ));
     }
     let binding_key = |key: &str| -> Result<Option<String>, FlowProblem> {
         head.contains_key(key)
@@ -275,5 +317,5 @@ pub fn read_flow(source: &str) -> Result<Plan, FlowProblem> {
         .collect::<Result<Vec<_>, _>>()?;
     let mut plan = Plan::new(name, steps);
     plan.binding = binding;
-    Ok(plan)
+    Ok(Flow { plan, version })
 }
