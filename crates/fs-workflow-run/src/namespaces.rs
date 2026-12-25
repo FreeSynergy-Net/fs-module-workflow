@@ -1,4 +1,7 @@
-//! Pattern: Value Object (data read once) – the namespaces a `call` may name, from `data/call-namespaces.txt`.
+//! Pattern: Value Object (data read once) – the namespaces a `call` may name, from `data/call-namespaces.txt`, and the facts of a step that calls one.
+
+use fs_kernel_types::CheckedName as _;
+use fs_workflow::{ActorType, CallRef, GateName, Step, StepActor, TaskKind};
 
 /// How a namespace is served.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -16,6 +19,39 @@ pub struct Namespace {
     pub key: &'static str,
     /// How it is served.
     pub sort: Sort,
+    /// Who does a step that calls it.
+    pub actor: StepActor,
+    /// The AS2 type of that actor.
+    pub actor_type: ActorType,
+    /// Objective or subjective.
+    pub task_kind: TaskKind,
+    /// The gate such a step stands behind.
+    pub gate: &'static str,
+}
+
+/// The facts of a step that is a `switch`: nobody decides, the machine reads typed values.
+pub fn switch_facts(step: &mut Step) {
+    step.actor = Some(StepActor::Machine);
+    step.actor_type = Some(ActorType::Service);
+    step.task_kind = Some(TaskKind::Objective);
+    step.gate = GateName::parse("none").ok();
+}
+
+/// Sets actor, actor type, kind and gate of `step` from the namespace of its call (the facts column of the data file). A flow file never
+/// says them: they are derived, never read from a data file.
+///
+/// # Errors
+/// The namespace of the call when it is not listed (the plan has no target for it and is refused).
+pub fn derive_facts(step: &mut Step, call: &CallRef) -> Result<(), String> {
+    let namespace = namespaces()
+        .into_iter()
+        .find(|n| n.key == call.namespace())
+        .ok_or_else(|| call.namespace().to_owned())?;
+    step.actor = Some(namespace.actor);
+    step.actor_type = Some(namespace.actor_type);
+    step.task_kind = Some(namespace.task_kind);
+    step.gate = GateName::parse(namespace.gate).ok();
+    Ok(())
 }
 
 const DATA: &str = include_str!("../data/call-namespaces.txt");
@@ -30,13 +66,40 @@ pub fn namespaces() -> Vec<Namespace> {
         .map(str::trim)
         .filter(|l| !l.is_empty() && !l.starts_with('#'))
         .map(|line| {
-            let (key, sort) = line.split_once(' ').expect("`<namespace> <sort>`");
-            let sort = match sort.trim() {
+            let mut words = line.split_whitespace();
+            let (
+                Some(key),
+                Some(sort),
+                Some(actor),
+                Some(actor_type),
+                Some(kind),
+                Some(gate),
+                None,
+            ) = (
+                words.next(),
+                words.next(),
+                words.next(),
+                words.next(),
+                words.next(),
+                words.next(),
+                words.next(),
+            )
+            else {
+                panic!("`<namespace> <sort> <actor> <actor-type> <kind> <gate>`: {line}");
+            };
+            let sort = match sort {
                 "command" => Sort::Command,
                 "operator" => Sort::Operator,
                 other => panic!("unknown sort `{other}` in call-namespaces.txt"),
             };
-            Namespace { key, sort }
+            Namespace {
+                key,
+                sort,
+                actor: StepActor::from_marker(actor).expect("an actor word"),
+                actor_type: ActorType::parse(actor_type).expect("an actor type"),
+                task_kind: TaskKind::parse(kind).expect("a task kind"),
+                gate,
+            }
         })
         .collect()
 }

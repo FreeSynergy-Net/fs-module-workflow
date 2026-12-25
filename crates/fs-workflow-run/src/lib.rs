@@ -66,7 +66,7 @@ pub use dominance::Dominators;
 pub use importer::{Imported, Importer, Importing};
 pub use layer::{OwnLayer, SHIPPED_VERSION_MAX, ShippedLayer, ShippedVersion, WorkflowRecord};
 pub use layer_store::{LayerStore, OwnLayerWriter, Stored};
-pub use namespaces::{Namespace, Sort, namespaces};
+pub use namespaces::{Namespace, Sort, derive_facts, namespaces, switch_facts};
 pub use operator_target::OperatorTarget;
 pub use outcome::{RunOutcome, RunReport, StepTrace};
 pub use record_run_store::RecordRunStore;

@@ -1,10 +1,12 @@
-# The namespaces a `call` may name (`function:version@namespace`): one line `<namespace> <sort>`.
+# The namespaces a `call` may name (`function:version@namespace`): one line `<namespace> <sort> <actor> <actor-type> <kind> <gate>`.
 # command  = the call is a module command sent over the caller's link (the command's own declaration gives kind and activity).
 # operator = the call asks a decision of an operator; its answer is yes, no or open, so a `switch` must read it (checked before the run).
 # The composition root registers one call target per line; a namespace that is not listed here has no target and the plan is refused.
-fs command
-build command
-forms command
-notification command
-operator operator
-scene command
+# The last four columns are the FACTS of a step that calls the namespace (who does it, the AS2 type of that actor, objective or subjective, the gate it stands behind):
+# a flow file never says them (floor 2), they are derived here; a `switch` step is machine, Service, objective, none.
+fs command machine Service objective none
+build command machine Service objective none
+forms command machine Service objective none
+notification command machine Service objective none
+operator operator human Person subjective none
+scene command machine Service objective none

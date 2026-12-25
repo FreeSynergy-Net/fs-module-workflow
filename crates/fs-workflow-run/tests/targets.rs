@@ -58,7 +58,7 @@ fn the_namespaces_are_data_and_each_gets_a_target() {
         ["fs", "build", "forms", "notification", "operator", "scene"]
     );
     let mut targets = CallTargets::new();
-    for Namespace { key, sort } in listed {
+    for Namespace { key, sort, .. } in listed {
         let target: Box<dyn CallTarget> = match sort {
             Sort::Command => Box::new(CommandTarget::new(key, declaration())),
             Sort::Operator => Box::new(OperatorTarget::new(key, Box::new(AskTarget(Answer::Yes)))),

@@ -25,7 +25,12 @@ fn f7_an_unknown_key_is_refused_with_its_name() {
 
 #[test]
 fn floor_2_a_data_file_carries_no_actor_and_no_gate() {
-    for key in ["actor = \"person\"", "gate = \"confirm\""] {
+    for key in [
+        "actor = \"person\"",
+        "gate = \"confirm\"",
+        "kind = \"objective\"",
+        "actor-type = \"Person\"",
+    ] {
         let source = format!(
             "{HEAD}[[step]]\nid = \"one\"\ncall = \"object.delete:0.0.1@operator\"\n{key}\n"
         );
