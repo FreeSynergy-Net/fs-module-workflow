@@ -54,6 +54,10 @@ pub fn derive_facts(step: &mut Step, call: &CallRef) -> Result<(), String> {
     Ok(())
 }
 
+/// The gate words this table may use. Which gates exist beyond `none` is data of the edit slice (the `ConditionSpec`, not built yet): until it
+/// exists a gate word that is well formed but not listed here is refused when the file is read (fail closed, a typo never loads).
+const KNOWN_GATES: [&str; 1] = ["none"];
+
 const DATA: &str = include_str!("../data/call-namespaces.txt");
 
 /// The namespaces of the data file, in file order.
@@ -63,6 +67,14 @@ const DATA: &str = include_str!("../data/call-namespaces.txt");
 #[must_use]
 pub fn namespaces() -> Vec<Namespace> {
     read_namespaces(DATA)
+}
+
+fn known_gate(word: &str) -> GateName {
+    assert!(
+        KNOWN_GATES.contains(&word),
+        "unknown gate `{word}` in call-namespaces.txt"
+    );
+    GateName::parse(word).expect("a gate name")
 }
 
 fn read_namespaces(data: &'static str) -> Vec<Namespace> {
@@ -102,7 +114,7 @@ fn read_namespaces(data: &'static str) -> Vec<Namespace> {
                 actor: StepActor::from_marker(actor).expect("an actor word"),
                 actor_type: ActorType::parse(actor_type).expect("an actor type"),
                 task_kind: TaskKind::parse(kind).expect("a task kind"),
-                gate: GateName::parse(gate).expect("a gate name"),
+                gate: known_gate(gate),
             }
         })
         .collect()
@@ -118,8 +130,14 @@ mod tests {
     }
 
     #[test]
-    #[should_panic(expected = "a gate name")]
+    #[should_panic(expected = "unknown gate")]
     fn a_misspelt_gate_word_is_refused_at_load_never_read_as_no_gate() {
         let _ = read_namespaces("fs command machine Service objective Not_A_Gate\n");
+    }
+
+    #[test]
+    #[should_panic(expected = "unknown gate")]
+    fn a_well_formed_but_unknown_gate_word_is_refused_at_load() {
+        let _ = read_namespaces("fs command machine Service objective confrm\n");
     }
 }
