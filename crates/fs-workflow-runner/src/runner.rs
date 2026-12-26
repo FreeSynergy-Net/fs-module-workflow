@@ -1,12 +1,12 @@
 //! Pattern: Facade over the Interpreter – the one object a host starts a run through; it holds no rights and no state.
 
 use fs_core_command::{Command, CommandAnswer, Mode, ParamName, Target};
-use fs_core_value::{ObjectId, Reference};
+use fs_core_value::{ModuleName, ObjectId};
 use fs_workflow_act::ActStart;
 
 use crate::{
-    ArgSource, CallStep, CommandDeclarations, RunHeader, RunLog, RunPlan, RunState, StepOutcome,
-    StepRecord, Wire,
+    ArgSource, CallStep, CommandDeclarations, Link, Origin, RunHeader, RunLog, RunPlan, RunState,
+    StepOutcome, StepRecord, Wire, WireError,
 };
 
 /// Why a run was not begun (nothing was sent and, except for `log`, nothing was written).
@@ -81,34 +81,37 @@ impl<W, L, D> Runner<W, L, D> {
 }
 
 impl<W, L: RunLog, D: CommandDeclarations> Runner<W, L, D> {
-    /// Runs `plan` for `start`, started by `initiator`, sending every step with `carried`.
+    /// Runs `plan` for `start`, ordered by the principal of `call`; every step goes over the connection the wire opens for that principal.
     ///
     /// # Errors
     /// [`StartRefused`] when the plan cannot be run as asked; then nothing was sent. A step that is refused is NOT an error here: the
     /// run exists and its report says `Refused`.
-    pub fn run<C>(
+    pub fn run<O: Origin>(
         &self,
-        carried: &C,
-        initiator: &Reference,
+        call: &O,
         plan: &RunPlan,
         start: &ActStart,
     ) -> Result<RunReport, StartRefused>
     where
-        W: Wire<C>,
+        W: Wire,
     {
         let commands = self.commands(plan, start)?;
+        let principal = call.principal();
         let header = RunHeader {
             workflow: plan.workflow().clone(),
             digest: plan.digest().clone(),
-            initiator: initiator.clone(),
+            initiator: principal.clone(),
         };
         let run = self
             .log
             .begin(&header)
             .map_err(|refused| StartRefused::Log(refused.0))?;
+        let mut links: Vec<(ModuleName, W::Link)> = Vec::new();
         let last = commands.len();
         for (index, (step, command)) in plan.steps().iter().zip(&commands).enumerate() {
-            let answered = self.wire.send(carried, command);
+            let answered = self
+                .link_for(&mut links, &step.module, &principal)
+                .and_then(|link| link.send(command));
             let (outcome, stop) = match answered {
                 Ok(CommandAnswer::Refused(refusal)) => {
                     (StepOutcome::Answered(CommandAnswer::Refused(refusal)), true)
@@ -138,6 +141,24 @@ impl<W, L: RunLog, D: CommandDeclarations> Runner<W, L, D> {
             run,
             state: RunState::Done,
         })
+    }
+
+    /// The open connection to `module`, opened once per run.
+    fn link_for<'a>(
+        &self,
+        links: &'a mut Vec<(ModuleName, W::Link)>,
+        module: &ModuleName,
+        principal: &fs_core_value::Reference,
+    ) -> Result<&'a W::Link, WireError>
+    where
+        W: Wire,
+    {
+        if let Some(at) = links.iter().position(|(name, _)| name == module) {
+            return Ok(&links[at].1);
+        }
+        let link = self.wire.connect(module, principal)?;
+        links.push((module.clone(), link));
+        Ok(&links[links.len() - 1].1)
     }
 
     fn commands(&self, plan: &RunPlan, start: &ActStart) -> Result<Vec<Command>, StartRefused> {

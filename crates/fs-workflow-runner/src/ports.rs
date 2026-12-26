@@ -1,7 +1,7 @@
 //! Pattern: Port – the three things the runner needs from outside, nothing more.
 
 use fs_core_command::{Command, CommandAnswer};
-use fs_core_value::{CommandWord, KindName, ModuleName, ObjectId};
+use fs_core_value::{CommandWord, KindName, ModuleName, ObjectId, Reference};
 
 use crate::{RunHeader, RunState, StepRecord};
 
@@ -9,14 +9,34 @@ use crate::{RunHeader, RunState, StepRecord};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct WireError(pub &'static str);
 
-/// Sends one command with the CARRIED stamp (`C`: whatever the host holds of the starter's call) and returns the answer. The real
-/// implementation is the connector's client; the door judges the stamp on every call.
-pub trait Wire<C> {
-    /// Sends the command.
+/// Who ordered the run, as the door states it: the principal of the verified call that started it. Implemented by the door adapter for
+/// the host's verified call; the runner never takes a person from anywhere else (an audit line cannot name a free parameter).
+pub trait Origin {
+    /// The person who gave the order.
+    fn principal(&self) -> Reference;
+}
+
+/// The connections of the workflow host to the modules. A stamp belongs to ONE connection and its peer, and a host never passes a
+/// caller's stamp on: the host asks the door once per connection for its OWN stamp (acting = run, principal = the person), so the
+/// stamp lives in the connection and never in the runner.
+pub trait Wire {
+    /// The open connection to one module.
+    type Link: Link;
+
+    /// Opens the connection to `module` for a run ordered by `principal`.
+    ///
+    /// # Errors
+    /// [`WireError`] when the door or the module gave no connection.
+    fn connect(&self, module: &ModuleName, principal: &Reference) -> Result<Self::Link, WireError>;
+}
+
+/// One open connection to a module.
+pub trait Link {
+    /// Sends one command and returns the answer.
     ///
     /// # Errors
     /// [`WireError`] when no answer came.
-    fn send(&self, carried: &C, command: &Command) -> Result<CommandAnswer, WireError>;
+    fn send(&self, command: &Command) -> Result<CommandAnswer, WireError>;
 }
 
 /// Why the log refused a write (a stable code).
