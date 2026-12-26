@@ -91,6 +91,8 @@ fn a_call_that_does_not_read_is_bad_call() {
         vec![("kind", "rpm"), ("package", "a"), ("generation", "x"), ("key", KEY), ("programs", "alpha")],
         vec![("kind", "rpm"), ("package", "a"), ("generation", "1"), ("key", "short"), ("programs", "alpha")],
         vec![("package", "a"), ("generation", "1"), ("key", KEY), ("programs", "alpha")],
+        vec![("kind", "RPM"), ("package", "a"), ("generation", "1"), ("key", KEY), ("programs", "alpha")],
+        vec![("kind", "rpm"), ("package", "a b"), ("generation", "1"), ("key", KEY), ("programs", "alpha")],
     ] {
         assert_eq!(code(&h.handle(&HOST, &call("install", &params))), "bad-call");
     }

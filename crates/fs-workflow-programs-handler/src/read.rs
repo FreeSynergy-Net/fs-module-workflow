@@ -1,6 +1,7 @@
 //! Pattern: Adapter – the parameters of a call as the typed values of the table. Anything that does not read is `bad-call`.
 
 use fs_core_command::{Command, Mode, Target};
+use fs_core_value::check_kebab;
 use fs_workflow_programs::{Generation, Owner, StageKey, SyncEntry, TableGeneration};
 
 /// The module whose words these are.
@@ -21,7 +22,7 @@ pub fn read(command: &Command) -> Option<Call> {
         return None;
     }
     let param = |name: &str| command.params().iter().find(|(key, _)| key.as_str() == name).map(|(_, value)| value.as_str());
-    let owner = || Some(Owner { kind: param("kind")?.to_owned(), package: param("package")?.to_owned() });
+    let owner = || owner_of(param("kind")?, param("package")?);
     let generation = || param("generation")?.parse().ok().map(Generation);
     match word.to_string().as_str() {
         "install" => Some(Call::Install {
@@ -65,8 +66,17 @@ fn entry(line: &str) -> Option<SyncEntry> {
         return None;
     }
     Some(SyncEntry {
-        owner: Owner { kind: kind.to_owned(), package: package.to_owned() },
+        owner: owner_of(kind, package)?,
         generation: Generation(generation.parse().ok()?),
         programs: split(programs),
     })
+}
+
+/// The longest package id.
+const PACKAGE_MAX: usize = 128;
+
+/// An owner: the kind is a kebab word, the package id a plain text without spaces or control characters.
+fn owner_of(kind: &str, package: &str) -> Option<Owner> {
+    let plain = !package.is_empty() && package.len() <= PACKAGE_MAX && package.chars().all(|c| !c.is_whitespace() && !c.is_control());
+    (check_kebab(kind).is_ok() && plain).then(|| Owner { kind: kind.to_owned(), package: package.to_owned() })
 }
