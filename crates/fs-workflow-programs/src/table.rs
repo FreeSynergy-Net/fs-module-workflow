@@ -49,7 +49,7 @@ pub struct ProgramTable {
     active: BTreeMap<Owner, Active>,
     staged: BTreeMap<Owner, Staged>,
     tombstones: BTreeMap<Owner, Generation>,
-    applied: Option<TableGeneration>,
+    seen: Option<TableGeneration>,
     pending: Option<PendingSync>,
 }
 
@@ -180,7 +180,7 @@ impl ProgramTable {
         entries: &[SyncEntry],
         provenance: &Provenance,
     ) -> Answer {
-        if self.applied.is_some_and(|applied| table_generation < applied) {
+        if self.seen.is_some_and(|seen| table_generation < seen) {
             return Answer::Refused(Reason::Stale);
         }
         let mut checked = Vec::with_capacity(entries.len());
@@ -217,13 +217,13 @@ impl ProgramTable {
                 Active { generation, key: None, programs, provenance: provenance.clone() },
             );
         }
-        self.applied = Some(table_generation);
+        self.note_seen(table_generation);
         Answer::Accepted
     }
 
     /// Takes one page of a sync. The pages of one table generation are kept and NOTHING changes until the last has arrived; then the
     /// whole table is replaced at once (as by [`Self::sync`]). The same page again changes nothing; a newer table generation drops the
-    /// pages of an older one; a lower one than the highest applied (or than the pages held) is stale.
+    /// pages of an older one; a lower one than the highest seen (or than the pages held) is stale.
     pub fn sync_page(
         &mut self,
         table_generation: TableGeneration,
@@ -236,7 +236,7 @@ impl ProgramTable {
         if pages == 0 || pages > self.bounds.sync_pages || page == 0 || page > pages || entries.len() > self.bounds.packages_per_page {
             return Answer::Refused(Reason::Bound);
         }
-        if self.applied.is_some_and(|applied| table_generation < applied) {
+        if self.seen.is_some_and(|seen| table_generation < seen) {
             return Answer::Refused(Reason::Stale);
         }
         match &self.pending {
@@ -267,6 +267,12 @@ impl ProgramTable {
             return Answer::Refused(Reason::Bound);
         }
         self.sync(table_generation, &all, provenance)
+    }
+
+    /// Raises the highest table generation seen. The caller does it after an ACCEPTED install, commit or uninstall (a sync does it
+    /// itself), so a late old sync can never remove what a newer job installed.
+    pub fn note_seen(&mut self, table_generation: TableGeneration) {
+        self.seen = self.seen.max(Some(table_generation));
     }
 
     /// Drops staged lists older than the stage bound.

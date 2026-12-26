@@ -86,6 +86,14 @@
           "path": "programs",
           "required": true,
           "type": "text"
+        },
+        {
+          "hint": "workflow.hint.table-generation",
+          "label": "workflow.param.table-generation",
+          "order": 6,
+          "path": "table-generation",
+          "required": true,
+          "type": "number"
         }
       ],
       "seat_only": true
@@ -132,6 +140,14 @@
           "path": "key",
           "required": true,
           "type": "text"
+        },
+        {
+          "hint": "workflow.hint.table-generation",
+          "label": "workflow.param.table-generation",
+          "order": 5,
+          "path": "table-generation",
+          "required": true,
+          "type": "number"
         }
       ],
       "seat_only": true
@@ -168,6 +184,14 @@
           "label": "workflow.param.generation",
           "order": 3,
           "path": "generation",
+          "required": true,
+          "type": "number"
+        },
+        {
+          "hint": "workflow.hint.table-generation",
+          "label": "workflow.param.table-generation",
+          "order": 4,
+          "path": "table-generation",
           "required": true,
           "type": "number"
         }

@@ -160,6 +160,14 @@ order = 5
 label = "workflow.param.programs"
 hint = "workflow.hint.programs"
 
+[[commands.params]]
+path = "table-generation"
+type = "number"
+required = true
+order = 6
+label = "workflow.param.table-generation"
+hint = "workflow.hint.table-generation"
+
 [[commands]]
 capability = "workflow.commit"
 object = "Workflow"
@@ -201,6 +209,14 @@ order = 4
 label = "workflow.param.key"
 hint = "workflow.hint.key"
 
+[[commands.params]]
+path = "table-generation"
+type = "number"
+required = true
+order = 5
+label = "workflow.param.table-generation"
+hint = "workflow.hint.table-generation"
+
 [[commands]]
 capability = "workflow.uninstall"
 object = "Workflow"
@@ -233,6 +249,14 @@ required = true
 order = 3
 label = "workflow.param.generation"
 hint = "workflow.hint.generation"
+
+[[commands.params]]
+path = "table-generation"
+type = "number"
+required = true
+order = 4
+label = "workflow.param.table-generation"
+hint = "workflow.hint.table-generation"
 
 [[commands]]
 capability = "workflow.sync"

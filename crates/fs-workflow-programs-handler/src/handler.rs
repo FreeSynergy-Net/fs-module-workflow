@@ -4,10 +4,10 @@ use std::sync::Mutex;
 
 use fs_core_command::decode;
 use fs_core_connector::{Answer, Handler};
-use fs_workflow_programs::{Bounds, ProgramTable};
+use fs_workflow_programs::{Answer as TableAnswer, Bounds, ProgramTable};
 
 use crate::answer::{BAD_CALL, NOT_YOUR_SEAT, of_table, refused};
-use crate::read::{Call, read};
+use crate::read::{Asked, Call, read};
 use crate::{Clock, Seat};
 
 /// The handler of the install push.
@@ -36,22 +36,26 @@ impl<V, S: Seat<V>, C: Clock> Handler<V> for ProgramsHandler<S, C> {
         if !self.seat.is_package_host(call) {
             return refused(NOT_YOUR_SEAT);
         }
-        let Some(asked) = decode(body).ok().and_then(|command| read(&command)) else {
+        let Some(Asked { table: generation_of_job, call: asked }) = decode(body).ok().and_then(|command| read(&command)) else {
             return refused(BAD_CALL);
         };
         let provenance = self.seat.provenance(call);
         let now = self.clock.now();
         let mut table = self.table.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         table.expire(now);
-        of_table(match asked {
+        let answer = match asked {
             Call::Install { owner, generation, key, programs } => {
                 table.install(&owner, generation, key, &programs, provenance, now)
             }
             Call::Commit { owner, generation, key } => table.commit(&owner, generation, key),
             Call::Uninstall { owner, generation } => table.uninstall(&owner, generation),
-            Call::Sync { table: generation, page, pages, entries } => {
-                table.sync_page(generation, page, pages, entries, &provenance, now)
+            Call::Sync { page, pages, entries } => {
+                table.sync_page(generation_of_job, page, pages, entries, &provenance, now)
             }
-        })
+        };
+        if answer == TableAnswer::Accepted {
+            table.note_seen(generation_of_job);
+        }
+        of_table(answer)
     }
 }

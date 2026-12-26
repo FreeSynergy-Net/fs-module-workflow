@@ -7,16 +7,22 @@ use fs_workflow_programs::{Generation, Owner, StageKey, SyncEntry, TableGenerati
 /// The module whose words these are.
 const MODULE: &str = "workflow";
 
+/// A call read: the table generation every word carries, and what it asks.
+pub struct Asked {
+    pub table: TableGeneration,
+    pub call: Call,
+}
+
 /// What a call asks, read.
 pub enum Call {
     Install { owner: Owner, generation: Generation, key: StageKey, programs: Vec<String> },
     Commit { owner: Owner, generation: Generation, key: StageKey },
     Uninstall { owner: Owner, generation: Generation },
-    Sync { table: TableGeneration, page: u32, pages: u32, entries: Vec<SyncEntry> },
+    Sync { page: u32, pages: u32, entries: Vec<SyncEntry> },
 }
 
 /// The call in `command`, or `None` when it is not one of the four words or a parameter does not read.
-pub fn read(command: &Command) -> Option<Call> {
+pub fn read(command: &Command) -> Option<Asked> {
     let Target::Word { module, word } = command.target() else { return None };
     if command.mode() != Mode::Act || module.to_string() != MODULE {
         return None;
@@ -24,7 +30,8 @@ pub fn read(command: &Command) -> Option<Call> {
     let param = |name: &str| command.params().iter().find(|(key, _)| key.as_str() == name).map(|(_, value)| value.as_str());
     let owner = || owner_of(param("kind")?, param("package")?);
     let generation = || param("generation")?.parse().ok().map(Generation);
-    match word.to_string().as_str() {
+    let table = TableGeneration(param("table-generation")?.parse().ok()?);
+    let call = match word.to_string().as_str() {
         "install" => Some(Call::Install {
             owner: owner()?,
             generation: generation()?,
@@ -34,13 +41,13 @@ pub fn read(command: &Command) -> Option<Call> {
         "commit" => Some(Call::Commit { owner: owner()?, generation: generation()?, key: key(param("key")?)? }),
         "uninstall" => Some(Call::Uninstall { owner: owner()?, generation: generation()? }),
         "sync" => Some(Call::Sync {
-            table: TableGeneration(param("table-generation")?.parse().ok()?),
             page: param("page")?.parse().ok()?,
             pages: param("pages")?.parse().ok()?,
             entries: param("packages")?.lines().map(entry).collect::<Option<_>>()?,
         }),
         _ => None,
-    }
+    }?;
+    Some(Asked { table, call })
 }
 
 /// The programs of one call: names separated by commas; an empty text is an empty list.

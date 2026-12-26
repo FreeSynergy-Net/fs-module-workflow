@@ -41,7 +41,10 @@ fn handler() -> ProgramsHandler<Seats, Ticks> {
 
 fn call(word: &str, params: &[(&str, &str)]) -> Vec<u8> {
     let target = Target::Word { module: ModuleName::parse("workflow").unwrap(), word: CommandWord::parse(word).unwrap() };
-    let params = params.iter().map(|(name, value)| (ParamName::parse(name).unwrap(), (*value).to_owned())).collect();
+    let mut params: Vec<(ParamName, String)> = params.iter().map(|(name, value)| (ParamName::parse(name).unwrap(), (*value).to_owned())).collect();
+    if !params.iter().any(|(name, _)| name.as_str() == "table-generation") {
+        params.push((ParamName::parse("table-generation").unwrap(), "1".to_owned()));
+    }
     encode(&Command::new(Mode::Act, target, params).unwrap()).unwrap()
 }
 
@@ -153,4 +156,51 @@ fn a_paged_sync_applies_at_the_last_page() {
     let last = call("sync", &[("table-generation", "1"), ("page", "2"), ("pages", "2"), ("packages", "rpm\tb\t1\tbeta")]);
     assert_eq!(code(&h.handle(&HOST, &last)), "accepted");
     assert!(h.with_table(|t| t.active_owner(&fs_core_value::ProgramName::parse("alpha").unwrap()).is_some()));
+}
+
+fn at(word: &str, table: &str, rest: &[(&str, &str)]) -> Vec<u8> {
+    let mut params = vec![("table-generation", table)];
+    params.extend_from_slice(rest);
+    call(word, &params)
+}
+
+#[test]
+fn a_late_old_sync_is_refused_and_the_newer_install_stays_active() {
+    let h = handler();
+    let rest = [("kind", "rpm"), ("package", "p"), ("generation", "1"), ("key", KEY)];
+    let mut install_params = rest.to_vec();
+    install_params.push(("programs", "alpha"));
+    assert_eq!(code(&h.handle(&HOST, &at("install", "11", &install_params))), "accepted");
+    assert_eq!(code(&h.handle(&HOST, &at("commit", "11", &rest))), "accepted");
+    let late = at("sync", "10", &[("page", "1"), ("pages", "1"), ("packages", "")]);
+    assert_eq!(code(&h.handle(&HOST, &late)), "stale");
+    assert!(h.with_table(|t| t.active_owner(&fs_core_value::ProgramName::parse("alpha").unwrap()).is_some()));
+}
+
+#[test]
+fn a_refused_call_does_not_raise_the_table_generation_seen() {
+    let h = handler();
+    let rest = [("kind", "rpm"), ("package", "p"), ("generation", "1"), ("key", KEY), ("programs", "Bad_Name")];
+    assert_eq!(code(&h.handle(&HOST, &at("install", "50", &rest))), "bound");
+    let sync = at("sync", "3", &[("page", "1"), ("pages", "1"), ("packages", "")]);
+    assert_eq!(code(&h.handle(&HOST, &sync)), "accepted");
+}
+
+#[test]
+fn a_call_without_a_table_generation_does_not_read() {
+    let h = handler();
+    let body = encode(
+        &Command::new(
+            Mode::Act,
+            Target::Word { module: ModuleName::parse("workflow").unwrap(), word: CommandWord::parse("uninstall").unwrap() },
+            vec![
+                (ParamName::parse("kind").unwrap(), "rpm".to_owned()),
+                (ParamName::parse("package").unwrap(), "p".to_owned()),
+                (ParamName::parse("generation").unwrap(), "1".to_owned()),
+            ],
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(code(&h.handle(&HOST, &body)), "bad-call");
 }
