@@ -1,0 +1,26 @@
+[package]
+name = "fs-workflow-door-bridge"
+description = "The workflow host's two ports over the door client: the owner gate of the Act path and the principal of a verified call as the origin of a run"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = ["freesynergy"]
+rust-version.workspace = true
+
+[lib]
+name = "fs_workflow_door_bridge"
+
+# New parts depend on no fs-kernel-* and no fs-lib-* crate (the core page, rule 1).
+[dependencies]
+fs-workflow-act-handler = { version = "0.5.0", path = "../fs-workflow-act-handler" }
+fs-workflow-runner = { version = "0.5.0", path = "../fs-workflow-runner" }
+fs-core-door-client = { version = "0.1.0", registry = "freesynergy" }
+fs-core-value = { version = "0.1.0", registry = "freesynergy" }
+
+[dev-dependencies]
+fs-core-door-service = { version = "0.1.0", registry = "freesynergy" }
+fs-core-contract = { version = "0.1.0", registry = "freesynergy" }
+fs-core-command = { version = "0.1.0", registry = "freesynergy" }
+tempfile = "3"
