@@ -176,3 +176,11 @@ fn a_required_input_that_is_absent_is_refused_before_a_run_exists() {
     );
     assert!(read_act(&wire, &required).is_ok());
 }
+
+#[test]
+fn the_subject_name_parses() {
+    assert_eq!(
+        fs_workflow_act::subject_name().as_str(),
+        fs_workflow_act::SUBJECT
+    );
+}

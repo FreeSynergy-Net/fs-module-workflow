@@ -1,10 +1,10 @@
 //! Pattern: Adapter – the Act path's two remaining ports over the runner: the declared inputs of a workflow come from its plan, and a
 //! start is a run of that plan for the principal of the verified call.
 
-use fs_core_command::{ParamName, WorkflowName};
+use fs_core_command::WorkflowName;
 use fs_core_door_client::Verified;
 use fs_core_value::ObjectId;
-use fs_workflow_act::{ActStart, DeclaredInput, SUBJECT};
+use fs_workflow_act::{ActStart, DeclaredInput, subject_name};
 use fs_workflow_act_handler::{StartRefused as Refused, Starter, Workflows};
 use fs_workflow_runner::{ArgSource, CommandDeclarations, RunLog, RunPlan, Runner, Wire};
 
@@ -29,7 +29,7 @@ impl<P: Plans> Workflows for PlanInputs<P> {
                 let wanted = match source {
                     ArgSource::Literal(_) => continue,
                     ArgSource::Input(input) => input.clone(),
-                    ArgSource::Subject => ParamName::parse(SUBJECT).expect("the subject name"),
+                    ArgSource::Subject => subject_name(),
                 };
                 if !declared.iter().any(|known| known.name == wanted) {
                     declared.push(DeclaredInput::required(wanted));
