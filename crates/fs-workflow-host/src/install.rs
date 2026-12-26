@@ -61,6 +61,11 @@ impl WriterRole for InstallIdentity {
             "the install identity refreshes the shipped layer only, never the own layer of a person",
         ))
     }
+
+    /// The install hook reads the files of the package that was just installed, so it is the one writer of `for`.
+    fn may_bind_program(&self) -> Result<(), Refusal> {
+        Ok(())
+    }
 }
 
 /// The store of the install path: the SHIPPED layer of the shelf under the install role. Private and never returned; it is the only
