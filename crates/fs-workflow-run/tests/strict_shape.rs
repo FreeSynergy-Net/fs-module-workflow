@@ -4,15 +4,14 @@
 mod support;
 
 use fs_kernel_types::CheckedName as _;
+use fs_workflow::{Plan, TaskStep};
 use fs_workflow_run::kit::fake::targets;
-use fs_workflow_run::{
-    CallTargets, Plan, STRICT_STEPS_CEILING, ShapeRefusal, TaskStep, check_strict,
-};
+use fs_workflow_run::{CallTargets, STRICT_STEPS_CEILING, ShapeRefusal, check_strict, read_plan};
 use std::fmt::Write as _;
 use support::parsed;
 
 fn plan(steps: &str) -> Plan {
-    Plan::read(&parsed(steps)).expect("a plan")
+    read_plan(&parsed(steps)).expect("a plan")
 }
 
 fn strict(text: &str) -> Result<(), ShapeRefusal> {

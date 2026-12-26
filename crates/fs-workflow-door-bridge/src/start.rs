@@ -72,12 +72,16 @@ impl<'a, P, I, W, L, D> RunStart<'a, P, I, W, L, D> {
     /// A starter over the plans, the installed programs and the runner.
     #[must_use]
     pub const fn new(plans: P, installed: I, runner: &'a Runner<W, L, D>) -> Self {
-        Self { plans, installed, runner }
+        Self {
+            plans,
+            installed,
+            runner,
+        }
     }
 }
 
-impl<P: Plans, I: Installed, W: for<'a> Wire<Ordered<'a>>, L: RunLog, D: CommandDeclarations> Starter<Verified>
-    for RunStart<'_, P, I, W, L, D>
+impl<P: Plans, I: Installed, W: for<'a> Wire<Ordered<'a>>, L: RunLog, D: CommandDeclarations>
+    Starter<Verified> for RunStart<'_, P, I, W, L, D>
 {
     fn start(&self, by: &Verified, what: &ActStart) -> Result<ObjectId, Refused> {
         let plan = self
@@ -113,7 +117,12 @@ mod tests {
             word: CommandWord::parse("create").unwrap(),
             args: Vec::new(),
         };
-        RunPlan::new(WorkflowName::parse("object.create").unwrap(), PlanDigest::of(b"d"), vec![step]).unwrap()
+        RunPlan::new(
+            WorkflowName::parse("object.create").unwrap(),
+            PlanDigest::of(b"d"),
+            vec![step],
+        )
+        .unwrap()
     }
 
     #[test]

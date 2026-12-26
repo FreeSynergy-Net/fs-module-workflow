@@ -7,8 +7,9 @@ use fs_kernel_types::WorkflowName;
 
 use super::fake::{FakeLink, id, targets};
 use super::rows_flow::{ask, fs, go, guard};
-use crate::{Plan, RunOutcome, TaskRegistry, TaskStep, UnknownTask};
+use crate::{RunOutcome, TaskRegistry, UnknownTask};
 use fs_workflow::{Case, Next, StepAnswer, Test};
+use fs_workflow::{Plan, TaskStep};
 
 /// Row `check.decision-needs-switch`: a decision call (an operator) must be followed at once by a `switch` with a branch for yes, no
 /// AND open; otherwise `check` refuses the plan and nothing runs. A call that is not a decision is not asked for a `switch`.

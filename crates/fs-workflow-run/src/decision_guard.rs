@@ -3,7 +3,8 @@
 use fs_workflow::StepAnswer;
 use fs_workflow::StepId;
 
-use crate::{CallTargets, Plan, TaskStep, UnknownTask};
+use crate::{CallTargets, UnknownTask};
+use fs_workflow::{Plan, TaskStep};
 
 /// The step that runs right after `id` when it ends with `Continue`: the next member of its `do`, or the next top-level step.
 fn following<'a>(plan: &'a Plan, id: &StepId) -> Option<&'a TaskStep> {

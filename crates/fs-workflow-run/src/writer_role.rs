@@ -47,7 +47,10 @@ impl WriterRole for Context {
     }
 
     fn may_bind_program(&self) -> Result<(), Refusal> {
-        Err(Refusal::saying(&fs_kernel_interfaces::module::kinds::FORBIDDEN, FOR_REFUSED))
+        Err(Refusal::saying(
+            &fs_kernel_interfaces::module::kinds::FORBIDDEN,
+            FOR_REFUSED,
+        ))
     }
 }
 

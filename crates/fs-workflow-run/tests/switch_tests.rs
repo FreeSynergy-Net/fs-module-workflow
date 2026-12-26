@@ -9,7 +9,8 @@ mod support;
 
 use fs_workflow::MetadataValue;
 use fs_workflow_run::{
-    Plan, RESULT_FIELD_BYTES, RESULT_FIELDS, RESULT_RUN_BYTES, RunOutcome, StepResult, TEST_TERMS,
+    RESULT_FIELD_BYTES, RESULT_FIELDS, RESULT_RUN_BYTES, RunOutcome, StepResult, TEST_TERMS,
+    read_plan,
 };
 use support::{name, parsed, run_it};
 
@@ -136,7 +137,7 @@ fn an_expression_outside_the_closed_shapes_is_refused_at_plan_time() {
         let steps = format!(
             "  - one:\n      call: act:1.0.0@rec\n  - gate:\n      switch:\n        - first:\n            when: '${{ {bad} }}'\n            then: end\n"
         );
-        assert!(Plan::read(&parsed(&steps)).is_err(), "{bad}");
+        assert!(read_plan(&parsed(&steps)).is_err(), "{bad}");
     }
 }
 
@@ -198,7 +199,7 @@ fn the_word_answer_is_the_decision_and_nothing_else() {
         let steps = format!(
             "  - one:\n      call: act:1.0.0@rec\n  - gate:\n      switch:\n        - first:\n            when: '${{ {bad} }}'\n            then: end\n"
         );
-        assert!(Plan::read(&parsed(&steps)).is_err(), "{bad}");
+        assert!(read_plan(&parsed(&steps)).is_err(), "{bad}");
     }
 }
 
@@ -206,7 +207,7 @@ fn the_word_answer_is_the_decision_and_nothing_else() {
 #[test]
 fn a_literal_holding_an_operator_is_refused() {
     let steps = "  - one:\n      call: act:1.0.0@rec\n  - gate:\n      switch:\n        - first:\n            when: '${ $context.one.out == \"a && b\" }'\n            then: end\n";
-    assert!(Plan::read(&parsed(steps)).is_err());
+    assert!(read_plan(&parsed(steps)).is_err());
 }
 
 /// Row `test.terms-before-step-one` (A4 K1): a case over the `test-terms` budget refuses the plan before step one, so no earlier step

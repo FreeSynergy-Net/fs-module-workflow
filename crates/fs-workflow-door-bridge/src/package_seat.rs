@@ -31,7 +31,13 @@ impl Seat<Verified> for PackageHostSeat {
     }
 
     fn provenance(&self, call: &Verified) -> Provenance {
-        let origin = call.origin_seat().map_or_else(|| "no seat".to_owned(), ToString::to_string);
-        Provenance(format!("{:?} seat {origin} principal {}", call.origin_acting(), call.principal()))
+        let origin = call
+            .origin_seat()
+            .map_or_else(|| "no seat".to_owned(), ToString::to_string);
+        Provenance(format!(
+            "{:?} seat {origin} principal {}",
+            call.origin_acting(),
+            call.principal()
+        ))
     }
 }

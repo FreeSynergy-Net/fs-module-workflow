@@ -14,7 +14,10 @@ name = "fs_workflow_short"
 
 [dependencies]
 fs-workflow = { version = "0.5.0", path = "../fs-workflow", registry = "freesynergy" }
-fs-workflow-run = { version = "0.5.0", path = "../fs-workflow-run", registry = "freesynergy" }
 fs-workflow-import-swf = { version = "0.5.0", path = "../fs-workflow-import-swf", registry = "freesynergy" }
 toml = "1"
 fs-kernel-types = { version = "0.2.6", registry = "freesynergy" }
+
+# Only the rows read the run (the digest of a read plan); the reader and the writer do not.
+[dev-dependencies]
+fs-workflow-run = { version = "0.5.0", path = "../fs-workflow-run", registry = "freesynergy" }

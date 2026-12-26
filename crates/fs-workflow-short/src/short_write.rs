@@ -10,7 +10,7 @@ use std::fmt::Write as _;
 use fs_kernel_types::CheckedName as _;
 use fs_workflow::MetadataValue;
 use fs_workflow::{Case, Compare, Next, Test};
-use fs_workflow_run::{Plan, TaskStep};
+use fs_workflow::{Plan, TaskStep};
 
 use crate::short_toml::{FlowProblem, problem};
 

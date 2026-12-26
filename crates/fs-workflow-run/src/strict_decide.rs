@@ -16,9 +16,10 @@ use fs_kernel_types::WorkflowName;
 use fs_workflow::{StepId, Workflow};
 
 use crate::{
-    CallTargets, Plan, Reading, RunOutcome, Runner, STRICT_STEPS_CEILING, ShapeRefusal,
-    TaskRegistry, WorkflowSource, check_strict,
+    CallTargets, Reading, RunOutcome, Runner, STRICT_STEPS_CEILING, ShapeRefusal, TaskRegistry,
+    WorkflowSource, check_strict,
 };
+use fs_workflow::Plan;
 
 /// The verdict of a strict workflow: the answer of the last call on the path, and the step that gave it.
 #[derive(Clone, Debug, PartialEq, Eq)]

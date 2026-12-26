@@ -117,12 +117,21 @@ impl ProgramTable {
         {
             return Answer::Accepted;
         }
-        if programs.iter().any(|name| self.holder_other_than(name, &[owner])) {
+        if programs
+            .iter()
+            .any(|name| self.holder_other_than(name, &[owner]))
+        {
             return Answer::Refused(Reason::Owned);
         }
         self.staged.insert(
             owner.clone(),
-            Staged { generation, key, programs, since: now, provenance },
+            Staged {
+                generation,
+                key,
+                programs,
+                since: now,
+                provenance,
+            },
         );
         Answer::Accepted
     }
@@ -141,7 +150,11 @@ impl ProgramTable {
                 .active
                 .get(owner)
                 .is_some_and(|entry| entry.generation == generation && entry.key == Some(key));
-            return if again { Answer::Accepted } else { Answer::Refused(Reason::UnknownStage) };
+            return if again {
+                Answer::Accepted
+            } else {
+                Answer::Refused(Reason::UnknownStage)
+            };
         }
         if let Some(staged) = self.staged.remove(owner) {
             self.active.insert(
@@ -186,7 +199,10 @@ impl ProgramTable {
         let mut checked = Vec::with_capacity(entries.len());
         let mut claimed: BTreeMap<ProgramName, &Owner> = BTreeMap::new();
         for entry in entries {
-            if self.held(&entry.owner).is_some_and(|held| entry.generation < held) {
+            if self
+                .held(&entry.owner)
+                .is_some_and(|held| entry.generation < held)
+            {
                 return Answer::Refused(Reason::Stale);
             }
             let programs = match self.read_programs(&entry.programs) {
@@ -194,7 +210,10 @@ impl ProgramTable {
                 Err(reason) => return Answer::Refused(reason),
             };
             for name in &programs {
-                if claimed.insert(name.clone(), &entry.owner).is_some_and(|other| other != &entry.owner) {
+                if claimed
+                    .insert(name.clone(), &entry.owner)
+                    .is_some_and(|other| other != &entry.owner)
+                {
                     return Answer::Refused(Reason::Owned);
                 }
             }
@@ -214,7 +233,12 @@ impl ProgramTable {
         for (owner, generation, programs) in checked {
             self.active.insert(
                 owner.clone(),
-                Active { generation, key: None, programs, provenance: provenance.clone() },
+                Active {
+                    generation,
+                    key: None,
+                    programs,
+                    provenance: provenance.clone(),
+                },
             );
         }
         self.note_seen(table_generation);
@@ -233,14 +257,21 @@ impl ProgramTable {
         provenance: &Provenance,
         now: u64,
     ) -> Answer {
-        if pages == 0 || pages > self.bounds.sync_pages || page == 0 || page > pages || entries.len() > self.bounds.packages_per_page {
+        if pages == 0
+            || pages > self.bounds.sync_pages
+            || page == 0
+            || page > pages
+            || entries.len() > self.bounds.packages_per_page
+        {
             return Answer::Refused(Reason::Bound);
         }
         if self.seen.is_some_and(|seen| table_generation < seen) {
             return Answer::Refused(Reason::Stale);
         }
         match &self.pending {
-            Some(held) if table_generation < held.table_generation => return Answer::Refused(Reason::Stale),
+            Some(held) if table_generation < held.table_generation => {
+                return Answer::Refused(Reason::Stale);
+            }
             Some(held) if table_generation > held.table_generation => self.pending = None,
             _ => {}
         }
@@ -254,7 +285,11 @@ impl ProgramTable {
             return Answer::Refused(Reason::Bound);
         }
         if let Some(earlier) = held.arrived.get(&page) {
-            return if *earlier == entries { Answer::Accepted } else { Answer::Refused(Reason::Stale) };
+            return if *earlier == entries {
+                Answer::Accepted
+            } else {
+                Answer::Refused(Reason::Stale)
+            };
         }
         held.arrived.insert(page, entries);
         if u32::try_from(held.arrived.len()).ok() != Some(pages) {
@@ -278,8 +313,13 @@ impl ProgramTable {
     /// Drops staged lists older than the stage bound.
     pub fn expire(&mut self, now: u64) {
         let bound = self.bounds.stage_seconds;
-        self.staged.retain(|_, staged| now.saturating_sub(staged.since) < bound);
-        if self.pending.as_ref().is_some_and(|pending| now.saturating_sub(pending.since) >= bound) {
+        self.staged
+            .retain(|_, staged| now.saturating_sub(staged.since) < bound);
+        if self
+            .pending
+            .as_ref()
+            .is_some_and(|pending| now.saturating_sub(pending.since) >= bound)
+        {
             self.pending = None;
         }
     }
@@ -287,7 +327,10 @@ impl ProgramTable {
     /// The owner of the program when it is in an ACTIVE list; a staged list never counts.
     #[must_use]
     pub fn active_owner(&self, name: &ProgramName) -> Option<&Owner> {
-        self.active.iter().find(|(_, entry)| entry.programs.contains(name)).map(|(owner, _)| owner)
+        self.active
+            .iter()
+            .find(|(_, entry)| entry.programs.contains(name))
+            .map(|(owner, _)| owner)
     }
 
     /// Who caused the active list of the owner (kept so an AI-started install stays visible).

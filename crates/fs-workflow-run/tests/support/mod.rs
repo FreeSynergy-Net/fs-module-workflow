@@ -14,7 +14,8 @@ use fs_workflow_run::kit::MemoryRunStore;
 use fs_workflow_run::kit::exec::block_on;
 use fs_workflow_run::kit::fake::{AskTarget, FakeLink, LinkTarget, NoSource};
 use fs_workflow_run::{
-    CallTarget, CallTargets, Called, Calling, Plan, RunOutcome, Runner, StepResult, TaskRegistry,
+    CallTarget, CallTargets, Called, Calling, RunOutcome, Runner, StepResult, TaskRegistry,
+    read_plan,
 };
 
 const HEAD: &str =
@@ -121,7 +122,7 @@ impl<'a> Setup<'a> {
     }
 
     fn run_sent(self) -> (Run, Vec<String>) {
-        let plan = Plan::read(&parsed(self.steps)).expect("a plan");
+        let plan = read_plan(&parsed(self.steps)).expect("a plan");
         let registry = TaskRegistry::standard();
         let rec = Rc::new(Reporter::default());
         let mut targets = CallTargets::new();

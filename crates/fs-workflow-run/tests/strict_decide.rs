@@ -4,12 +4,13 @@ mod support;
 
 use fs_kernel_decision::Answer;
 use fs_kernel_types::CheckedName as _;
+use fs_workflow::Plan;
 use fs_workflow_run::kit::fake::targets;
-use fs_workflow_run::{NoVerdict, Plan, STRICT_STEPS_CEILING, ShapeRefusal, decide_strict};
+use fs_workflow_run::{NoVerdict, STRICT_STEPS_CEILING, ShapeRefusal, decide_strict, read_plan};
 use support::parsed;
 
 fn plan(steps: &str) -> Plan {
-    Plan::read(&parsed(steps)).expect("a plan")
+    read_plan(&parsed(steps)).expect("a plan")
 }
 
 fn decide(steps: &str) -> Result<fs_workflow_run::Decision, NoVerdict> {

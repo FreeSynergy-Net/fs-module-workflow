@@ -1,11 +1,12 @@
 //! `TaskStep::read` takes the parts the standard `Step` has no field for from a REAL parsed workflow (the format package walks it).
 
 use fs_kernel_types::CheckedName;
+use fs_workflow::Plan;
 use fs_workflow::StepAnswer;
 use fs_workflow::{Next, Test};
 use fs_workflow::{StepId, Workflow};
 use fs_workflow_import_swf::Walker;
-use fs_workflow_run::{Plan, TaskStep, UnknownTask};
+use fs_workflow_run::{UnknownTask, read_plan, read_step};
 
 fn parsed(text: &str) -> Workflow {
     Walker
@@ -19,7 +20,7 @@ fn id(text: &str) -> StepId {
 }
 
 fn plan() -> Plan {
-    Plan::read(&parsed(include_str!("fixtures/steps.yaml"))).expect("a plan")
+    read_plan(&parsed(include_str!("fixtures/steps.yaml"))).expect("a plan")
 }
 
 #[test]
@@ -67,7 +68,7 @@ fn refused(task: &str) -> UnknownTask {
     let text = format!(
         "document:\n  dsl: 1.0.3\n  namespace: freesynergy.net\n  name: bad\n  version: 0.0.1\ndo:\n  - one:\n{task}"
     );
-    Plan::read(&parsed(&text)).expect_err("a refused part")
+    read_plan(&parsed(&text)).expect_err("a refused part")
 }
 
 #[test]
@@ -92,8 +93,7 @@ fn a_part_outside_the_closed_shapes_is_refused() {
 
 #[test]
 fn a_step_without_arguments_reads_bare() {
-    let step =
-        TaskStep::read(&parsed(include_str!("fixtures/steps.yaml")).steps()[3]).expect("a step");
+    let step = read_step(&parsed(include_str!("fixtures/steps.yaml")).steps()[3]).expect("a step");
     assert!(step.with.is_empty() && step.body.is_empty() && step.cases.is_empty());
 }
 
@@ -102,7 +102,7 @@ fn a_workflow_with_one_unread_part_runs_no_step_at_all() {
     // the first step is fine; the unread part is in the LAST step: the whole plan is refused at read time, before anything could start
     let text = "document:\n  dsl: 1.0.3\n  namespace: freesynergy.net\n  name: late\n  version: 0.0.1\ndo:\n  - one:\n      call: a:1@fs\n  - two:\n      switch:\n        - x:\n            when: '${ $context.one.answer == \"yes\" }'\n            then: end\n            extra: 1\n";
     assert!(matches!(
-        Plan::read(&parsed(text)),
+        read_plan(&parsed(text)),
         Err(UnknownTask::Unread { part, .. }) if part == "switch"
     ));
 }

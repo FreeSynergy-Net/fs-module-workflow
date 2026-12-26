@@ -18,8 +18,8 @@ use fs_workflow_import_swf::Walker;
 use fs_workflow_run::kit::exec::block_on;
 use fs_workflow_run::kit::fake::{AskTarget, NoSource};
 use fs_workflow_run::{
-    ActionBinding, Answer, CallTarget, CallTargets, CommandTarget, OperatorTarget, Plan,
-    RunOutcome, Runner, Sort, TaskRegistry, namespaces,
+    ActionBinding, Answer, CallTarget, CallTargets, CommandTarget, OperatorTarget, RunOutcome,
+    Runner, Sort, TaskRegistry, namespaces, read_plan,
 };
 
 const WORKFLOWS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/game");
@@ -131,7 +131,7 @@ fn run(name: &str, answer: Answer, fail: Option<&'static str>) -> (RunOutcome, V
         &NoSource,
         Budget::of([(STEPS, 30)]),
     );
-    let report = block_on(runner.run_plan(&Plan::read(&load(name)).expect("a plan")));
+    let report = block_on(runner.run_plan(&read_plan(&load(name)).expect("a plan")));
     (report.outcome, link.sent.take())
 }
 
@@ -148,7 +148,7 @@ fn each_is_bound_on_its_kind_with_its_word() {
 #[test]
 fn each_passes_the_plan_check_with_only_the_three_task_keys() {
     for (name, _, _) in all() {
-        let plan = Plan::read(&load(name)).expect("a plan");
+        let plan = read_plan(&load(name)).expect("a plan");
         for step in &plan.steps {
             assert!(
                 matches!(step.key.as_str(), "call" | "do" | "switch"),
@@ -179,7 +179,7 @@ fn a_move_is_one_state_command_then_every_state_step_then_the_shows() {
 /// The workflow decides nothing: no switch, no operator question (every refusal is a named refusal of the command).
 #[test]
 fn the_move_workflow_has_no_rule_of_its_own() {
-    let plan = Plan::read(&load("game.move.shown")).expect("a plan");
+    let plan = read_plan(&load("game.move.shown")).expect("a plan");
     for step in &plan.steps {
         assert_eq!(
             step.key.as_str(),
@@ -232,7 +232,7 @@ fn a_failed_show_never_undoes_the_move() {
 #[test]
 fn every_game_workflow_is_one_short_run() {
     for (name, _, _) in GAME {
-        let plan = Plan::read(&load(name)).expect("a plan");
+        let plan = read_plan(&load(name)).expect("a plan");
         assert!(
             plan.steps.len() <= 6,
             "{name}: {} steps is not one short run",

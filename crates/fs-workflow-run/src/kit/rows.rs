@@ -9,7 +9,8 @@ use fs_workflow::StepKindWord;
 
 use super::exec::block_on;
 use super::fake::{FakeLink, NoSource, call, id, targets};
-use crate::{Plan, RunOutcome, Runner, Task, TaskRegistry, TaskStep};
+use crate::{RunOutcome, Runner, Task, TaskRegistry};
+use fs_workflow::{Plan, TaskStep};
 
 fn plan(steps: Vec<TaskStep>) -> Plan {
     Plan::new(WorkflowName::parse("kit-run").expect("a name"), steps)

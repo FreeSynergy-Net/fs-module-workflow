@@ -4,7 +4,7 @@
 //! `runnable` exactly when the runner reads every step of it, else it is `description-only` (some step has a task the runner does not know).
 
 use fs_workflow::Workflow;
-use fs_workflow_run::Plan;
+use fs_workflow_run::read_plan;
 
 /// What the runner can do with a workflow.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -18,7 +18,7 @@ pub(crate) enum Status {
 impl Status {
     /// The status of `workflow`, as the runner reads it.
     pub(crate) fn of(workflow: &Workflow) -> Self {
-        if Plan::read(workflow).is_ok() {
+        if read_plan(workflow).is_ok() {
             Self::Runnable
         } else {
             Self::DescriptionOnly

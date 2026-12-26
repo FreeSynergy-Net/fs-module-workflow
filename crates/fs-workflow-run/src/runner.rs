@@ -5,9 +5,10 @@ use fs_kernel_interfaces::object::{Budget, Dispatch, ProfileRef, Trail};
 use fs_kernel_types::WorkflowName;
 
 use crate::{
-    CallTargets, Plan, Run, RunOutcome, RunReport, Subject, TaskOutcome, TaskRegistry, UnknownTask,
-    WorkflowSource, World,
+    CallTargets, Run, RunOutcome, RunReport, Subject, TaskOutcome, TaskRegistry, UnknownTask,
+    WorkflowSource, World, read_plan,
 };
+use fs_workflow::Plan;
 
 /// Pattern: Facade – runs a chosen workflow under the caller's own link. It holds no rights: what it sends, the door judges.
 /// Which workflow runs for a word is not decided here: the name comes from `offers()` of the resolved kind.
@@ -64,7 +65,7 @@ impl<'a> Runner<'a> {
     /// As [`Runner::run`], about `subject`: the record and fields the data workflow acts on.
     pub async fn run_with(&self, name: &WorkflowName, subject: Subject) -> RunReport {
         let plan = match self.source.workflow(name).await {
-            Ok(Some(workflow)) => Plan::read(&workflow).map_err(|unknown| not_runnable(&unknown)),
+            Ok(Some(workflow)) => read_plan(&workflow).map_err(|unknown| not_runnable(&unknown)),
             Ok(None) => Err(Refusal::saying(&kinds::NOT_FOUND, "no such workflow")),
             Err(why) => Err(why),
         };

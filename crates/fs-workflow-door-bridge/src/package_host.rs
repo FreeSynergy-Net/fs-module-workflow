@@ -43,7 +43,8 @@ impl<M: Modules, D: StampDoor> PackageHost<M, D> {
     /// Says "my workflow host is ready" to the package host, once. Call it after each hello of this host.
     #[must_use]
     pub fn workflow_ready(&self) -> Told {
-        self.try_ready().map_or(Told::Unreachable, |()| Told::Answered)
+        self.try_ready()
+            .map_or(Told::Unreachable, |()| Told::Answered)
     }
 
     fn try_ready(&self) -> Option<()> {
@@ -51,7 +52,12 @@ impl<M: Modules, D: StampDoor> PackageHost<M, D> {
         let word = CommandWord::parse(READY_WORD).ok()?;
         let (stream, audience) = self.modules.open(&module).ok()?;
         let mut client = Client::connect(stream).ok()?;
-        let ask = Ask { audience, connection: client.connection(), delegated: None, run: None };
+        let ask = Ask {
+            audience,
+            connection: client.connection(),
+            delegated: None,
+            run: None,
+        };
         let stamp = self.door.run_stamp(&ask)?;
         let command = Command::new(Mode::Act, Target::Word { module, word }, Vec::new()).ok()?;
         let reply = client.call(Some(stamp), encode(&command).ok()?).ok()?;

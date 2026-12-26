@@ -4,8 +4,9 @@ use fs_kernel_interfaces::object::{Refused, Registry};
 use fs_kernel_types::CheckedName;
 use fs_workflow::{CallRef, StepAnswer, StepId, StepKindWord};
 
-use crate::{CallTargets, CallTask, DoTask, Plan, SwitchTask, Task};
+use crate::{CallTargets, CallTask, DoTask, SwitchTask, Task};
 use fs_workflow::Next;
+use fs_workflow::Plan;
 
 /// Why a plan cannot be run. Found by [`TaskRegistry::check`] BEFORE the first step.
 #[derive(Clone, Debug, PartialEq, Eq)]

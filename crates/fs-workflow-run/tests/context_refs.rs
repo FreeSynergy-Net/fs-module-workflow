@@ -15,8 +15,8 @@ use fs_workflow_import_swf::Walker;
 use fs_workflow_run::kit::exec::block_on;
 use fs_workflow_run::kit::fake::{FakeLink, NoSource};
 use fs_workflow_run::{
-    CallTarget, CallTargets, Called, Calling, Plan, RESULT_FIELD_BYTES, RESULT_FIELDS,
-    RESULT_RUN_BYTES, RunOutcome, Runner, StepResult, TaskRegistry,
+    CallTarget, CallTargets, Called, Calling, RESULT_FIELD_BYTES, RESULT_FIELDS, RESULT_RUN_BYTES,
+    RunOutcome, Runner, StepResult, TaskRegistry, read_plan,
 };
 
 const HEAD: &str =
@@ -63,7 +63,7 @@ impl CallTarget for Shared {
 }
 
 fn run_it(steps: &str, counters: &[(&str, u64)]) -> (RunOutcome, Vec<(String, String)>) {
-    let plan = Plan::read(&parsed(steps)).expect("a plan");
+    let plan = read_plan(&parsed(steps)).expect("a plan");
     let registry = TaskRegistry::standard();
     let rec = Rc::new(Reporter::default());
     let mut targets = CallTargets::new();
@@ -211,7 +211,7 @@ fn only_the_whole_context_reference_reads() {
             .walk(&format!("{HEAD}{steps}"), "x.yaml")
             .expect("walks")
             .workflow;
-        assert!(Plan::read(&walked).is_err(), "{bad}");
+        assert!(read_plan(&walked).is_err(), "{bad}");
     }
 }
 

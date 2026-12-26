@@ -209,21 +209,35 @@ fn bound_layer(program: &str) -> fs_workflow_run::ShippedLayer {
 fn only_the_install_push_may_write_for_into_a_shipped_layer() {
     let name = WorkflowName::parse("install-sample").expect("a name");
     let install = MemoryStore::acting_as(who(Actor::Bot)).under(InstallerSeat);
-    block_on(StoreImporter::over(&install).import(&[bound_layer("notes")])).expect("the install push binds");
+    block_on(StoreImporter::over(&install).import(&[bound_layer("notes")]))
+        .expect("the install push binds");
     assert!(block_on(install.record(&name)).expect("read").is_some());
     for actor in [Actor::Person, Actor::Bot] {
         let other = MemoryStore::acting_as(who(actor));
         let mut plain = layer("Plain", "1");
         plain.workflow = fs_workflow::Workflow::new(
             WorkflowName::parse("plain-one").expect("a name"),
-            fs_workflow::Shown::Imported(<fs_kernel_types::Text as fs_kernel_types::BasicValue>::parse("Plain").expect("text")),
+            fs_workflow::Shown::Imported(
+                <fs_kernel_types::Text as fs_kernel_types::BasicValue>::parse("Plain")
+                    .expect("text"),
+            ),
         );
         let said = block_on(StoreImporter::over(&other).import(&[plain, bound_layer("notes")]));
         let refused = said.expect_err("a `for` from another caller is refused");
         if matches!(actor, Actor::Person) {
-            assert!(format!("{refused:?}").contains("freesynergy.net:for"), "the key is named");
+            assert!(
+                format!("{refused:?}").contains("freesynergy.net:for"),
+                "the key is named"
+            );
         }
-        assert!(block_on(other.record(&name)).expect("read").is_none(), "nothing kept");
-        assert!(block_on(other.record(&WorkflowName::parse("plain-one").expect("a name"))).expect("read").is_none());
+        assert!(
+            block_on(other.record(&name)).expect("read").is_none(),
+            "nothing kept"
+        );
+        assert!(
+            block_on(other.record(&WorkflowName::parse("plain-one").expect("a name")))
+                .expect("read")
+                .is_none()
+        );
     }
 }

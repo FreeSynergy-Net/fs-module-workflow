@@ -5,10 +5,8 @@
 //! hash of the `Debug` text, which no build promised to keep. A change of this format changes every digest, so it is versioned: the first
 //! bytes name the format.
 
+use crate::{Canonical, CanonicalOut, Plan, TaskStep, UnknownKind};
 use fs_kernel_types::CheckedName as _;
-use fs_workflow::{Canonical, CanonicalOut, UnknownKind};
-
-use crate::task_step::{Plan, TaskStep};
 
 /// The format name written first; raise the number when anything below changes.
 const FORMAT: &str = "fs-workflow-plan/2";

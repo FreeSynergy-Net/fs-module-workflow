@@ -16,8 +16,8 @@ use fs_workflow_import_swf::Walker;
 use fs_workflow_run::kit::exec::block_on;
 use fs_workflow_run::kit::fake::{AskTarget, NoSource, id};
 use fs_workflow_run::{
-    ActionBinding, Answer, CallTarget, CallTargets, CommandTarget, OperatorTarget, Plan,
-    RunOutcome, Runner, Sort, TaskRegistry, UnknownTask, namespaces,
+    ActionBinding, Answer, CallTarget, CallTargets, CommandTarget, OperatorTarget, RunOutcome,
+    Runner, Sort, TaskRegistry, UnknownTask, namespaces, read_plan,
 };
 
 const WORKFLOWS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../workflows");
@@ -114,7 +114,7 @@ fn each_is_bound_on_object_with_its_word() {
 #[test]
 fn each_passes_the_plan_check_with_only_the_three_task_keys() {
     for (name, _) in all() {
-        let plan = Plan::read(&load(name)).expect("a plan");
+        let plan = read_plan(&load(name)).expect("a plan");
         for step in &plan.steps {
             assert!(
                 matches!(step.key.as_str(), "call" | "do" | "switch"),
@@ -130,7 +130,7 @@ fn each_passes_the_plan_check_with_only_the_three_task_keys() {
 
 #[test]
 fn a_delete_without_its_switch_is_refused_by_the_check() {
-    let mut plan = Plan::read(&load("object.delete.confirmed")).expect("a plan");
+    let mut plan = read_plan(&load("object.delete.confirmed")).expect("a plan");
     plan.steps.retain(|s| s.id != id("route"));
     assert!(matches!(
         TaskRegistry::standard().check(&plan, &targets(Answer::Yes)),
@@ -146,7 +146,7 @@ fn run(name: &str, answer: Answer) -> (RunOutcome, Vec<String>) {
     );
     let budget = Budget::of([(STEPS, 10)]);
     let runner = Runner::new(&tasks, &targets, &link, &NoSource, budget);
-    let report = block_on(runner.run_plan(&Plan::read(&load(name)).expect("a plan")));
+    let report = block_on(runner.run_plan(&read_plan(&load(name)).expect("a plan")));
     (report.outcome, link.0.take())
 }
 

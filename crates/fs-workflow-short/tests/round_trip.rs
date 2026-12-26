@@ -101,7 +101,7 @@ fn a_reference_in_with_is_refused_with_a_sentence_until_the_reader_has_a_key_for
     use fs_workflow::Arg;
     use fs_workflow::InputRef;
     use fs_workflow::{CallRef, StepId};
-    use fs_workflow_run::{Plan, TaskStep};
+    use fs_workflow::{Plan, TaskStep};
     let id = StepId::parse("one").unwrap();
     let call = CallRef::parse("a.b:0.0.1@operator").unwrap();
     let with = vec![Arg::input(
@@ -121,7 +121,7 @@ fn a_literal_with_quotes_backslashes_equals_and_a_line_break_round_trips_byte_ex
     use fs_kernel_types::CheckedName as _;
     use fs_workflow::Arg;
     use fs_workflow::{CallRef, StepId};
-    use fs_workflow_run::{Plan, TaskStep};
+    use fs_workflow::{Plan, TaskStep};
     let text = "say \"hi\" \\ a = b\nnext\tline # not a comment";
     let step = TaskStep::call_with(
         StepId::parse("one").unwrap(),
@@ -169,7 +169,8 @@ fn a_comment_with_a_line_break_cannot_carry_toml_into_the_file() {
 /// WV-3 head B: the short form carries the binding (`for`, `kind`, `word`, `variant`) into the plan and back, so a flow read from it binds
 /// and digests like the same flow read from YAML. A flow with no binding keys has an empty binding (and the old digest of that shape).
 mod binding {
-    use fs_workflow_run::{Plan, WorkflowDigest};
+    use fs_workflow::Plan;
+    use fs_workflow_run::WorkflowDigest;
     use fs_workflow_short::short_toml::read_flow;
     use fs_workflow_short::short_write::{Profile, write_flow};
 
@@ -206,7 +207,7 @@ mod binding {
             .replace("word = \"delete\"\n", "")
             .replace("variant = \"confirmed\"\n", "");
         let plan: Plan = read_flow(&bare).expect("a flow");
-        assert_eq!(plan.binding, fs_workflow_run::PlanBinding::default());
+        assert_eq!(plan.binding, fs_workflow::PlanBinding::default());
         assert_ne!(digest(&bare), digest(BOUND));
     }
 

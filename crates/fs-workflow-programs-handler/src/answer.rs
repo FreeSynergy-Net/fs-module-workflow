@@ -15,7 +15,9 @@ pub const BAD_CALL: &str = "bad-call";
 pub fn of_table(answer: TableAnswer) -> Answer {
     match answer {
         TableAnswer::Accepted => AnswerValue::new(BasicType::Text, "accepted")
-            .map_or(Answer::Refused("answer-unmade"), |value| body(&CommandAnswer::Output(value))),
+            .map_or(Answer::Refused("answer-unmade"), |value| {
+                body(&CommandAnswer::Output(value))
+            }),
         TableAnswer::Refused(reason) => refused(match reason {
             Reason::Stale => "stale",
             Reason::Owned => "owned",
@@ -28,7 +30,10 @@ pub fn of_table(answer: TableAnswer) -> Answer {
 /// A refusal with a door-style code.
 pub fn refused(code: &'static str) -> Answer {
     CodeWord::parse(code).map_or(Answer::Refused("answer-unmade"), |word| {
-        body(&CommandAnswer::Refused(Refusal { code: RefusalCode::Door(word), detail: None }))
+        body(&CommandAnswer::Refused(Refusal {
+            code: RefusalCode::Door(word),
+            detail: None,
+        }))
     })
 }
 

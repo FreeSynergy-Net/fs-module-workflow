@@ -10,7 +10,7 @@ use fs_workflow::MetadataValue;
 use fs_workflow::StepAnswer;
 use fs_workflow::{CallRef, StepId};
 use fs_workflow::{Case, Compare, FieldName, Next, Test};
-use fs_workflow_run::{Plan, PlanBinding, TaskStep};
+use fs_workflow::{Plan, PlanBinding, TaskStep};
 use toml::{Table, Value};
 
 // `version` is a header fact that is only checked; `for` (the program), `kind` (the object kind), `word` and `variant` are the BINDING of a

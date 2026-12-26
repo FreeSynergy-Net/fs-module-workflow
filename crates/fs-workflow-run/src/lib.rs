@@ -32,7 +32,6 @@ mod layer_store;
 mod namespaces;
 mod operator_target;
 mod outcome;
-mod plan_canonical;
 mod record_codec;
 mod record_run_store;
 mod resolved_source;
@@ -91,7 +90,7 @@ pub use subject::{RECORD_FIELD, RecordRef, Subject};
 pub use switch_task::SwitchTask;
 pub use task::{Running, Task, TaskOutcome, World};
 pub use task_registry::{TaskRegistry, UnknownTask};
-pub use task_step::{Plan, PlanBinding, TaskStep};
+pub use task_step::{read_plan, read_step};
 pub use writer_role::WriterRole;
 
 pub use fs_kernel_decision::Answer;

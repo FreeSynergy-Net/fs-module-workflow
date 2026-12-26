@@ -6,8 +6,8 @@
 
 use std::collections::BTreeSet;
 
-use crate::Plan;
 use fs_workflow::Next;
+use fs_workflow::Plan;
 
 /// The steps that dominate each step of a plan (a step dominates itself).
 #[derive(Debug)]

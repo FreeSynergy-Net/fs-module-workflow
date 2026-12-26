@@ -10,7 +10,7 @@ use fs_workflow::{StepId, Workflow};
 use fs_workflow_import_swf::{WalkProblem, Walker};
 use fs_workflow_run::kit::exec::block_on;
 use fs_workflow_run::kit::fake::{FakeLink, NoSource, targets};
-use fs_workflow_run::{Plan, RunOutcome, Runner, TaskRegistry};
+use fs_workflow_run::{RunOutcome, Runner, TaskRegistry, read_plan};
 
 const NESTED: &str = include_str!("fixtures/nested.yaml");
 
@@ -79,7 +79,7 @@ fn an_unrelated_step_does_not_change_an_id() {
 
 #[test]
 fn the_plan_reads_flat_bodies_and_sibling_references() {
-    let plan = Plan::read(&flat(NESTED)).expect("a plan");
+    let plan = read_plan(&flat(NESTED)).expect("a plan");
     let work = plan.get(&id("work")).expect("work");
     let body: Vec<_> = work.body.iter().map(ToString::to_string).collect();
     assert_eq!(
@@ -110,7 +110,7 @@ fn the_plan_reads_flat_bodies_and_sibling_references() {
 #[test]
 fn a_flat_workflow_runs_through_its_nested_bodies() {
     let text = NESTED.replace("@operator", "@yes");
-    let plan = Plan::read(&flat(&text)).expect("a plan");
+    let plan = read_plan(&flat(&text)).expect("a plan");
     let registry = TaskRegistry::standard();
     let targets = targets();
     let link = FakeLink::default();

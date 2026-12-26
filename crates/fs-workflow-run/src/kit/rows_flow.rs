@@ -8,8 +8,9 @@ use fs_kernel_types::WorkflowName;
 
 use super::exec::block_on;
 use super::fake::{FakeLink, NoSource, call, id, targets};
-use crate::{Plan, RunOutcome, RunReport, Runner, TaskRegistry, TaskStep};
+use crate::{RunOutcome, RunReport, Runner, TaskRegistry};
 use fs_workflow::{Case, Next, StepAnswer, Test};
+use fs_workflow::{Plan, TaskStep};
 
 pub(super) fn go(registry: &TaskRegistry, link: &FakeLink, steps: Vec<TaskStep>) -> RunReport {
     let plan = Plan::new(WorkflowName::parse("kit-run").expect("a name"), steps);

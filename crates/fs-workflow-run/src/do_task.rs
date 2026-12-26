@@ -2,8 +2,9 @@
 
 use fs_kernel_interfaces::object::Keyed;
 
-use crate::{Run, Running, Task, TaskOutcome, TaskStep, World};
+use crate::{Run, Running, Task, TaskOutcome, World};
 use fs_workflow::Next;
+use fs_workflow::TaskStep;
 
 /// Pattern: Interpreter – `do`. Runs the body steps in order and stops at the first step that is refused, waits, or leaves the
 /// sequence (`Goto`, `End`).

@@ -10,11 +10,12 @@ use fs_kernel_interfaces::object::{
 };
 use fs_kernel_types::CheckedName;
 use fs_kernel_types::WorkflowName;
+use fs_workflow::{Plan, TaskStep};
 use fs_workflow_run::kit::exec::block_on;
 use fs_workflow_run::kit::fake::{AskTarget, call, id};
 use fs_workflow_run::{
-    Answer, CallTarget, CallTargets, CommandTarget, Namespace, OperatorTarget, Plan, Sort,
-    TaskRegistry, TaskStep, UnknownTask, namespaces,
+    Answer, CallTarget, CallTargets, CommandTarget, Namespace, OperatorTarget, Sort, TaskRegistry,
+    UnknownTask, namespaces,
 };
 
 /// A link that keeps the whole command it was given.

@@ -14,8 +14,9 @@
 use fs_kernel_types::CheckedName as _;
 use fs_workflow::StepId;
 
-use crate::{CallTargets, Plan, TaskStep};
+use crate::CallTargets;
 use fs_workflow::Next;
+use fs_workflow::{Plan, TaskStep};
 
 /// The ceiling in code for the steps of a strict workflow; data may only lower it, never raise it.
 pub const STRICT_STEPS_CEILING: usize = 64;

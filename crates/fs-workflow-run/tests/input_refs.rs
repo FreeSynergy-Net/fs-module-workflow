@@ -12,8 +12,8 @@ use fs_workflow_import_swf::Walker;
 use fs_workflow_run::kit::exec::block_on;
 use fs_workflow_run::kit::fake::{FakeLink, NoSource};
 use fs_workflow_run::{
-    CallTarget, CallTargets, Called, Calling, Plan, REFERENCES, RunOutcome, Runner, Subject,
-    TaskRegistry, UnknownTask,
+    CallTarget, CallTargets, Called, Calling, REFERENCES, RunOutcome, Runner, Subject,
+    TaskRegistry, UnknownTask, read_plan,
 };
 
 const HEAD: &str =
@@ -68,7 +68,7 @@ fn run_it(
     by: Option<Initiator>,
     refs: u64,
 ) -> (RunOutcome, Vec<(String, String)>) {
-    let plan = Plan::read(&parsed(task)).expect("a plan");
+    let plan = read_plan(&parsed(task)).expect("a plan");
     let registry = TaskRegistry::standard();
     let rec = std::rc::Rc::new(Rec::default());
     let mut targets = CallTargets::new();
@@ -154,7 +154,7 @@ fn only_the_whole_reference_with_a_plain_field_name_reads() {
         let walked = Walker.walk(&text, "refs.yaml").expect("walks").workflow;
         assert!(
             matches!(
-                Plan::read(&walked),
+                read_plan(&walked),
                 Err(UnknownTask::Unread { part, .. }) if part == "with"
             ),
             "{bad}"
@@ -168,7 +168,7 @@ fn a_reference_in_the_call_is_refused() {
     let task = "      call: '${ .input.target }'\n";
     let text = format!("{HEAD}  - one:\n{task}");
     let walked = Walker.walk(&text, "refs.yaml").expect("walks").workflow;
-    let plan = Plan::read(&walked);
+    let plan = read_plan(&walked);
     assert!(
         plan.is_err() || plan.as_ref().is_ok_and(|p| p.steps[0].call.is_none()),
         "{plan:?}"

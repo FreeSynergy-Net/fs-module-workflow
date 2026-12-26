@@ -5,12 +5,13 @@
 mod support;
 
 use fs_kernel_types::CheckedName as _;
+use fs_workflow::Plan;
 use fs_workflow::StepAnswer;
-use fs_workflow_run::{Plan, WorkflowDigest};
+use fs_workflow_run::{WorkflowDigest, read_plan};
 use support::parsed;
 
 fn digest(steps: &str) -> WorkflowDigest {
-    WorkflowDigest::of(&Plan::read(&parsed(steps)).expect("a plan")).expect("a digest")
+    WorkflowDigest::of(&read_plan(&parsed(steps)).expect("a plan")).expect("a digest")
 }
 
 const CALL: &str = "  - one:\n      call: act:1.0.0@rec\n";
@@ -113,7 +114,7 @@ fn wide_plan() -> Plan {
         "  - keep:\n      set:\n        n: 7\n",
         "  - copy:\n      set:\n        m: '${ $context.one.n }'\n      then: end\n",
     );
-    let mut plan = Plan::read(&parsed(steps)).expect("a plan");
+    let mut plan = read_plan(&parsed(steps)).expect("a plan");
     let step = |text: &str| StepId::parse(text).expect("a step id");
     let field = |text: &str| FieldName::parse(text).expect("a field name");
     let gate = plan
@@ -160,7 +161,7 @@ fn bound(
     word: Option<&str>,
     variant: Option<&str>,
 ) -> WorkflowDigest {
-    let mut plan = Plan::read(&parsed(CALL)).expect("a plan");
+    let mut plan = read_plan(&parsed(CALL)).expect("a plan");
     plan.binding.program = program.map(str::to_owned);
     plan.binding.kind = kind.map(str::to_owned);
     plan.binding.word = word.map(str::to_owned);
@@ -170,7 +171,7 @@ fn bound(
 
 #[test]
 fn the_binding_is_written_right_after_the_name() {
-    let plan = Plan::read(&parsed(CALL)).expect("a plan");
+    let plan = read_plan(&parsed(CALL)).expect("a plan");
     let bytes = plan.canonical().expect("bytes");
     let mut head = Vec::new();
     for text in ["fs-workflow-plan/2", plan.name.as_str()] {
@@ -228,7 +229,7 @@ fn the_binding_is_read_from_the_document_keys() {
         .walk(text, "bound.yaml")
         .expect("a workflow")
         .workflow;
-    let plan = Plan::read(&workflow).expect("a plan");
+    let plan = read_plan(&workflow).expect("a plan");
     assert_eq!(plan.binding.program.as_deref(), Some("prog"));
     assert_eq!(plan.binding.kind.as_deref(), Some("Object"));
     assert_eq!(plan.binding.word.as_deref(), Some("delete"));

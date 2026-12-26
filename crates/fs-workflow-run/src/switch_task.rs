@@ -3,7 +3,8 @@
 use fs_kernel_decision::{Answer, NeedKey, Needed, Pending};
 use fs_kernel_interfaces::object::Keyed;
 
-use crate::{Run, Running, Task, TaskOutcome, TaskStep, World};
+use crate::{Run, Running, Task, TaskOutcome, World};
+use fs_workflow::TaskStep;
 
 /// Pattern: Interpreter – `switch`. The first case whose step answered as the case says wins. `Open` never matches a `yes` case: when
 /// no case matches and a read step is still `Open` the run WAITS; when none is open it is refused (no branch for this answer).

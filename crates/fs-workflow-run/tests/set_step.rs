@@ -8,7 +8,7 @@
 mod support;
 
 use fs_workflow_run::{
-    Plan, RESULT_FIELD_BYTES, RESULT_FIELDS, RESULT_RUN_BYTES, RunOutcome, TEST_TERMS,
+    RESULT_FIELD_BYTES, RESULT_FIELDS, RESULT_RUN_BYTES, RunOutcome, TEST_TERMS, read_plan,
 };
 use support::{parsed, run_it};
 
@@ -67,7 +67,7 @@ fn a_set_outside_the_closed_shapes_is_refused_at_plan_time() {
         "set:\n        a: '${ $context.one.answer }'",
     ] {
         let steps = format!("  - one:\n      call: act:1.0.0@rec\n  - s:\n      {bad}\n");
-        assert!(Plan::read(&parsed(&steps)).is_err(), "{bad}");
+        assert!(read_plan(&parsed(&steps)).is_err(), "{bad}");
     }
 }
 
@@ -133,6 +133,6 @@ fn two_steps_may_use_one_field_name() {
 fn a_set_part_belongs_to_a_set_step_only() {
     for bad in ["call: act:1.0.0@rec\n      set:\n        a: 1", "set: {}"] {
         let steps = format!("  - s:\n      {bad}\n");
-        assert!(Plan::read(&parsed(&steps)).is_err(), "{bad}");
+        assert!(read_plan(&parsed(&steps)).is_err(), "{bad}");
     }
 }

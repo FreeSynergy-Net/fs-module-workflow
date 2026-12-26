@@ -1,8 +1,9 @@
 //! WV-3 head B: the document keys that bind a workflow to a word are read exactly. A key that only LOOKS like one is refused with its name
 //! (never ignored, never normalized); a binding key whose value is not a text is refused; an absent key and an empty one never share bytes.
 
+use fs_workflow::Plan;
 use fs_workflow_import_swf::Walker;
-use fs_workflow_run::{Plan, UnknownTask, WorkflowDigest};
+use fs_workflow_run::{UnknownTask, WorkflowDigest, read_plan};
 
 fn plan_with(metadata: &str) -> Result<Plan, UnknownTask> {
     let text = format!(
@@ -12,7 +13,7 @@ fn plan_with(metadata: &str) -> Result<Plan, UnknownTask> {
         .walk(&text, "keys.yaml")
         .expect("a workflow")
         .workflow;
-    Plan::read(&workflow)
+    read_plan(&workflow)
 }
 
 fn refused_key(metadata: &str) -> String {
