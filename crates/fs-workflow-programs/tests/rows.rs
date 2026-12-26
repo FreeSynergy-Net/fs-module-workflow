@@ -115,7 +115,7 @@ fn a_replace_of_the_same_owner_may_keep_its_own_programs() {
 
 #[test]
 fn too_many_programs_or_a_bad_name_is_a_bound() {
-    let mut table = ProgramTable::new(Bounds { programs_per_package: 2, stage_seconds: 10 });
+    let mut table = ProgramTable::new(Bounds { programs_per_package: 2, stage_seconds: 10, ..Bounds::default() });
     let a = owner("rpm", "a");
     for bad in [names(&["a", "b", "c"]), names(&["Alpha"]), names(&[""]), names(&["a-name-of-more-than-thirty-two-bytes"]), names(&["fs-prefixed"])] {
         assert_eq!(table.install(&a, Generation(1), KEY, &bad, seat(), 0), Answer::Refused(Reason::Bound));
@@ -182,4 +182,65 @@ fn the_provenance_of_an_install_stays_visible() {
     assert_eq!(table.install(&a, Generation(1), KEY, &names(&["alpha"]), job.clone(), 0), Answer::Accepted);
     assert_eq!(table.commit(&a, Generation(1), KEY), Answer::Accepted);
     assert_eq!(table.provenance(&a), Some(&job));
+}
+
+fn page(table: &mut ProgramTable, generation: u64, number: u32, pages: u32, entries: Vec<SyncEntry>) -> Answer {
+    table.sync_page(TableGeneration(generation), number, pages, entries, &seat(), 0)
+}
+
+#[test]
+fn nothing_changes_until_the_last_page_has_arrived() {
+    let (mut table, a, b) = (ProgramTable::default(), owner("rpm", "a"), owner("rpm", "b"));
+    active(&mut table, &a, 1, &["alpha"]);
+    assert_eq!(page(&mut table, 2, 2, 2, vec![entry(&b, 1, &["beta"])]), Answer::Accepted);
+    assert_eq!(table.active_owner(&program("alpha")), Some(&a));
+    assert_eq!(page(&mut table, 2, 1, 2, vec![entry(&a, 2, &["alpha", "gamma"])]), Answer::Accepted);
+    assert_eq!(table.active_owner(&program("gamma")), Some(&a));
+    assert_eq!(table.active_owner(&program("beta")), Some(&b));
+}
+
+#[test]
+fn the_same_page_again_changes_nothing_and_a_different_one_is_refused() {
+    let (mut table, a) = (ProgramTable::default(), owner("rpm", "a"));
+    assert_eq!(page(&mut table, 1, 1, 2, vec![entry(&a, 1, &["alpha"])]), Answer::Accepted);
+    assert_eq!(page(&mut table, 1, 1, 2, vec![entry(&a, 1, &["alpha"])]), Answer::Accepted);
+    assert_eq!(page(&mut table, 1, 1, 2, vec![entry(&a, 1, &["beta"])]), Answer::Refused(Reason::Stale));
+}
+
+#[test]
+fn a_missing_page_leaves_the_old_table_and_the_pages_expire() {
+    let (mut table, a) = (ProgramTable::new(Bounds { stage_seconds: 10, ..Bounds::default() }), owner("rpm", "a"));
+    active(&mut table, &a, 1, &["alpha"]);
+    assert_eq!(page(&mut table, 2, 1, 2, vec![]), Answer::Accepted);
+    table.expire(10);
+    assert_eq!(table.sync_page(TableGeneration(2), 2, 2, vec![], &seat(), 10), Answer::Accepted);
+    assert_eq!(table.active_owner(&program("alpha")), Some(&a));
+}
+
+#[test]
+fn a_page_of_a_lower_table_generation_is_stale_and_a_newer_one_drops_the_old_pages() {
+    let (mut table, a) = (ProgramTable::default(), owner("rpm", "a"));
+    assert_eq!(page(&mut table, 5, 1, 2, vec![]), Answer::Accepted);
+    assert_eq!(page(&mut table, 4, 1, 1, vec![]), Answer::Refused(Reason::Stale));
+    assert_eq!(page(&mut table, 6, 1, 1, vec![entry(&a, 1, &["alpha"])]), Answer::Accepted);
+    assert_eq!(table.active_owner(&program("alpha")), Some(&a));
+    assert_eq!(page(&mut table, 5, 2, 2, vec![]), Answer::Refused(Reason::Stale));
+}
+
+#[test]
+fn page_numbers_and_sizes_are_bounded() {
+    let (mut table, a) = (ProgramTable::new(Bounds { sync_pages: 2, packages_per_page: 1, ..Bounds::default() }), owner("rpm", "a"));
+    for (number, pages) in [(0, 1), (2, 1), (1, 0), (1, 3)] {
+        assert_eq!(page(&mut table, 1, number, pages, vec![]), Answer::Refused(Reason::Bound));
+    }
+    let two = vec![entry(&a, 1, &["x"]), entry(&owner("rpm", "b"), 1, &["y"])];
+    assert_eq!(page(&mut table, 1, 1, 1, two), Answer::Refused(Reason::Bound));
+}
+
+#[test]
+fn one_owner_on_two_pages_is_refused_whole() {
+    let (mut table, a) = (ProgramTable::default(), owner("rpm", "a"));
+    assert_eq!(page(&mut table, 1, 1, 2, vec![entry(&a, 1, &["x"])]), Answer::Accepted);
+    assert_eq!(page(&mut table, 1, 2, 2, vec![entry(&a, 1, &["y"])]), Answer::Refused(Reason::Bound));
+    assert_eq!(table.active_owner(&program("x")), None);
 }

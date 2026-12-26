@@ -194,9 +194,25 @@
           "type": "number"
         },
         {
+          "hint": "workflow.hint.page",
+          "label": "workflow.param.page",
+          "order": 2,
+          "path": "page",
+          "required": true,
+          "type": "number"
+        },
+        {
+          "hint": "workflow.hint.pages",
+          "label": "workflow.param.pages",
+          "order": 3,
+          "path": "pages",
+          "required": true,
+          "type": "number"
+        },
+        {
           "hint": "workflow.hint.packages",
           "label": "workflow.param.packages",
-          "order": 2,
+          "order": 4,
           "path": "packages",
           "required": true,
           "type": "text"

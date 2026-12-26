@@ -26,11 +26,20 @@ struct Active {
 }
 
 /// One entry of a full sync.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SyncEntry {
     pub owner: Owner,
     pub generation: Generation,
     pub programs: Vec<String>,
+}
+
+/// The pages of one sync that have arrived; nothing of them is applied before the last page.
+#[derive(Debug, Clone)]
+struct PendingSync {
+    table_generation: TableGeneration,
+    pages: u32,
+    arrived: BTreeMap<u32, Vec<SyncEntry>>,
+    since: u64,
 }
 
 /// The programs of the installed packages, as pushed by the package host.
@@ -41,6 +50,7 @@ pub struct ProgramTable {
     staged: BTreeMap<Owner, Staged>,
     tombstones: BTreeMap<Owner, Generation>,
     applied: Option<TableGeneration>,
+    pending: Option<PendingSync>,
 }
 
 impl ProgramTable {
@@ -211,10 +221,61 @@ impl ProgramTable {
         Answer::Accepted
     }
 
+    /// Takes one page of a sync. The pages of one table generation are kept and NOTHING changes until the last has arrived; then the
+    /// whole table is replaced at once (as by [`Self::sync`]). The same page again changes nothing; a newer table generation drops the
+    /// pages of an older one; a lower one than the highest applied (or than the pages held) is stale.
+    pub fn sync_page(
+        &mut self,
+        table_generation: TableGeneration,
+        page: u32,
+        pages: u32,
+        entries: Vec<SyncEntry>,
+        provenance: &Provenance,
+        now: u64,
+    ) -> Answer {
+        if pages == 0 || pages > self.bounds.sync_pages || page == 0 || page > pages || entries.len() > self.bounds.packages_per_page {
+            return Answer::Refused(Reason::Bound);
+        }
+        if self.applied.is_some_and(|applied| table_generation < applied) {
+            return Answer::Refused(Reason::Stale);
+        }
+        match &self.pending {
+            Some(held) if table_generation < held.table_generation => return Answer::Refused(Reason::Stale),
+            Some(held) if table_generation > held.table_generation => self.pending = None,
+            _ => {}
+        }
+        let held = self.pending.get_or_insert_with(|| PendingSync {
+            table_generation,
+            pages,
+            arrived: BTreeMap::new(),
+            since: now,
+        });
+        if held.pages != pages {
+            return Answer::Refused(Reason::Bound);
+        }
+        if let Some(earlier) = held.arrived.get(&page) {
+            return if *earlier == entries { Answer::Accepted } else { Answer::Refused(Reason::Stale) };
+        }
+        held.arrived.insert(page, entries);
+        if u32::try_from(held.arrived.len()).ok() != Some(pages) {
+            return Answer::Accepted;
+        }
+        let all: Vec<SyncEntry> = held.arrived.values().flatten().cloned().collect();
+        self.pending = None;
+        let owners: BTreeSet<&Owner> = all.iter().map(|entry| &entry.owner).collect();
+        if owners.len() != all.len() {
+            return Answer::Refused(Reason::Bound);
+        }
+        self.sync(table_generation, &all, provenance)
+    }
+
     /// Drops staged lists older than the stage bound.
     pub fn expire(&mut self, now: u64) {
         let bound = self.bounds.stage_seconds;
         self.staged.retain(|_, staged| now.saturating_sub(staged.since) < bound);
+        if self.pending.as_ref().is_some_and(|pending| now.saturating_sub(pending.since) >= bound) {
+            self.pending = None;
+        }
     }
 
     /// The owner of the program when it is in an ACTIVE list; a staged list never counts.

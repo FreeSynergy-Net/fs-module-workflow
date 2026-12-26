@@ -49,7 +49,9 @@ impl<V, S: Seat<V>, C: Clock> Handler<V> for ProgramsHandler<S, C> {
             }
             Call::Commit { owner, generation, key } => table.commit(&owner, generation, key),
             Call::Uninstall { owner, generation } => table.uninstall(&owner, generation),
-            Call::Sync { table: generation, entries } => table.sync(generation, &entries, &provenance),
+            Call::Sync { table: generation, page, pages, entries } => {
+                table.sync_page(generation, page, pages, entries, &provenance, now)
+            }
         })
     }
 }

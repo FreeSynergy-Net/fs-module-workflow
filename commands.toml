@@ -252,9 +252,25 @@ label = "workflow.param.table-generation"
 hint = "workflow.hint.table-generation"
 
 [[commands.params]]
+path = "page"
+type = "number"
+required = true
+order = 2
+label = "workflow.param.page"
+hint = "workflow.hint.page"
+
+[[commands.params]]
+path = "pages"
+type = "number"
+required = true
+order = 3
+label = "workflow.param.pages"
+hint = "workflow.hint.pages"
+
+[[commands.params]]
 path = "packages"
 type = "text"
 required = true
-order = 2
+order = 4
 label = "workflow.param.packages"
 hint = "workflow.hint.packages"

@@ -5,7 +5,11 @@
 pub struct Bounds {
     /// Most programs one package may list.
     pub programs_per_package: usize,
-    /// Seconds a staged list may wait for its commit.
+    /// Most pages of one paged sync.
+    pub sync_pages: u32,
+    /// Most packages on one page of a paged sync.
+    pub packages_per_page: usize,
+    /// Seconds a staged list or the pages of a sync may wait.
     pub stage_seconds: u64,
 }
 
@@ -13,6 +17,8 @@ impl Default for Bounds {
     fn default() -> Self {
         Self {
             programs_per_package: 64,
+            sync_pages: 64,
+            packages_per_page: 15,
             stage_seconds: 3600,
         }
     }

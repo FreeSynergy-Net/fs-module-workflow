@@ -118,10 +118,10 @@ fn uninstall_and_sync_work_through_the_words() {
     assert_eq!(commit(&h, "a", "1"), "accepted");
     let gone = call("uninstall", &[("kind", "rpm"), ("package", "a"), ("generation", "2")]);
     assert_eq!(code(&h.handle(&HOST, &gone)), "accepted");
-    let sync = call("sync", &[("table-generation", "3"), ("packages", "rpm\tb\t1\tgamma,delta\ndeb\tb\t1\tepsilon")]);
+    let sync = call("sync", &[("table-generation", "3"), ("page", "1"), ("pages", "1"), ("packages", "rpm\tb\t1\tgamma,delta\ndeb\tb\t1\tepsilon")]);
     assert_eq!(code(&h.handle(&HOST, &sync)), "accepted");
     assert!(h.with_table(|t| t.active_owner(&fs_core_value::ProgramName::parse("epsilon").unwrap()).is_some()));
-    let old = call("sync", &[("table-generation", "2"), ("packages", "")]);
+    let old = call("sync", &[("table-generation", "2"), ("page", "1"), ("pages", "1"), ("packages", "")]);
     assert_eq!(code(&h.handle(&HOST, &old)), "stale");
 }
 
@@ -142,4 +142,15 @@ fn the_provenance_of_a_job_behind_the_call_is_kept() {
     assert_eq!(commit(&h, "a", "1"), "accepted");
     let kept = h.with_table(|t| t.provenance(&fs_workflow_programs::Owner { kind: "rpm".into(), package: "a".into() }).cloned());
     assert_eq!(kept, Some(Provenance("job of ai actor helper".to_owned())));
+}
+
+#[test]
+fn a_paged_sync_applies_at_the_last_page() {
+    let h = handler();
+    let first = call("sync", &[("table-generation", "1"), ("page", "1"), ("pages", "2"), ("packages", "rpm\ta\t1\talpha")]);
+    assert_eq!(code(&h.handle(&HOST, &first)), "accepted");
+    assert!(h.with_table(|t| t.active_owner(&fs_core_value::ProgramName::parse("alpha").unwrap()).is_none()));
+    let last = call("sync", &[("table-generation", "1"), ("page", "2"), ("pages", "2"), ("packages", "rpm\tb\t1\tbeta")]);
+    assert_eq!(code(&h.handle(&HOST, &last)), "accepted");
+    assert!(h.with_table(|t| t.active_owner(&fs_core_value::ProgramName::parse("alpha").unwrap()).is_some()));
 }

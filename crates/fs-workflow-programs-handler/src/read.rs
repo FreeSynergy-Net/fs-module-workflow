@@ -12,7 +12,7 @@ pub enum Call {
     Install { owner: Owner, generation: Generation, key: StageKey, programs: Vec<String> },
     Commit { owner: Owner, generation: Generation, key: StageKey },
     Uninstall { owner: Owner, generation: Generation },
-    Sync { table: TableGeneration, entries: Vec<SyncEntry> },
+    Sync { table: TableGeneration, page: u32, pages: u32, entries: Vec<SyncEntry> },
 }
 
 /// The call in `command`, or `None` when it is not one of the four words or a parameter does not read.
@@ -35,6 +35,8 @@ pub fn read(command: &Command) -> Option<Call> {
         "uninstall" => Some(Call::Uninstall { owner: owner()?, generation: generation()? }),
         "sync" => Some(Call::Sync {
             table: TableGeneration(param("table-generation")?.parse().ok()?),
+            page: param("page")?.parse().ok()?,
+            pages: param("pages")?.parse().ok()?,
             entries: param("packages")?.lines().map(entry).collect::<Option<_>>()?,
         }),
         _ => None,
