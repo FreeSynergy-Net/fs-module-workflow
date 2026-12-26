@@ -35,6 +35,174 @@
         }
       ],
       "reads": "list"
+    },
+    {
+      "access": "write",
+      "activity": "Update",
+      "capability": "workflow.install",
+      "help": {
+        "text": "workflow.help.install",
+        "topic": "workflow-install"
+      },
+      "label": "workflow.cmd.install",
+      "object": "Workflow",
+      "params": [
+        {
+          "hint": "workflow.hint.kind",
+          "label": "workflow.param.kind",
+          "order": 1,
+          "path": "kind",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "hint": "workflow.hint.package",
+          "label": "workflow.param.package",
+          "order": 2,
+          "path": "package",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "hint": "workflow.hint.generation",
+          "label": "workflow.param.generation",
+          "order": 3,
+          "path": "generation",
+          "required": true,
+          "type": "number"
+        },
+        {
+          "hint": "workflow.hint.key",
+          "label": "workflow.param.key",
+          "order": 4,
+          "path": "key",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "hint": "workflow.hint.programs",
+          "label": "workflow.param.programs",
+          "order": 5,
+          "path": "programs",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "seat_only": true
+    },
+    {
+      "access": "write",
+      "activity": "Update",
+      "capability": "workflow.commit",
+      "help": {
+        "text": "workflow.help.commit",
+        "topic": "workflow-commit"
+      },
+      "label": "workflow.cmd.commit",
+      "object": "Workflow",
+      "params": [
+        {
+          "hint": "workflow.hint.kind",
+          "label": "workflow.param.kind",
+          "order": 1,
+          "path": "kind",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "hint": "workflow.hint.package",
+          "label": "workflow.param.package",
+          "order": 2,
+          "path": "package",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "hint": "workflow.hint.generation",
+          "label": "workflow.param.generation",
+          "order": 3,
+          "path": "generation",
+          "required": true,
+          "type": "number"
+        },
+        {
+          "hint": "workflow.hint.key",
+          "label": "workflow.param.key",
+          "order": 4,
+          "path": "key",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "seat_only": true
+    },
+    {
+      "access": "write",
+      "activity": "Update",
+      "capability": "workflow.uninstall",
+      "help": {
+        "text": "workflow.help.uninstall",
+        "topic": "workflow-uninstall"
+      },
+      "label": "workflow.cmd.uninstall",
+      "object": "Workflow",
+      "params": [
+        {
+          "hint": "workflow.hint.kind",
+          "label": "workflow.param.kind",
+          "order": 1,
+          "path": "kind",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "hint": "workflow.hint.package",
+          "label": "workflow.param.package",
+          "order": 2,
+          "path": "package",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "hint": "workflow.hint.generation",
+          "label": "workflow.param.generation",
+          "order": 3,
+          "path": "generation",
+          "required": true,
+          "type": "number"
+        }
+      ],
+      "seat_only": true
+    },
+    {
+      "access": "write",
+      "activity": "Update",
+      "capability": "workflow.sync",
+      "help": {
+        "text": "workflow.help.sync",
+        "topic": "workflow-sync"
+      },
+      "label": "workflow.cmd.sync",
+      "object": "Workflow",
+      "params": [
+        {
+          "hint": "workflow.hint.table-generation",
+          "label": "workflow.param.table-generation",
+          "order": 1,
+          "path": "table-generation",
+          "required": true,
+          "type": "number"
+        },
+        {
+          "hint": "workflow.hint.packages",
+          "label": "workflow.param.packages",
+          "order": 2,
+          "path": "packages",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "seat_only": true
     }
   ],
   "contract": "workflow",
