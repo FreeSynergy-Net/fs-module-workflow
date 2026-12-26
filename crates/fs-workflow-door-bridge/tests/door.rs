@@ -3,24 +3,22 @@
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use fs_core_connector::{Checker as _, ConnectionFacts};
+use fs_core_connector::ConnectionFacts;
 use fs_core_contract::names::HostName;
-use fs_core_contract::{Acting, BootId, ConnectionId, PeerFacts, Ticks, TicksSource};
-use fs_core_door_client::DoorClient;
+use fs_core_contract::{Acting, ConnectionId, PeerFacts};
+use fs_core_door_client::{DoorClient, Verified};
 use fs_core_door_service::{Decider, Declined, DoorKey, MintRequest, Minter};
+use fs_core_time::{BootId, Ticks, TicksSource};
 use fs_core_value::{CheckedName as _, PartyKind, PersonRef, Reference};
 use fs_workflow_act_handler::Gate;
-use fs_workflow_door_bridge::{KeepStamp, OwnerGate, Received};
+use fs_workflow_door_bridge::{Ordered, OwnerGate};
 use fs_workflow_runner::Origin as _;
 
 struct Clock(Mutex<Ticks>);
 
 impl TicksSource for Clock {
-    fn boot(&self) -> Option<BootId> {
-        BootId::parse("boot-1").ok()
-    }
-    fn now(&self) -> Option<Ticks> {
-        Some(*self.0.lock().unwrap())
+    fn read(&self) -> Option<(BootId, Ticks)> {
+        Some((BootId::parse("boot-1").ok()?, *self.0.lock().unwrap()))
     }
 }
 
@@ -59,12 +57,12 @@ fn person(id: &str) -> MintRequest {
 }
 
 /// Mints a stamp for `request` and reads it back through the door client of that connection, the way a host sees it.
-fn verified(request: &MintRequest) -> Received {
+fn verified(request: &MintRequest) -> Verified {
     seen(request, true)
 }
 
 /// The same; `hear` says whether the door client heard the door's epoch (without it writes stay closed).
-fn seen(request: &MintRequest, hear: bool) -> Received {
+fn seen(request: &MintRequest, hear: bool) -> Verified {
     let clock = Arc::new(Clock(Mutex::new(Ticks::since_boot(Duration::from_secs(
         200,
     )))));
@@ -95,9 +93,7 @@ fn seen(request: &MintRequest, hear: bool) -> Received {
         connection: request.connection,
         peer: peer(),
     };
-    KeepStamp(&door)
-        .check(&facts, Some(&signed))
-        .expect("verified")
+    door.verify(&facts, Some(&signed)).expect("verified")
 }
 
 #[test]
@@ -131,13 +127,13 @@ fn an_ai_acting_for_the_owner_is_refused_as_not_owner() {
     let call = verified(&request);
     let gate = OwnerGate::of(reference("person:a"));
     assert_eq!(gate.admits(&call), Err("not-owner"));
-    assert_eq!(call.principal(), reference("person:a"));
+    assert_eq!(Ordered(&call).principal(), reference("person:a"));
 }
 
 #[test]
 fn the_origin_of_a_run_is_the_principal_of_the_verified_call() {
     let call = verified(&person("person:a"));
-    assert_eq!(call.principal(), reference("person:a"));
+    assert_eq!(Ordered(&call).principal(), reference("person:a"));
 }
 
 #[test]

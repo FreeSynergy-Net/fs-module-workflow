@@ -15,7 +15,7 @@ use fs_core_door_client::{Ask, RunOf};
 use fs_core_value::{ModuleName, Reference};
 use fs_workflow_runner::{Link, Wire, WireError};
 
-use crate::Received;
+use crate::Ordered;
 
 /// Where the modules are: a stream to the socket of a module, and the name of the host that stamps are made for.
 pub trait Modules {
@@ -55,14 +55,14 @@ pub struct ModuleLink<S: Read + Write> {
     stamp: Signed,
 }
 
-impl<M: Modules, D: StampDoor> Wire<Received> for ModuleWire<M, D> {
+impl<'a, M: Modules, D: StampDoor> Wire<Ordered<'a>> for ModuleWire<M, D> {
     type Link = ModuleLink<M::Stream>;
 
     fn connect(
         &self,
         module: &ModuleName,
         run: &Reference,
-        origin: &Received,
+        origin: &Ordered<'a>,
     ) -> Result<Self::Link, WireError> {
         let (stream, audience) = self
             .modules
@@ -73,10 +73,7 @@ impl<M: Modules, D: StampDoor> Wire<Received> for ModuleWire<M, D> {
             audience,
             connection: client.connection(),
             delegated: None,
-            run: Some(RunOf {
-                run: run.clone(),
-                parent: origin.parent().clone(),
-            }),
+            run: Some(RunOf::new(run.clone(), origin.0.parent())),
         };
         let stamp = self
             .door

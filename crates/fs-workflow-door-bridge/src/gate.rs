@@ -1,10 +1,8 @@
 //! Pattern: Adapter – the door client's owner rule and write grant as the [`Gate`] of the Act path.
 
-use fs_core_door_client::OwnerRule;
+use fs_core_door_client::{OwnerRule, Verified};
 use fs_core_value::Reference;
 use fs_workflow_act_handler::Gate;
-
-use crate::Received;
 
 /// Only the owner of the installation, acting as themselves, and only while writes are open.
 #[derive(Clone, Debug)]
@@ -18,12 +16,9 @@ impl OwnerGate {
     }
 }
 
-impl Gate<Received> for OwnerGate {
-    fn admits(&self, call: &Received) -> Result<(), &'static str> {
-        self.0.check(call.verified()).map_err(|_| "not-owner")?;
-        call.verified()
-            .write()
-            .map(|_| ())
-            .map_err(|_| "writes-stopped")
+impl Gate<Verified> for OwnerGate {
+    fn admits(&self, call: &Verified) -> Result<(), &'static str> {
+        self.0.check(call).map_err(|_| "not-owner")?;
+        call.write().map(|_| ()).map_err(|_| "writes-stopped")
     }
 }

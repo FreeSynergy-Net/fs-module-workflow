@@ -12,18 +12,19 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use fs_core_command::{Command, CommandAnswer, Mode, ParamName, Target, WorkflowName};
-use fs_core_connector::{Accepted, Audit, ConnectionFacts, PeerLookup, Signed, accept, serve};
+use fs_core_connector::{Accepted, Audit, ConnectionFacts, PeerLookup, Signed, accept};
 use fs_core_contract::names::HostName;
-use fs_core_contract::{Acting, BootId, ConnectionId, PeerFacts, Ticks, TicksSource};
-use fs_core_door_client::DoorClient;
+use fs_core_contract::{Acting, ConnectionId, PeerFacts};
+use fs_core_door_client::{DoorClient, serve_host};
 use fs_core_door_service::{Decider, Declined, DoorKey, MintRequest, Minter};
 use fs_core_os::PeerError;
+use fs_core_time::{BootId, Ticks, TicksSource};
 use fs_core_value::{
     BasicValue as _, CheckedName as _, CommandWord, KindName, ModuleName, ObjectId, Reference,
 };
 use fs_workflow_act_client::{ActClient, ActStamps};
 use fs_workflow_act_handler::ActHandler;
-use fs_workflow_door_bridge::{KeepStamp, ModuleWire, OwnerGate, PlanInputs, Plans, RunStart};
+use fs_workflow_door_bridge::{ModuleWire, OwnerGate, PlanInputs, Plans, RunStart};
 use fs_workflow_runner::{
     ArgSource, CallStep, CommandDeclaration, CommandDeclarations, LogRefused, PlanDigest,
     RunHeader, RunLog, RunPlan, RunState, Runner, StepRecord,
@@ -34,11 +35,11 @@ pub const RUN: &str = "0193a5c0-7d3e-7000-8000-0000000000aa";
 pub struct Clock;
 
 impl TicksSource for Clock {
-    fn boot(&self) -> Option<BootId> {
-        BootId::parse("boot-1").ok()
-    }
-    fn now(&self) -> Option<Ticks> {
-        Some(Ticks::since_boot(Duration::from_secs(200)))
+    fn read(&self) -> Option<(BootId, Ticks)> {
+        Some((
+            BootId::parse("boot-1").ok()?,
+            Ticks::since_boot(Duration::from_secs(200)),
+        ))
     }
 }
 
@@ -218,7 +219,7 @@ pub fn call(who: &'static str, command: &Command) -> (CommandAnswer, Arc<Seen>) 
             RunStart::new(Table, &runner),
         );
         let mut stream = mine;
-        let _ = serve(&mut stream, &accepted, &KeepStamp(&door), &handler, &Quiet);
+        let _ = serve_host(&mut stream, &accepted, &door, &handler, &Quiet);
     });
     let stream = Mutex::new(Some(theirs));
     let client = ActClient::new(|| Ok(stream.lock().unwrap().take().unwrap()));

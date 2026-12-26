@@ -82,6 +82,6 @@ impl StampDoor for MintDoor {
             peer: peer(),
             connection: ask.connection,
         };
-        self.0.mint_run(&request, &run.parent, &Yes).ok()
+        self.0.mint_run(&request, run.parent(), &Yes).ok()
     }
 }
