@@ -8,13 +8,13 @@ use fs_core_command::{
 };
 use fs_core_connector::{Answer, Handler};
 use fs_core_value::{CheckedName as _, CommandWord, ModuleName};
-use fs_workflow_programs::{Bounds, Provenance};
+use fs_workflow_programs::{Bounds, Origin, Provenance};
 use fs_workflow_programs_handler::{Clock, ProgramsHandler, Seat};
 
 /// A verified call, as far as these rows need it: who is calling.
 struct Caller {
     package_host: bool,
-    via: &'static str,
+    origin: Origin,
 }
 
 struct Seats;
@@ -23,7 +23,11 @@ impl Seat<Caller> for Seats {
         call.package_host
     }
     fn provenance(&self, call: &Caller) -> Provenance {
-        Provenance(call.via.to_owned())
+        Provenance {
+            origin: call.origin,
+            seat: Some("packages".to_owned()),
+            principal: "person:owner".to_owned(),
+        }
     }
 }
 
@@ -36,7 +40,7 @@ impl Clock for Ticks {
 
 const HOST: Caller = Caller {
     package_host: true,
-    via: "seat",
+    origin: Origin::Machine,
 };
 const KEY: &str = "01920000-0000-7000-8000-000000000001";
 
@@ -133,7 +137,7 @@ fn another_seat_with_the_same_words_is_not_your_seat_and_nothing_changes() {
     let h = handler();
     let other = Caller {
         package_host: false,
-        via: "seat other",
+        origin: Origin::Machine,
     };
     assert_eq!(install(&h, &other, "a", "1", "alpha"), "not-your-seat");
     assert_eq!(commit(&h, "a", "1"), "unknown-stage");
@@ -255,7 +259,7 @@ fn the_provenance_of_a_job_behind_the_call_is_kept() {
     let h = handler();
     let job = Caller {
         package_host: true,
-        via: "job of ai actor helper",
+        origin: Origin::Ai,
     };
     assert_eq!(install(&h, &job, "a", "1", "alpha"), "accepted");
     assert_eq!(commit(&h, "a", "1"), "accepted");
@@ -266,7 +270,14 @@ fn the_provenance_of_a_job_behind_the_call_is_kept() {
         })
         .cloned()
     });
-    assert_eq!(kept, Some(Provenance("job of ai actor helper".to_owned())));
+    assert_eq!(
+        kept,
+        Some(Provenance {
+            origin: Origin::Ai,
+            seat: Some("packages".to_owned()),
+            principal: "person:owner".to_owned()
+        })
+    );
 }
 
 #[test]

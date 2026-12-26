@@ -2,8 +2,8 @@
 
 use fs_core_value::{CheckedName as _, ProgramName};
 use fs_workflow_programs::{
-    Answer, Bounds, Generation, Owner, ProgramTable, Provenance, Reason, StageKey, SyncEntry,
-    TableGeneration,
+    Answer, Bounds, Generation, Origin, Owner, ProgramTable, Provenance, Reason, StageKey,
+    SyncEntry, TableGeneration,
 };
 
 fn owner(kind: &str, package: &str) -> Owner {
@@ -19,7 +19,11 @@ fn program(name: &str) -> ProgramName {
     ProgramName::parse(name).expect("a plain name")
 }
 fn seat() -> Provenance {
-    Provenance("seat packages".to_owned())
+    Provenance {
+        origin: Origin::Machine,
+        seat: Some("packages".to_owned()),
+        principal: "person:owner".to_owned(),
+    }
 }
 const KEY: StageKey = StageKey([1; 16]);
 const OTHER_KEY: StageKey = StageKey([2; 16]);
@@ -317,7 +321,11 @@ fn a_package_removed_by_sync_cannot_come_back_with_a_lower_generation() {
 #[test]
 fn the_provenance_of_an_install_stays_visible() {
     let (mut table, a) = (ProgramTable::default(), owner("rpm", "a"));
-    let job = Provenance("job of ai actor helper, parent run stamp".to_owned());
+    let job = Provenance {
+        origin: Origin::Ai,
+        seat: Some("helper".to_owned()),
+        principal: "person:owner".to_owned(),
+    };
     assert_eq!(
         table.install(&a, Generation(1), KEY, &names(&["alpha"]), job.clone(), 0),
         Answer::Accepted

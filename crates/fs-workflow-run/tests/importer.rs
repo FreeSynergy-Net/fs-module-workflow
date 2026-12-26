@@ -241,3 +241,20 @@ fn only_the_install_push_may_write_for_into_a_shipped_layer() {
         );
     }
 }
+
+/// A role that says nothing about `for` never gets it (the default is the refusal), whatever else it may do.
+#[test]
+fn a_role_that_does_not_say_so_may_not_bind_a_program() {
+    struct Silent;
+    impl fs_workflow_run::WriterRole for Silent {
+        fn may_refresh_shipped(&self) -> Result<(), fs_kernel_interfaces::module::Refusal> {
+            Ok(())
+        }
+        fn may_write_own(&self) -> Result<(), fs_kernel_interfaces::module::Refusal> {
+            Ok(())
+        }
+    }
+    let store = MemoryStore::acting_as(who(Actor::Person)).under(Silent);
+    let refused = block_on(StoreImporter::over(&store).import(&[bound_layer("notes")]));
+    assert!(refused.is_err(), "a role without the word binds nothing");
+}

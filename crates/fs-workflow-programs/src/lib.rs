@@ -17,5 +17,5 @@ mod table;
 
 pub use answer::{Answer, Reason};
 pub use bounds::Bounds;
-pub use names::{Generation, Owner, Provenance, StageKey, TableGeneration};
+pub use names::{Generation, Origin, Owner, Provenance, StageKey, TableGeneration};
 pub use table::{ProgramTable, SyncEntry};

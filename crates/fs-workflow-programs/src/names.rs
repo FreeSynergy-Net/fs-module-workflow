@@ -19,6 +19,29 @@ pub struct TableGeneration(pub u64);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct StageKey(pub [u8; 16]);
 
-/// Who caused the install, kept beside the list: the person or AI actor of the job behind a run stamp, or the seat itself.
+/// The kind of actor that started the chain a push belongs to (as the door states it).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Origin {
+    /// A person.
+    Person,
+    /// An AI actor.
+    Ai,
+    /// A machine (a seat).
+    Machine,
+    /// A run (a chain that has its own origin recorded elsewhere).
+    Run,
+    /// A kind of actor this host does not know (the door grew one): kept as it is, never read as a known kind.
+    Unknown,
+}
+
+/// Who caused the install, kept beside the list: the kind of the first actor of the chain, the seat it held, and the person who is
+/// accountable (the principal). A typed value, never a text, so what reads it back reads fields.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Provenance(pub String);
+pub struct Provenance {
+    /// The kind of the first actor of the chain.
+    pub origin: Origin,
+    /// The seat that actor held, when it held one.
+    pub seat: Option<String>,
+    /// The person accountable, as the door's reference text.
+    pub principal: String,
+}

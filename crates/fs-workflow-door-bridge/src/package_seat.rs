@@ -3,7 +3,7 @@
 use fs_core_contract::Acting;
 use fs_core_contract::names::ParticipantName;
 use fs_core_door_client::Verified;
-use fs_workflow_programs::Provenance;
+use fs_workflow_programs::{Origin, Provenance};
 use fs_workflow_programs_handler::Seat;
 
 /// The seat the install push accepts. The name is data of the host (the seat record that the profile `seat.packages` names), never a
@@ -31,13 +31,17 @@ impl Seat<Verified> for PackageHostSeat {
     }
 
     fn provenance(&self, call: &Verified) -> Provenance {
-        let origin = call
-            .origin_seat()
-            .map_or_else(|| "no seat".to_owned(), ToString::to_string);
-        Provenance(format!(
-            "{:?} seat {origin} principal {}",
-            call.origin_acting(),
-            call.principal()
-        ))
+        let origin = match call.origin_acting() {
+            Acting::Person => Origin::Person,
+            Acting::Ai => Origin::Ai,
+            Acting::Machine => Origin::Machine,
+            Acting::Run => Origin::Run,
+            _ => Origin::Unknown,
+        };
+        Provenance {
+            origin,
+            seat: call.origin_seat().map(ToString::to_string),
+            principal: call.principal().to_string(),
+        }
     }
 }
