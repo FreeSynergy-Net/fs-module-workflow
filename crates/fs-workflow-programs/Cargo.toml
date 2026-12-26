@@ -1,0 +1,16 @@
+[package]
+name = "fs-workflow-programs"
+description = "The table of programs an installed package owns, as the package host pushes it: stage, commit, uninstall and a full sync, one owner per program, stale generations refused"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = ["freesynergy"]
+rust-version.workspace = true
+
+[lib]
+name = "fs_workflow_programs"
+
+# New parts depend on no fs-kernel-* and no fs-lib-* crate (the core page, rule 1). Pure logic: no clock, no storage, no wire.
+[dependencies]

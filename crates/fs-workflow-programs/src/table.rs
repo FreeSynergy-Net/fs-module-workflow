@@ -1,0 +1,229 @@
+//! The table itself: active lists, staged lists, tombstones and the highest table generation applied.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use crate::answer::{Answer, Reason};
+use crate::bounds::Bounds;
+use crate::names::{Generation, Owner, ProgramName, Provenance, StageKey, TableGeneration};
+
+#[derive(Debug, Clone)]
+struct Staged {
+    generation: Generation,
+    key: StageKey,
+    programs: BTreeSet<ProgramName>,
+    since: u64,
+    provenance: Provenance,
+}
+
+#[derive(Debug, Clone)]
+struct Active {
+    generation: Generation,
+    key: Option<StageKey>,
+    programs: BTreeSet<ProgramName>,
+    provenance: Provenance,
+}
+
+/// One entry of a full sync.
+#[derive(Debug, Clone)]
+pub struct SyncEntry {
+    pub owner: Owner,
+    pub generation: Generation,
+    pub programs: Vec<String>,
+}
+
+/// The programs of the installed packages, as pushed by the package host.
+#[derive(Debug, Clone, Default)]
+pub struct ProgramTable {
+    bounds: Bounds,
+    active: BTreeMap<Owner, Active>,
+    staged: BTreeMap<Owner, Staged>,
+    tombstones: BTreeMap<Owner, Generation>,
+    applied: Option<TableGeneration>,
+}
+
+impl ProgramTable {
+    /// An empty table with the given bounds.
+    #[must_use]
+    pub fn new(bounds: Bounds) -> Self {
+        Self {
+            bounds,
+            ..Self::default()
+        }
+    }
+
+    /// The highest generation this table knows for the owner: active or removed.
+    fn held(&self, owner: &Owner) -> Option<Generation> {
+        let active = self.active.get(owner).map(|entry| entry.generation);
+        let removed = self.tombstones.get(owner).copied();
+        active.max(removed)
+    }
+
+    fn read_programs(&self, names: &[String]) -> Result<BTreeSet<ProgramName>, Reason> {
+        if names.len() > self.bounds.programs_per_package {
+            return Err(Reason::Bound);
+        }
+        names
+            .iter()
+            .map(|name| ProgramName::read(name, self.bounds.name_length).map_err(|_| Reason::Bound))
+            .collect()
+    }
+
+    /// The owner that holds the program in an active or staged list, other than `except`.
+    fn holder_other_than(&self, name: &ProgramName, except: &[&Owner]) -> bool {
+        let active = self
+            .active
+            .iter()
+            .any(|(owner, entry)| !except.contains(&owner) && entry.programs.contains(name));
+        let staged = self
+            .staged
+            .iter()
+            .any(|(owner, entry)| !except.contains(&owner) && entry.programs.contains(name));
+        active || staged
+    }
+
+    /// Stages the list; it is not active before [`Self::commit`]. The same generation and key again changes nothing.
+    pub fn install(
+        &mut self,
+        owner: &Owner,
+        generation: Generation,
+        key: StageKey,
+        programs: &[String],
+        provenance: Provenance,
+        now: u64,
+    ) -> Answer {
+        let programs = match self.read_programs(programs) {
+            Ok(programs) => programs,
+            Err(reason) => return Answer::Refused(reason),
+        };
+        if self.held(owner).is_some_and(|held| generation < held) {
+            return Answer::Refused(Reason::Stale);
+        }
+        if self
+            .staged
+            .get(owner)
+            .is_some_and(|staged| staged.generation == generation && staged.key == key)
+        {
+            return Answer::Accepted;
+        }
+        if programs.iter().any(|name| self.holder_other_than(name, &[owner])) {
+            return Answer::Refused(Reason::Owned);
+        }
+        self.staged.insert(
+            owner.clone(),
+            Staged { generation, key, programs, since: now, provenance },
+        );
+        Answer::Accepted
+    }
+
+    /// Makes the staged list of exactly this generation and key active. Again with the committed pair changes nothing.
+    pub fn commit(&mut self, owner: &Owner, generation: Generation, key: StageKey) -> Answer {
+        if self.held(owner).is_some_and(|held| generation < held) {
+            return Answer::Refused(Reason::Stale);
+        }
+        let matches = self
+            .staged
+            .get(owner)
+            .is_some_and(|staged| staged.generation == generation && staged.key == key);
+        if !matches {
+            let again = self
+                .active
+                .get(owner)
+                .is_some_and(|entry| entry.generation == generation && entry.key == Some(key));
+            return if again { Answer::Accepted } else { Answer::Refused(Reason::UnknownStage) };
+        }
+        if let Some(staged) = self.staged.remove(owner) {
+            self.active.insert(
+                owner.clone(),
+                Active {
+                    generation,
+                    key: Some(key),
+                    programs: staged.programs,
+                    provenance: staged.provenance,
+                },
+            );
+        }
+        Answer::Accepted
+    }
+
+    /// Removes the staged and the active list when the generation is not lower than the one held; leaves a tombstone.
+    pub fn uninstall(&mut self, owner: &Owner, generation: Generation) -> Answer {
+        if self.held(owner).is_some_and(|held| generation < held) {
+            return Answer::Refused(Reason::Stale);
+        }
+        let had_active = self.active.remove(owner).is_some();
+        let had_staged = self.staged.remove(owner).is_some();
+        if had_active || had_staged {
+            let kept = self.tombstones.get(owner).copied().max(Some(generation));
+            if let Some(kept) = kept {
+                self.tombstones.insert(owner.clone(), kept);
+            }
+        }
+        Answer::Accepted
+    }
+
+    /// Replaces the whole table. Checked whole first: a stale table or entry, a bound, or a program two owners claim refuses all.
+    pub fn sync(
+        &mut self,
+        table_generation: TableGeneration,
+        entries: &[SyncEntry],
+        provenance: &Provenance,
+    ) -> Answer {
+        if self.applied.is_some_and(|applied| table_generation < applied) {
+            return Answer::Refused(Reason::Stale);
+        }
+        let mut checked = Vec::with_capacity(entries.len());
+        let mut claimed: BTreeMap<ProgramName, &Owner> = BTreeMap::new();
+        for entry in entries {
+            if self.held(&entry.owner).is_some_and(|held| entry.generation < held) {
+                return Answer::Refused(Reason::Stale);
+            }
+            let programs = match self.read_programs(&entry.programs) {
+                Ok(programs) => programs,
+                Err(reason) => return Answer::Refused(reason),
+            };
+            for name in &programs {
+                if claimed.insert(name.clone(), &entry.owner).is_some_and(|other| other != &entry.owner) {
+                    return Answer::Refused(Reason::Owned);
+                }
+            }
+            checked.push((&entry.owner, entry.generation, programs));
+        }
+        let removed: Vec<(Owner, Generation)> = self
+            .active
+            .iter()
+            .filter(|(owner, _)| !checked.iter().any(|(named, _, _)| named == owner))
+            .map(|(owner, entry)| (owner.clone(), entry.generation))
+            .collect();
+        for (owner, generation) in removed {
+            self.tombstones.insert(owner, generation);
+        }
+        self.active.clear();
+        self.staged.clear();
+        for (owner, generation, programs) in checked {
+            self.active.insert(
+                owner.clone(),
+                Active { generation, key: None, programs, provenance: provenance.clone() },
+            );
+        }
+        self.applied = Some(table_generation);
+        Answer::Accepted
+    }
+
+    /// Drops staged lists older than the stage bound.
+    pub fn expire(&mut self, now: u64) {
+        let bound = self.bounds.stage_seconds;
+        self.staged.retain(|_, staged| now.saturating_sub(staged.since) < bound);
+    }
+
+    /// The owner of the program when it is in an ACTIVE list; a staged list never counts.
+    #[must_use]
+    pub fn active_owner(&self, name: &ProgramName) -> Option<&Owner> {
+        self.active.iter().find(|(_, entry)| entry.programs.contains(name)).map(|(owner, _)| owner)
+    }
+
+    /// Who caused the active list of the owner (kept so an AI-started install stays visible).
+    #[must_use]
+    pub fn provenance(&self, owner: &Owner) -> Option<&Provenance> {
+        self.active.get(owner).map(|entry| &entry.provenance)
+    }
+}
