@@ -5,7 +5,7 @@
 
 mod module_side;
 
-pub use module_side::{MintDoor, Mods};
+pub use module_side::{Mods, door_socket};
 
 use std::os::unix::net::UnixStream;
 use std::sync::{Arc, Mutex};
@@ -24,7 +24,7 @@ use fs_core_value::{
 };
 use fs_workflow_act_client::{ActClient, ActStamps};
 use fs_workflow_act_handler::ActHandler;
-use fs_workflow_door_bridge::{ModuleWire, OwnerGate, PlanInputs, Plans, RunStart};
+use fs_workflow_door_bridge::{ModuleWire, OwnerGate, PlanInputs, Plans, RunStart, SocketDoor};
 use fs_workflow_runner::{
     ArgSource, CallStep, CommandDeclaration, CommandDeclarations, LogRefused, PlanDigest,
     RunHeader, RunLog, RunPlan, RunState, Runner, StepRecord,
@@ -210,7 +210,7 @@ pub fn call(who: &'static str, command: &Command) -> (CommandAnswer, Arc<Seen>) 
                 seen: on_host.clone(),
                 key,
             },
-            MintDoor(host_minter),
+            SocketDoor::new(door_socket(host_minter)),
         );
         let runner = Runner::new(wire, World(on_host.clone()), World(on_host));
         let handler = ActHandler::new(

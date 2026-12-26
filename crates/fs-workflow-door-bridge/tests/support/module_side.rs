@@ -4,15 +4,15 @@ use std::os::unix::net::UnixStream;
 use std::sync::Arc;
 
 use fs_core_command::{CommandAnswer, Target, decode, encode_answer};
-use fs_core_connector::{Accepted, Answer, Handler, Signed, accept};
-use fs_core_contract::Acting;
+use fs_core_connector::{Accepted, Answer, Handler, accept};
 use fs_core_contract::names::{HostName, ParticipantName};
-use fs_core_door_client::{Ask, DoorClient, Verified, serve_host};
-use fs_core_door_service::{MintRequest, Minter};
-use fs_core_value::{BasicValue as _, CheckedName as _, ModuleName, ObjectId};
-use fs_workflow_door_bridge::{Modules, StampDoor};
+use fs_core_contract::{Acting, PeerFacts};
+use fs_core_door_client::{DoorClient, Verified, serve_host};
+use fs_core_door_service::{Minter, Seated, Seats, serve_door};
+use fs_core_value::{BasicValue as _, CheckedName as _, ModuleName, ObjectId, Reference};
+use fs_workflow_door_bridge::Modules;
 
-use super::{Clock, Quiet, RUN, Same, Seen, Yes, peer};
+use super::{Clock, Quiet, RUN, Same, Seen, Yes};
 
 /// The module of a step: it verifies the stamp of the call itself, with its own door client, and notes who called.
 pub struct ModuleHandler(Arc<Seen>);
@@ -64,24 +64,33 @@ impl Modules for Mods {
     }
 }
 
-/// The door of the test for the host: the REAL minter makes the run stamp, taking the principal from the parent stamp.
-pub struct MintDoor(pub Arc<Minter>);
+/// The seat table of the test door: the one process that asks, the workflow host, is seated under the name its stamps are made for.
+pub struct HostSeats;
 
-impl StampDoor for MintDoor {
-    fn run_stamp(&self, ask: &Ask) -> Option<Signed> {
-        let run = ask.run.as_ref()?;
-        let request = MintRequest {
-            caller: run.run.clone(),
+impl Seats for HostSeats {
+    fn seat_of(&self, _peer: &PeerFacts) -> Option<Seated> {
+        Some(Seated {
+            caller: Reference::parse("urn:uuid:0192f5a0-7b1c-7cde-8f00-00000000f001").unwrap(),
             acting: Acting::Machine,
-            // the asker is the workflow host: the seat the door measured for it is the name the parent stamp was made for
             seat: Some(ParticipantName::parse("host-x").unwrap()),
-            delegated: None,
-            audience: ask.audience.clone(),
             home: None,
             principal: None,
-            peer: peer(),
-            connection: ask.connection,
-        };
-        self.0.mint_run(&request, run.parent(), &Yes).ok()
+        })
+    }
+}
+
+/// The door's socket of the test: every open starts the REAL door service (`serve_door`: the door measures the asker, the real minter
+/// makes the run stamp from the parent stamp).
+pub fn door_socket(minter: Arc<Minter>) -> impl Fn() -> std::io::Result<UnixStream> {
+    move || {
+        let (mine, theirs) = UnixStream::pair()?;
+        let accepted: Accepted =
+            accept(&mine, &Same).map_err(|_| std::io::Error::other("accept refused"))?;
+        let minter = minter.clone();
+        std::thread::spawn(move || {
+            let mut stream = mine;
+            let _ = serve_door(&mut stream, &accepted, &minter, &HostSeats, &Yes, &Quiet);
+        });
+        Ok(theirs)
     }
 }
