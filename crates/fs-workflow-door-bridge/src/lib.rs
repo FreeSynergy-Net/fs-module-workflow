@@ -27,4 +27,4 @@ pub use ordered::Ordered;
 pub use package_host::{PackageHost, Told};
 pub use package_seat::PackageHostSeat;
 pub use socket_door::SocketDoor;
-pub use start::{PlanInputs, Plans, RunStart};
+pub use start::{Installed, PROGRAM_NOT_INSTALLED, PlanInputs, Plans, RunStart, check_installed};

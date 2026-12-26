@@ -24,6 +24,11 @@ impl<S, C> ProgramsHandler<S, C> {
         Self { seat, clock, table: Mutex::new(ProgramTable::new(bounds)) }
     }
 
+    /// Whether the program is in an ACTIVE list.
+    pub fn is_active(&self, program: &fs_core_value::ProgramName) -> bool {
+        self.with_table(|table| table.active_owner(program).is_some())
+    }
+
     /// Reads the table (a test, or the run start asking the active list).
     pub fn with_table<R>(&self, read_it: impl FnOnce(&ProgramTable) -> R) -> R {
         let table = self.table.lock().unwrap_or_else(std::sync::PoisonError::into_inner);

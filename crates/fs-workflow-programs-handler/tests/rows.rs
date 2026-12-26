@@ -33,7 +33,7 @@ impl Clock for Ticks {
 }
 
 const HOST: Caller = Caller { package_host: true, via: "seat" };
-const KEY: &str = "0102030405060708090a0b0c0d0e0f10";
+const KEY: &str = "01920000-0000-7000-8000-000000000001";
 
 fn handler() -> ProgramsHandler<Seats, Ticks> {
     ProgramsHandler::new(Seats, Ticks(Rc::new(Cell::new(0))), Bounds::default())

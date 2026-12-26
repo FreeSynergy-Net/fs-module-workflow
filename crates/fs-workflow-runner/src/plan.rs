@@ -2,7 +2,7 @@
 
 use fs_core_command::ParamName;
 use fs_core_command::WorkflowName;
-use fs_core_value::{CommandWord, ModuleName};
+use fs_core_value::{CommandWord, ModuleName, ProgramName};
 
 /// The most steps of one plan.
 pub const MAX_STEPS: usize = 16;
@@ -62,6 +62,7 @@ pub struct RunPlan {
     workflow: WorkflowName,
     digest: PlanDigest,
     steps: Vec<CallStep>,
+    program: Option<ProgramName>,
 }
 
 impl RunPlan {
@@ -84,7 +85,22 @@ impl RunPlan {
             workflow,
             digest,
             steps,
+            program: None,
         })
+    }
+
+    /// The same plan, bound to the program of an installed package (the `for` of the workflow): it runs only while that program is
+    /// in the ACTIVE list of the host.
+    #[must_use]
+    pub fn for_program(mut self, program: ProgramName) -> Self {
+        self.program = Some(program);
+        self
+    }
+
+    /// The program the plan is bound to, if any.
+    #[must_use]
+    pub const fn program(&self) -> Option<&ProgramName> {
+        self.program.as_ref()
     }
 
     /// The workflow.

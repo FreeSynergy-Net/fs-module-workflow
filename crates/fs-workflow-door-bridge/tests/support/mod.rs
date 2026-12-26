@@ -118,6 +118,15 @@ impl CommandDeclarations for World {
     }
 }
 
+/// Every program counts as installed in these rows (the plans here are bound to none).
+pub struct Everything;
+
+impl fs_workflow_door_bridge::Installed for Everything {
+    fn is_active(&self, _program: &fs_core_value::ProgramName) -> bool {
+        true
+    }
+}
+
 pub struct Table;
 
 impl Plans for Table {
@@ -216,7 +225,7 @@ pub fn call(who: &'static str, command: &Command) -> (CommandAnswer, Arc<Seen>) 
         let handler = ActHandler::new(
             OwnerGate::of(reference("person:a")),
             PlanInputs(Table),
-            RunStart::new(Table, &runner),
+            RunStart::new(Table, Everything, &runner),
         );
         let mut stream = mine;
         let _ = serve_host(&mut stream, &accepted, &door, &handler, &Quiet);

@@ -1,7 +1,7 @@
 //! Pattern: Adapter – the parameters of a call as the typed values of the table. Anything that does not read is `bad-call`.
 
 use fs_core_command::{Command, Mode, Target};
-use fs_core_value::check_kebab;
+use fs_core_value::{BasicValue as _, ObjectId, check_kebab};
 use fs_workflow_programs::{Generation, Owner, StageKey, SyncEntry, TableGeneration};
 
 /// The module whose words these are.
@@ -55,16 +55,9 @@ fn split(text: &str) -> Vec<String> {
     text.split(',').filter(|name| !name.is_empty()).map(str::to_owned).collect()
 }
 
-/// A key is 32 hex digits (128 bits).
+/// A key is an `ObjectId` (UUID v7, hyphenated text), a checked core value.
 fn key(text: &str) -> Option<StageKey> {
-    if text.len() != 32 {
-        return None;
-    }
-    let mut bytes = [0_u8; 16];
-    for (at, byte) in bytes.iter_mut().enumerate() {
-        *byte = u8::from_str_radix(text.get(at * 2..at * 2 + 2)?, 16).ok()?;
-    }
-    Some(StageKey(bytes))
+    ObjectId::parse(text).ok().map(|id| StageKey(*id.as_bytes()))
 }
 
 /// One line of a sync: `kind TAB package TAB generation TAB programs`.
