@@ -1,7 +1,8 @@
 //! Rows of the program table: the rules of the contract between the package host and the workflow host.
 
+use fs_core_value::{CheckedName as _, ProgramName};
 use fs_workflow_programs::{
-    Answer, Bounds, Generation, Owner, ProgramName, ProgramTable, Provenance, Reason, StageKey, SyncEntry, TableGeneration,
+    Answer, Bounds, Generation, Owner, ProgramTable, Provenance, Reason, StageKey, SyncEntry, TableGeneration,
 };
 
 fn owner(kind: &str, package: &str) -> Owner {
@@ -11,7 +12,7 @@ fn names(list: &[&str]) -> Vec<String> {
     list.iter().map(|name| (*name).to_owned()).collect()
 }
 fn program(name: &str) -> ProgramName {
-    ProgramName::read(name, 64).expect("a plain name")
+    ProgramName::parse(name).expect("a plain name")
 }
 fn seat() -> Provenance {
     Provenance("seat packages".to_owned())
@@ -114,9 +115,9 @@ fn a_replace_of_the_same_owner_may_keep_its_own_programs() {
 
 #[test]
 fn too_many_programs_or_a_bad_name_is_a_bound() {
-    let mut table = ProgramTable::new(Bounds { programs_per_package: 2, name_length: 8, stage_seconds: 10 });
+    let mut table = ProgramTable::new(Bounds { programs_per_package: 2, stage_seconds: 10 });
     let a = owner("rpm", "a");
-    for bad in [names(&["a", "b", "c"]), names(&["Alpha"]), names(&[""]), names(&["waytoolongname"])] {
+    for bad in [names(&["a", "b", "c"]), names(&["Alpha"]), names(&[""]), names(&["a-name-of-more-than-thirty-two-bytes"]), names(&["fs-prefixed"])] {
         assert_eq!(table.install(&a, Generation(1), KEY, &bad, seat(), 0), Answer::Refused(Reason::Bound));
     }
 }

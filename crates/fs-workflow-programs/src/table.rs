@@ -4,7 +4,9 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::answer::{Answer, Reason};
 use crate::bounds::Bounds;
-use crate::names::{Generation, Owner, ProgramName, Provenance, StageKey, TableGeneration};
+use fs_core_value::{CheckedName as _, ProgramName};
+
+use crate::names::{Generation, Owner, Provenance, StageKey, TableGeneration};
 
 #[derive(Debug, Clone)]
 struct Staged {
@@ -64,7 +66,7 @@ impl ProgramTable {
         }
         names
             .iter()
-            .map(|name| ProgramName::read(name, self.bounds.name_length).map_err(|_| Reason::Bound))
+            .map(|name| ProgramName::parse(name).map_err(|_| Reason::Bound))
             .collect()
     }
 
