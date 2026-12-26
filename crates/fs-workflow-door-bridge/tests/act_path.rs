@@ -17,9 +17,14 @@ fn the_owner_starts_a_workflow_and_the_run_is_an_object_the_module_was_called_fo
         &act("object.create.direct", &[("title", "Buy milk")]),
     );
     assert_eq!(answer, CommandAnswer::Object(ObjectId::parse(RUN).unwrap()));
+    // the module verified the stamp itself: the caller is the RUN (its reference), it acts as a run, the principal is the owner
     assert_eq!(
-        *seen.connected.lock().unwrap(),
-        [("tasks".to_owned(), "person:a".to_owned())]
+        *seen.callers.lock().unwrap(),
+        [(
+            format!("urn:uuid:{RUN}"),
+            "person:a".to_owned(),
+            fs_core_contract::Acting::Run
+        )]
     );
     assert_eq!(
         *seen.sent.lock().unwrap(),

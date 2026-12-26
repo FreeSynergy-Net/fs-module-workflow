@@ -108,6 +108,7 @@ impl Origin for Call {
 #[derive(Default)]
 pub struct Shared {
     pub connected: RefCell<Vec<(String, String)>>,
+    pub runs: RefCell<Vec<String>>,
     pub sent: RefCell<Vec<String>>,
     pub params: RefCell<Vec<Vec<(String, String)>>>,
     pub refuse: &'static [&'static str],
@@ -130,17 +131,23 @@ impl Line {
 
 pub struct Open(pub Rc<Shared>);
 
-impl Wire for Line {
+impl Wire<Call> for Line {
     type Link = Open;
 
-    fn connect(&self, module: &ModuleName, principal: &Reference) -> Result<Open, WireError> {
+    fn connect(
+        &self,
+        module: &ModuleName,
+        run: &Reference,
+        origin: &Call,
+    ) -> Result<Open, WireError> {
         if self.0.no_connection {
             return Err(WireError("no-connection"));
         }
         self.0
             .connected
             .borrow_mut()
-            .push((module.to_string(), principal.canonical()));
+            .push((module.to_string(), origin.principal().canonical()));
+        self.0.runs.borrow_mut().push(run.canonical());
         Ok(Open(self.0.clone()))
     }
 }

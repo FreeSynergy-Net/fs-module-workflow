@@ -5,7 +5,7 @@ use std::io::{Read, Write};
 use fs_core_command::{Command, CommandAnswer, decode_answer, encode};
 use fs_core_connector::{CallError, Client, Signed};
 
-use crate::answers::{BAD_ANSWER, NO_STAMP, REFUSED, UNREACHABLE, refused};
+use crate::answers::{BAD_ANSWER, COMMAND_BAD, NO_STAMP, REFUSED, UNREACHABLE, refused};
 
 /// Where the stamp of a connection comes from (the door side; the client never makes one).
 pub trait ActStamps {
@@ -40,7 +40,7 @@ impl<S: Read + Write, F: Fn() -> std::io::Result<S>> ActClient<F> {
             return refused(NO_STAMP);
         };
         let Ok(body) = encode(command) else {
-            return refused(BAD_ANSWER);
+            return refused(COMMAND_BAD);
         };
         match client.call(Some(stamp), body) {
             Ok(bytes) => decode_answer(&bytes).unwrap_or_else(|_| refused(BAD_ANSWER)),

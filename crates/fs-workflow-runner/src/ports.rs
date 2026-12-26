@@ -17,17 +17,22 @@ pub trait Origin {
 }
 
 /// The connections of the workflow host to the modules. A stamp belongs to ONE connection and its peer, and a host never passes a
-/// caller's stamp on: the host asks the door once per connection for its OWN stamp (acting = run, principal = the person), so the
-/// stamp lives in the connection and never in the runner.
-pub trait Wire {
+/// caller's stamp on: the host asks the door once per connection for its OWN stamp (acting = run, the principal taken by the door from
+/// the stamp of the verified call the run starts from, `origin`), so the stamp lives in the connection and never in the runner.
+pub trait Wire<O> {
     /// The open connection to one module.
     type Link: Link;
 
-    /// Opens the connection to `module` for a run ordered by `principal`.
+    /// Opens the connection to `module` for the run `run`, which starts from the verified call `origin`.
     ///
     /// # Errors
     /// [`WireError`] when the door or the module gave no connection.
-    fn connect(&self, module: &ModuleName, principal: &Reference) -> Result<Self::Link, WireError>;
+    fn connect(
+        &self,
+        module: &ModuleName,
+        run: &Reference,
+        origin: &O,
+    ) -> Result<Self::Link, WireError>;
 }
 
 /// One open connection to a module.

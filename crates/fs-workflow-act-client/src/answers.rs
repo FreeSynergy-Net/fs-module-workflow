@@ -8,6 +8,8 @@ pub const NO_STAMP: &str = "act-no-stamp";
 pub const UNREACHABLE: &str = "act-unreachable";
 /// The host refused the call (the one equal refusal).
 pub const REFUSED: &str = "act-refused";
+/// The command could not be written in its canonical form (too long or too many parameters): nothing was sent.
+pub const COMMAND_BAD: &str = "act-command-bad";
 /// The host's answer is not an answer of the command format.
 pub const BAD_ANSWER: &str = "act-answer-bad";
 

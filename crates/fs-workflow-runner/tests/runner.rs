@@ -84,3 +84,15 @@ fn two_steps_run_in_order_and_each_leaves_its_record() {
         [(1, RunState::Running), (2, RunState::Done)]
     );
 }
+
+#[test]
+fn the_wire_is_told_the_run_as_the_reference_of_the_header_object() {
+    let r = runner(Line::default(), Log::default(), BOTH);
+    let p = plan(vec![step("create", vec![]), step("link", vec![])]);
+    r.run(&Call("person:a"), &p, &start(&[], false))
+        .expect("runs");
+    assert_eq!(
+        *r.wire().seen().runs.borrow(),
+        ["urn:uuid:0193a5c0-7d3e-7000-8000-0000000000aa"]
+    );
+}

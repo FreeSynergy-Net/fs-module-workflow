@@ -1,7 +1,7 @@
 //! Pattern: Facade over the Interpreter – the one object a host starts a run through; it holds no rights and no state.
 
 use fs_core_command::{Command, CommandAnswer, Mode, ParamName, Target};
-use fs_core_value::{ModuleName, ObjectId};
+use fs_core_value::{ModuleName, ObjectId, Reference};
 use fs_workflow_act::ActStart;
 
 use crate::{
@@ -93,7 +93,7 @@ impl<W, L: RunLog, D: CommandDeclarations> Runner<W, L, D> {
         start: &ActStart,
     ) -> Result<RunReport, StartRefused>
     where
-        W: Wire,
+        W: Wire<O>,
     {
         let commands = self.commands(plan, start)?;
         let principal = call.principal();
@@ -106,11 +106,12 @@ impl<W, L: RunLog, D: CommandDeclarations> Runner<W, L, D> {
             .log
             .begin(&header)
             .map_err(|refused| StartRefused::Log(refused.0))?;
+        let run_ref = Reference::parse(&format!("urn:uuid:{run}")).ok();
         let mut links: Vec<(ModuleName, W::Link)> = Vec::new();
         let last = commands.len();
         for (index, (step, command)) in plan.steps().iter().zip(&commands).enumerate() {
             let answered = self
-                .link_for(&mut links, &step.module, &principal)
+                .link_for(&mut links, &step.module, run_ref.as_ref(), call)
                 .and_then(|link| link.send(command));
             let (outcome, stop) = match answered {
                 Ok(CommandAnswer::Refused(refusal)) => {
@@ -144,19 +145,21 @@ impl<W, L: RunLog, D: CommandDeclarations> Runner<W, L, D> {
     }
 
     /// The open connection to `module`, opened once per run.
-    fn link_for<'a>(
+    fn link_for<'a, O>(
         &self,
         links: &'a mut Vec<(ModuleName, W::Link)>,
         module: &ModuleName,
-        principal: &fs_core_value::Reference,
+        run: Option<&Reference>,
+        origin: &O,
     ) -> Result<&'a W::Link, WireError>
     where
-        W: Wire,
+        W: Wire<O>,
     {
         if let Some(at) = links.iter().position(|(name, _)| name == module) {
             return Ok(&links[at].1);
         }
-        let link = self.wire.connect(module, principal)?;
+        let run = run.ok_or(WireError("run-reference-bad"))?;
+        let link = self.wire.connect(module, run, origin)?;
         links.push((module.clone(), link));
         Ok(&links[links.len() - 1].1)
     }

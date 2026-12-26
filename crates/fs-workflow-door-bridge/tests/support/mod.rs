@@ -3,15 +3,19 @@
 #![cfg(unix)]
 #![allow(dead_code)]
 
+mod module_side;
+
+pub use module_side::{MintDoor, Mods};
+
 use std::os::unix::net::UnixStream;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use fs_core_command::{Command, CommandAnswer, Mode, ParamName, Target, WorkflowName};
-use fs_core_connector::{Accepted, Audit, ConnectionFacts, PeerLookup, Signed, accept};
+use fs_core_connector::{Accepted, Audit, ConnectionFacts, PeerLookup, Signed, accept, serve};
 use fs_core_contract::names::HostName;
 use fs_core_contract::{Acting, BootId, ConnectionId, PeerFacts, Ticks, TicksSource};
-use fs_core_door_client::{DoorClient, serve_host};
+use fs_core_door_client::DoorClient;
 use fs_core_door_service::{Decider, Declined, DoorKey, MintRequest, Minter};
 use fs_core_os::PeerError;
 use fs_core_value::{
@@ -19,10 +23,10 @@ use fs_core_value::{
 };
 use fs_workflow_act_client::{ActClient, ActStamps};
 use fs_workflow_act_handler::ActHandler;
-use fs_workflow_door_bridge::{OwnerGate, PlanInputs, Plans, RunStart};
+use fs_workflow_door_bridge::{KeepStamp, ModuleWire, OwnerGate, PlanInputs, Plans, RunStart};
 use fs_workflow_runner::{
-    ArgSource, CallStep, CommandDeclaration, CommandDeclarations, Link, LogRefused, PlanDigest,
-    RunHeader, RunLog, RunPlan, RunState, Runner, StepRecord, Wire, WireError,
+    ArgSource, CallStep, CommandDeclaration, CommandDeclarations, LogRefused, PlanDigest,
+    RunHeader, RunLog, RunPlan, RunState, Runner, StepRecord,
 };
 
 pub const RUN: &str = "0193a5c0-7d3e-7000-8000-0000000000aa";
@@ -78,42 +82,14 @@ pub type Params = Vec<(String, String)>;
 /// What the fake module side and the fake log saw.
 #[derive(Default)]
 pub struct Seen {
-    pub connected: Mutex<Vec<(String, String)>>,
+    /// What the module saw of each call: the caller, the principal and how it acts.
+    pub callers: Mutex<Vec<(String, String, Acting)>>,
     pub sent: Mutex<Vec<(String, Params)>>,
     pub headers: Mutex<Vec<RunHeader>>,
     pub steps: Mutex<Vec<(u32, RunState)>>,
 }
 
-pub struct World(Arc<Seen>);
-
-pub struct Open(Arc<Seen>);
-
-impl Wire for World {
-    type Link = Open;
-    fn connect(&self, module: &ModuleName, principal: &Reference) -> Result<Open, WireError> {
-        self.0
-            .connected
-            .lock()
-            .unwrap()
-            .push((module.to_string(), principal.canonical()));
-        Ok(Open(self.0.clone()))
-    }
-}
-
-impl Link for Open {
-    fn send(&self, command: &Command) -> Result<CommandAnswer, WireError> {
-        let Target::Word { word, .. } = command.target() else {
-            return Err(WireError("not-a-word"));
-        };
-        let params = command
-            .params()
-            .iter()
-            .map(|(n, v)| (n.to_string(), v.clone()))
-            .collect();
-        self.0.sent.lock().unwrap().push((word.to_string(), params));
-        Ok(CommandAnswer::Object(ObjectId::parse(RUN).unwrap()))
-    }
-}
+pub struct World(pub Arc<Seen>);
 
 impl RunLog for World {
     fn begin(&self, header: &RunHeader) -> Result<ObjectId, LogRefused> {
@@ -176,7 +152,7 @@ pub fn act(workflow: &str, params: &[(&str, &str)]) -> Command {
 
 /// The door of the test: mints the stamp of the connection it is asked for, for `who`.
 pub struct Door {
-    minter: Minter,
+    minter: Arc<Minter>,
     who: &'static str,
 }
 
@@ -206,13 +182,15 @@ pub fn call(who: &'static str, command: &Command) -> (CommandAnswer, Arc<Seen>) 
         std::os::unix::fs::PermissionsExt::from_mode(0o700),
     )
     .unwrap();
-    let minter = Minter::new(
-        DoorKey::create(dir.path()).unwrap(),
-        Arc::new(Clock),
-        Duration::from_secs(300),
-        3,
-    )
-    .unwrap();
+    let minter = Arc::new(
+        Minter::new(
+            DoorKey::create(dir.path()).unwrap(),
+            Arc::new(Clock),
+            Duration::from_secs(300),
+            3,
+        )
+        .unwrap(),
+    );
     let seen = Arc::new(Seen::default());
     let (mine, theirs) = UnixStream::pair().unwrap();
     let accepted: Accepted = accept(&mine, &Same).unwrap();
@@ -223,19 +201,24 @@ pub fn call(who: &'static str, command: &Command) -> (CommandAnswer, Arc<Seen>) 
     );
     door.hear_epoch(&minter.announce_epoch().unwrap()).unwrap();
     let on_host = seen.clone();
+    let host_minter = minter.clone();
+    let key = DoorKey::load(dir.path()).unwrap();
     let server = std::thread::spawn(move || {
-        let runner = Runner::new(
-            World(on_host.clone()),
-            World(on_host.clone()),
-            World(on_host),
+        let wire = ModuleWire::new(
+            Mods {
+                seen: on_host.clone(),
+                key,
+            },
+            MintDoor(host_minter),
         );
+        let runner = Runner::new(wire, World(on_host.clone()), World(on_host));
         let handler = ActHandler::new(
             OwnerGate::of(reference("person:a")),
             PlanInputs(Table),
             RunStart::new(Table, &runner),
         );
         let mut stream = mine;
-        let _ = serve_host(&mut stream, &accepted, &door, &handler, &Quiet);
+        let _ = serve(&mut stream, &accepted, &KeepStamp(&door), &handler, &Quiet);
     });
     let stream = Mutex::new(Some(theirs));
     let client = ActClient::new(|| Ok(stream.lock().unwrap().take().unwrap()));

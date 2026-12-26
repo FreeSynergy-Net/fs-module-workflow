@@ -16,15 +16,15 @@ name = "fs_workflow_door_bridge"
 [dependencies]
 fs-workflow-act-handler = { version = "0.5.0", path = "../fs-workflow-act-handler" }
 fs-workflow-runner = { version = "0.5.0", path = "../fs-workflow-runner" }
+fs-core-contract = { version = "0.1.0", registry = "freesynergy" }
 fs-core-door-client = { version = "0.1.0", registry = "freesynergy" }
+fs-core-connector = { version = "0.1.0", registry = "freesynergy" }
 fs-core-value = { version = "0.1.0", registry = "freesynergy" }
 fs-core-command = { version = "0.1.0", registry = "freesynergy" }
 fs-workflow-act = { version = "0.5.0", path = "../fs-workflow-act" }
 
 [dev-dependencies]
 fs-core-door-service = { version = "0.1.0", registry = "freesynergy" }
-fs-core-contract = { version = "0.1.0", registry = "freesynergy" }
-fs-core-connector = { version = "0.1.0", registry = "freesynergy" }
 fs-workflow-act-client = { version = "0.5.0", path = "../fs-workflow-act-client" }
 tempfile = "3"
 fs-core-os = { version = "0.1.0", registry = "freesynergy" }
