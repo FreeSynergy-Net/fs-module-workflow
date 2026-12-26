@@ -11,14 +11,18 @@
 //!
 //! Pattern: Interpreter over a closed plan, with Ports (wire, log, declarations) so every effect is a fake in a row.
 
+mod from_rows;
 mod plan;
 mod ports;
 mod record;
+mod rows;
 mod runner;
 
+pub use from_rows::{ReadRefused, plan_from_rows};
 pub use plan::{ArgSource, CallStep, MAX_STEPS, PlanDigest, PlanError, RunPlan};
 pub use ports::{
     CommandDeclaration, CommandDeclarations, Link, LogRefused, Origin, RunLog, Wire, WireError,
 };
 pub use record::{RunHeader, RunState, StepOutcome, StepRecord};
+pub use rows::{ArgumentRow, FlowRow, PlanRows, SourceRow, StepRow};
 pub use runner::{RunReport, Runner, StartRefused};

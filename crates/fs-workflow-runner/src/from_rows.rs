@@ -1,0 +1,176 @@
+//! Pattern: Adapter – the plan of the smallest runner read from the rows of a workflow object.
+//!
+//! One place, no second reading path: a workflow runs only when every row reads as a plain sequence of `call` steps. Anything else is
+//! refused BY NAME (never run as something smaller): an unread part, a task other than `call`, a jump, a `case` or `member` row, a
+//! reference to the answer of an earlier step (this runner keeps no answers), a step id twice, an `end` before the last step.
+
+use std::collections::HashSet;
+
+use crate::plan::{ArgSource, CallStep, PlanDigest, PlanError, RunPlan};
+use crate::rows::{ArgumentRow, FlowRow, PlanRows, SourceRow, StepRow};
+
+/// Why the rows are not a plan of the smallest runner.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ReadRefused {
+    /// An `unread` row names a part of a step the importer could not read.
+    Unread {
+        /// The step.
+        step: String,
+        /// The part.
+        part: String,
+    },
+    /// A task key this runner does not run.
+    NotRunnable {
+        /// The step.
+        step: String,
+        /// The task key.
+        task: String,
+    },
+    /// A `goto`, an `end` before the last step, or `case` and `member` rows: flow this runner does not have.
+    Flow {
+        /// The step the flow starts at, or an empty text for the rows of branches.
+        step: String,
+    },
+    /// An argument reads the answer of an earlier step.
+    StepReference {
+        /// The step the argument belongs to.
+        step: String,
+    },
+    /// A step id that comes twice.
+    DuplicateStep(String),
+    /// A call step without a module or without a word.
+    NoTarget(String),
+    /// An argument row of a step the workflow does not have, or a name twice in one call.
+    BadArgument(String),
+    /// No step, or too many.
+    Plan(PlanError),
+}
+
+/// The plan of `rows`.
+///
+/// # Errors
+/// [`ReadRefused`] for the first row that is not a plain call sequence.
+pub fn plan_from_rows(rows: &PlanRows) -> Result<RunPlan, ReadRefused> {
+    if let Some((step, part)) = rows.unread.first() {
+        return Err(ReadRefused::Unread {
+            step: step.clone(),
+            part: part.clone(),
+        });
+    }
+    if rows.branches > 0 {
+        return Err(ReadRefused::Flow {
+            step: String::new(),
+        });
+    }
+    let mut seen = HashSet::new();
+    let last = rows.steps.len().saturating_sub(1);
+    let mut steps = Vec::with_capacity(rows.steps.len());
+    for (at, row) in rows.steps.iter().enumerate() {
+        if !seen.insert(row.id.as_str()) {
+            return Err(ReadRefused::DuplicateStep(row.id.clone()));
+        }
+        steps.push(call_step(row, at == last, &rows.arguments)?);
+    }
+    if let Some(stray) = rows
+        .arguments
+        .iter()
+        .find(|argument| !seen.contains(argument.step.as_str()))
+    {
+        return Err(ReadRefused::BadArgument(stray.step.clone()));
+    }
+    let plan =
+        RunPlan::new(rows.name.clone(), digest_of(rows), steps).map_err(ReadRefused::Plan)?;
+    Ok(rows
+        .program
+        .clone()
+        .map_or(plan.clone(), |program| plan.for_program(program)))
+}
+
+fn call_step(
+    row: &StepRow,
+    last: bool,
+    arguments: &[ArgumentRow],
+) -> Result<CallStep, ReadRefused> {
+    if row.task != "call" {
+        return Err(ReadRefused::NotRunnable {
+            step: row.id.clone(),
+            task: row.task.clone(),
+        });
+    }
+    match (&row.flow, last) {
+        (FlowRow::Continue, _) | (FlowRow::End, true) => {}
+        _ => {
+            return Err(ReadRefused::Flow {
+                step: row.id.clone(),
+            });
+        }
+    }
+    let (Some(module), Some(word)) = (row.module.clone(), row.word.clone()) else {
+        return Err(ReadRefused::NoTarget(row.id.clone()));
+    };
+    let mut args = Vec::new();
+    for argument in arguments.iter().filter(|argument| argument.step == row.id) {
+        if args
+            .iter()
+            .any(|(name, _): &(fs_core_command::ParamName, ArgSource)| *name == argument.name)
+        {
+            return Err(ReadRefused::BadArgument(row.id.clone()));
+        }
+        let source = match &argument.source {
+            SourceRow::Literal(text) => ArgSource::Literal(text.clone()),
+            SourceRow::Subject => ArgSource::Subject,
+            SourceRow::Input(name) => ArgSource::Input(name.clone()),
+            SourceRow::Step { .. } => {
+                return Err(ReadRefused::StepReference {
+                    step: row.id.clone(),
+                });
+            }
+        };
+        args.push((argument.name.clone(), source));
+    }
+    Ok(CallStep { module, word, args })
+}
+
+/// The digest of the rows: the canonical bytes below, hashed. Equal rows give equal bytes on every build; changing a name, an argument,
+/// a source, the order or the bound program changes it.
+fn digest_of(rows: &PlanRows) -> PlanDigest {
+    use sha2::{Digest as _, Sha256};
+    let mut out = Vec::new();
+    let mut put = |text: &str| {
+        out.extend_from_slice(&u32::try_from(text.len()).unwrap_or(u32::MAX).to_be_bytes());
+        out.extend_from_slice(text.as_bytes());
+    };
+    put("fs-workflow-rows/1");
+    put(rows.name.as_str());
+    put(rows
+        .program
+        .as_ref()
+        .map_or("", |program| fs_core_value::CheckedName::as_str(program)));
+    for row in &rows.steps {
+        put(&row.id);
+        put(&row.task);
+        put(&row
+            .module
+            .as_ref()
+            .map_or_else(String::new, ToString::to_string));
+        put(&row
+            .word
+            .as_ref()
+            .map_or_else(String::new, ToString::to_string));
+        put(&format!("{:?}", row.flow));
+        for argument in rows
+            .arguments
+            .iter()
+            .filter(|argument| argument.step == row.id)
+        {
+            put(argument.name.as_str());
+            put(&match &argument.source {
+                SourceRow::Literal(text) => format!("l:{text}"),
+                SourceRow::Subject => "s".to_owned(),
+                SourceRow::Input(name) => format!("i:{name}"),
+                SourceRow::Step { step, field } => format!("t:{step}.{field}"),
+            });
+        }
+    }
+    PlanDigest::of(&Sha256::digest(&out))
+}

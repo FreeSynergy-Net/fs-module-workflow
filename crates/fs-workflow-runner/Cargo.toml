@@ -17,3 +17,4 @@ name = "fs_workflow_runner"
 fs-workflow-act = { version = "0.5.0", path = "../fs-workflow-act" }
 fs-core-command = { version = "0.1.0", registry = "freesynergy" }
 fs-core-value = { version = "0.1.0", registry = "freesynergy" }
+sha2 = "0.11"
