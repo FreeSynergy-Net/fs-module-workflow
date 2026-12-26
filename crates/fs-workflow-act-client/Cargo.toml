@@ -1,0 +1,21 @@
+[package]
+name = "fs-workflow-act-client"
+description = "The caller's half of the Act path: opens the connection to the workflow host, asks for the stamp of THAT connection, sends the command and reads the answer"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = ["freesynergy"]
+rust-version.workspace = true
+
+[lib]
+name = "fs_workflow_act_client"
+
+# New parts depend on no fs-kernel-* and no fs-lib-* crate (the core page, rule 1).
+[dependencies]
+fs-core-command = { version = "0.1.0", registry = "freesynergy" }
+fs-core-connector = { version = "0.1.0", registry = "freesynergy" }
+
+[dev-dependencies]
+fs-core-contract = { version = "0.1.0", registry = "freesynergy" }

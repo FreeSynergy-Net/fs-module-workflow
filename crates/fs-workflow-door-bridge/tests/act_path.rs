@@ -7,18 +7,17 @@ use std::os::unix::net::UnixStream;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use fs_core_command::{
-    Command, CommandAnswer, Mode, ParamName, Target, WorkflowName, decode_answer, encode,
-};
-use fs_core_connector::{Accepted, Audit, CallError, Client, ConnectionFacts, PeerLookup, accept};
+use fs_core_command::{Command, CommandAnswer, Mode, ParamName, Target, WorkflowName};
+use fs_core_connector::{Accepted, Audit, ConnectionFacts, PeerLookup, Signed, accept};
 use fs_core_contract::names::HostName;
-use fs_core_contract::{Acting, BootId, PeerFacts, Ticks, TicksSource};
+use fs_core_contract::{Acting, BootId, ConnectionId, PeerFacts, Ticks, TicksSource};
 use fs_core_door_client::{DoorClient, serve_host};
 use fs_core_door_service::{Decider, Declined, DoorKey, MintRequest, Minter};
 use fs_core_os::PeerError;
 use fs_core_value::{
     BasicValue as _, CheckedName as _, CommandWord, KindName, ModuleName, ObjectId, Reference,
 };
+use fs_workflow_act_client::{ActClient, ActStamps};
 use fs_workflow_act_handler::ActHandler;
 use fs_workflow_door_bridge::{OwnerGate, PlanInputs, Plans, RunStart};
 use fs_workflow_runner::{
@@ -164,7 +163,7 @@ fn reference(text: &str) -> Reference {
     Reference::parse(text).unwrap()
 }
 
-fn act(workflow: &str, params: &[(&str, &str)]) -> Vec<u8> {
+fn act(workflow: &str, params: &[(&str, &str)]) -> Command {
     let params = params
         .iter()
         .map(|(n, v)| (ParamName::parse(n).unwrap(), (*v).to_owned()))
@@ -172,11 +171,35 @@ fn act(workflow: &str, params: &[(&str, &str)]) -> Vec<u8> {
     let target = Target::Workflow {
         name: WorkflowName::parse(workflow).unwrap(),
     };
-    encode(&Command::new(Mode::Act, target, params).unwrap()).unwrap()
+    Command::new(Mode::Act, target, params).unwrap()
 }
 
-/// One real connection: the door mints for `who`, the host serves with the owner `person:a`; the call is `body`.
-fn call(who: &str, body: &[u8]) -> (Result<Vec<u8>, CallError>, Arc<Seen>) {
+/// The door of the test: mints the stamp of the connection it is asked for, for `who`.
+struct Door {
+    minter: Minter,
+    who: &'static str,
+}
+
+impl ActStamps for Door {
+    fn for_act(&self, connection: &[u8; 16]) -> Option<Signed> {
+        let ask = MintRequest {
+            caller: reference(self.who),
+            acting: Acting::Person,
+            seat: None,
+            delegated: None,
+            audience: HostName::parse("host-x").unwrap(),
+            home: None,
+            principal: None,
+            peer: peer(),
+            connection: ConnectionId::from_bytes(*connection),
+        };
+        self.minter.mint(&ask, &Yes).ok()
+    }
+}
+
+/// One real act: the client opens the connection, the door mints for that connection and for `who`, the host serves with the owner
+/// `person:a`.
+fn call(who: &'static str, command: &Command) -> (CommandAnswer, Arc<Seen>) {
     let dir = tempfile::tempdir().unwrap();
     std::fs::set_permissions(
         dir.path(),
@@ -214,27 +237,15 @@ fn call(who: &str, body: &[u8]) -> (Result<Vec<u8>, CallError>, Arc<Seen>) {
         let mut stream = mine;
         let _ = serve_host(&mut stream, &accepted, &door, &handler, &Quiet);
     });
-    let mut client = Client::connect(theirs).unwrap();
-    let ask = MintRequest {
-        caller: reference(who),
-        acting: Acting::Person,
-        seat: None,
-        delegated: None,
-        audience: HostName::parse("host-x").unwrap(),
-        home: None,
-        principal: None,
-        peer: peer(),
-        connection: client.connection(),
-    };
-    let signed = minter.mint(&ask, &Yes).unwrap();
-    let answer = client.call(Some(signed), body.to_vec());
-    drop(client);
+    let stream = Mutex::new(Some(theirs));
+    let client = ActClient::new(|| Ok(stream.lock().unwrap().take().unwrap()));
+    let answer = client.act(command, &Door { minter, who });
     server.join().unwrap();
     (answer, seen)
 }
 
-fn refusal_code(bytes: &[u8]) -> String {
-    match decode_answer(bytes).unwrap() {
+fn refusal_code(answer: &CommandAnswer) -> String {
+    match answer {
         CommandAnswer::Refused(refusal) => refusal.code.as_text(),
         other => panic!("not a refusal: {other:?}"),
     }
@@ -246,8 +257,7 @@ fn the_owner_starts_a_workflow_and_the_run_is_an_object_the_module_was_called_fo
         "person:a",
         &act("object.create.direct", &[("title", "Buy milk")]),
     );
-    let got = decode_answer(&answer.unwrap()).unwrap();
-    assert_eq!(got, CommandAnswer::Object(ObjectId::parse(RUN).unwrap()));
+    assert_eq!(answer, CommandAnswer::Object(ObjectId::parse(RUN).unwrap()));
     assert_eq!(
         *seen.connected.lock().unwrap(),
         [("tasks".to_owned(), "person:a".to_owned())]
@@ -269,7 +279,7 @@ fn the_owner_starts_a_workflow_and_the_run_is_an_object_the_module_was_called_fo
 #[test]
 fn another_person_gets_the_one_refusal_and_nothing_starts() {
     let (answer, seen) = call("person:b", &act("object.create.direct", &[("title", "x")]));
-    assert!(matches!(answer, Err(CallError::Refused)));
+    assert_eq!(refusal_code(&answer), "act-refused");
     assert!(seen.headers.lock().unwrap().is_empty());
     assert!(seen.sent.lock().unwrap().is_empty());
 }
@@ -280,13 +290,13 @@ fn an_input_the_workflow_does_not_declare_is_refused_before_any_run() {
         "person:a",
         &act("object.create.direct", &[("title", "x"), ("color", "red")]),
     );
-    assert_eq!(refusal_code(&answer.unwrap()), "input-undeclared");
+    assert_eq!(refusal_code(&answer), "input-undeclared");
     assert!(seen.headers.lock().unwrap().is_empty());
 }
 
 #[test]
 fn a_workflow_nobody_knows_is_refused_as_missing() {
     let (answer, seen) = call("person:a", &act("object.no.such", &[]));
-    assert_eq!(refusal_code(&answer.unwrap()), "workflow-missing");
+    assert_eq!(refusal_code(&answer), "workflow-missing");
     assert!(seen.sent.lock().unwrap().is_empty());
 }
