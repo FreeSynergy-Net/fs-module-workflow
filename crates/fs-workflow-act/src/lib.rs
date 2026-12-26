@@ -13,20 +13,13 @@ mod act_refusal;
 mod act_start;
 mod declared_input;
 mod read;
+mod subject;
 
 pub use act_refusal::ActRefusal;
 pub use act_start::ActStart;
 pub use declared_input::DeclaredInput;
 pub use read::{read_act, workflow_of};
+pub use subject::subject_name;
 
 /// The name of the parameter that names the record an action is about.
 pub const SUBJECT: &str = "subject";
-
-/// [`SUBJECT`] as a checked parameter name (a row proves the constant parses, so the `expect` here cannot fire).
-///
-/// # Panics
-/// Never: `subject` is a kebab word, and the row `the_subject_name_parses` keeps it so.
-#[must_use]
-pub fn subject_name() -> fs_core_command::ParamName {
-    fs_core_command::ParamName::parse(SUBJECT).expect("the subject name is a kebab word")
-}
