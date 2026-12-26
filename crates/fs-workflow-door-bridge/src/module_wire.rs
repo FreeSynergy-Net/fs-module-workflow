@@ -9,7 +9,7 @@ use std::io::{Read, Write};
 use std::sync::Mutex;
 
 use fs_core_command::{Command, CommandAnswer, decode_answer, encode};
-use fs_core_connector::{Client, Signed};
+use fs_core_connector::{CallError, Client, Signed};
 use fs_core_contract::names::HostName;
 use fs_core_door_client::{Ask, RunOf};
 use fs_core_value::{ModuleName, Reference};
@@ -98,7 +98,10 @@ impl<S: Read + Write> Link for ModuleLink<S> {
             .map_err(|_| WireError("module-unreachable"))?;
         let bytes = client
             .call(Some(self.stamp.clone()), body)
-            .map_err(|_| WireError("module-refused"))?;
+            .map_err(|error| match error {
+                CallError::Refused => WireError("module-refused"),
+                _ => WireError("module-unreachable"),
+            })?;
         decode_answer(&bytes).map_err(|_| WireError("module-answer-bad"))
     }
 }
