@@ -21,6 +21,10 @@ impl Importer for StoreImporter<'_> {
     fn import<'a>(&'a self, layers: &'a [ShippedLayer]) -> Importing<'a> {
         Box::pin(async move {
             self.store.writer().may_refresh_shipped()?;
+            // `for` binds a workflow to a program: checked for EVERY layer before anything is kept, so a refusal changes nothing.
+            if layers.iter().any(|layer| crate::PlanBinding::of(&layer.workflow).program.is_some()) {
+                self.store.writer().may_bind_program()?;
+            }
             let mut done = Vec::with_capacity(layers.len());
             for layer in layers {
                 let name = layer.workflow.name();

@@ -26,6 +26,14 @@ pub trait WriterRole {
     /// `forbidden` when it may not.
     #[allow(clippy::result_large_err)] // as above
     fn may_write_own(&self) -> Result<(), Refusal>;
+
+    /// Whether this identity may write the key `freesynergy.net:for` (the program a workflow belongs to) into the SHIPPED layer: only
+    /// the package host's install push may. A person, a run, a bot and an AI seat may not; no default, so a role never gets it unasked.
+    ///
+    /// # Errors
+    /// `forbidden` when it may not.
+    #[allow(clippy::result_large_err)] // as above
+    fn may_bind_program(&self) -> Result<(), Refusal>;
 }
 
 /// The link identity as a writer: a PERSON may do both (as before), everything else (a run, a bot, an AI seat) neither.
@@ -37,4 +45,11 @@ impl WriterRole for Context {
     fn may_write_own(&self) -> Result<(), Refusal> {
         refuse_profile_write(self)
     }
+
+    fn may_bind_program(&self) -> Result<(), Refusal> {
+        Err(Refusal::saying(&fs_kernel_interfaces::module::kinds::FORBIDDEN, FOR_REFUSED))
+    }
 }
+
+/// The refusal text of a `for` from anyone but the package host.
+pub const FOR_REFUSED: &str = "the key freesynergy.net:for binds a workflow to a program; only the package host's install push may write it";

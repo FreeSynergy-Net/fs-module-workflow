@@ -21,4 +21,8 @@ impl WriterRole for InstallerSeat {
             "the install identity refreshes the shipped layer only, never the own layer of a person",
         ))
     }
+
+    fn may_bind_program(&self) -> Result<(), Refusal> {
+        Ok(())
+    }
 }

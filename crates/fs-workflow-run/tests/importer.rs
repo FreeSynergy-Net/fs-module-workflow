@@ -193,3 +193,37 @@ fn the_install_identity_refreshes_shipped_and_never_writes_the_own_layer() {
     let bot = MemoryStore::acting_as(who(Actor::Bot));
     assert!(block_on(StoreImporter::over(&bot).import(&[layer("One", "1")])).is_err());
 }
+
+fn bound_layer(program: &str) -> fs_workflow_run::ShippedLayer {
+    let mut shipped = layer("Bound", "1");
+    shipped.workflow.metadata = fs_workflow::Metadata::none().with(
+        fs_workflow::MetadataKey::parse("freesynergy.net:for").expect("a key"),
+        fs_workflow::MetadataValue::Text(program.to_owned()),
+    );
+    shipped
+}
+
+/// `for` binds a workflow to a program: only the install push (the package host's identity) may write it; a person, a bot and a run are
+/// refused WHOLE (a plain layer in the same call is not kept either).
+#[test]
+fn only_the_install_push_may_write_for_into_a_shipped_layer() {
+    let name = WorkflowName::parse("install-sample").expect("a name");
+    let install = MemoryStore::acting_as(who(Actor::Bot)).under(InstallerSeat);
+    block_on(StoreImporter::over(&install).import(&[bound_layer("notes")])).expect("the install push binds");
+    assert!(block_on(install.record(&name)).expect("read").is_some());
+    for actor in [Actor::Person, Actor::Bot] {
+        let other = MemoryStore::acting_as(who(actor));
+        let mut plain = layer("Plain", "1");
+        plain.workflow = fs_workflow::Workflow::new(
+            WorkflowName::parse("plain-one").expect("a name"),
+            fs_workflow::Shown::Imported(<fs_kernel_types::Text as fs_kernel_types::BasicValue>::parse("Plain").expect("text")),
+        );
+        let said = block_on(StoreImporter::over(&other).import(&[plain, bound_layer("notes")]));
+        let refused = said.expect_err("a `for` from another caller is refused");
+        if matches!(actor, Actor::Person) {
+            assert!(format!("{refused:?}").contains("freesynergy.net:for"), "the key is named");
+        }
+        assert!(block_on(other.record(&name)).expect("read").is_none(), "nothing kept");
+        assert!(block_on(other.record(&WorkflowName::parse("plain-one").expect("a name"))).expect("read").is_none());
+    }
+}
