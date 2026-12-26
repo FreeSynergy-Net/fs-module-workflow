@@ -5,10 +5,14 @@
 //! * [`Ordered`]: the principal of a verified call as the [`Origin`] of a run. The door states it from its own records of the actor;
 //!   nothing else names who ordered a run.
 //!
+//! * [`PlanInputs`] and [`RunStart`]: the declared inputs of a workflow read from its plan, and a start as a run of that plan.
+//!
 //! Pattern: Adapter (two ports of the module, one door type). No decision is made here.
 
 mod gate;
 mod ordered;
+mod start;
 
 pub use gate::OwnerGate;
 pub use ordered::Ordered;
+pub use start::{PlanInputs, Plans, RunStart};

@@ -18,9 +18,12 @@ fs-workflow-act-handler = { version = "0.5.0", path = "../fs-workflow-act-handle
 fs-workflow-runner = { version = "0.5.0", path = "../fs-workflow-runner" }
 fs-core-door-client = { version = "0.1.0", registry = "freesynergy" }
 fs-core-value = { version = "0.1.0", registry = "freesynergy" }
+fs-core-command = { version = "0.1.0", registry = "freesynergy" }
+fs-workflow-act = { version = "0.5.0", path = "../fs-workflow-act" }
 
 [dev-dependencies]
 fs-core-door-service = { version = "0.1.0", registry = "freesynergy" }
 fs-core-contract = { version = "0.1.0", registry = "freesynergy" }
-fs-core-command = { version = "0.1.0", registry = "freesynergy" }
+fs-core-connector = { version = "0.1.0", registry = "freesynergy" }
 tempfile = "3"
+fs-core-os = { version = "0.1.0", registry = "freesynergy" }
