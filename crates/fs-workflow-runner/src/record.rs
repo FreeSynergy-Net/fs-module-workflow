@@ -1,0 +1,50 @@
+//! Pattern: Value Object – what a run leaves behind: a header and one record per step.
+
+use fs_core_command::{CommandAnswer, WorkflowName};
+use fs_core_value::{CommandWord, ModuleName, Reference};
+
+use crate::PlanDigest;
+
+/// Where a run is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RunState {
+    /// Steps remain.
+    Running,
+    /// Every step was answered.
+    Done,
+    /// A step was refused, or could not be sent: the run ended there.
+    Refused,
+}
+
+/// The header of a run.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RunHeader {
+    /// The workflow that runs.
+    pub workflow: WorkflowName,
+    /// The digest of the plan it runs.
+    pub digest: PlanDigest,
+    /// Who started it (the caller of the verified call).
+    pub initiator: Reference,
+}
+
+/// What a step came to.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum StepOutcome {
+    /// The module answered (this includes a refusal in the answer).
+    Answered(CommandAnswer),
+    /// The call did not get an answer (the wire failed); the code is stable.
+    NotSent(&'static str),
+}
+
+/// One step of a run.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StepRecord {
+    /// 1-based position.
+    pub position: u32,
+    /// The module called.
+    pub module: ModuleName,
+    /// The word called.
+    pub word: CommandWord,
+    /// What came of it.
+    pub outcome: StepOutcome,
+}
