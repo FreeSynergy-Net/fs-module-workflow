@@ -53,8 +53,8 @@ do:
         freesynergy.net:summary: "Mandatory step (rule docs-follow) - sub-workflow docs-follow.yaml: every change of code, names, interfaces or behaviour of this release pulls the documentation in fs-documentation (de and en) along in the same run; without a matching docs change the gate is RED and the flow stops before any review. The same step covers the release of lift, frontend-round and frontend-umbau, which end here."
   - docs-next:
       switch:
-        - eskaliert:
-            when: '${ $context.docs_followed.eskaliert == true or $context.docs_followed.status != "green" }'
+        - escalated:
+            when: '${ $context.docs_followed.escalated == true or $context.docs_followed.status != "green" }'
             then: escalation
         - next:
             then: continue
@@ -63,7 +63,7 @@ do:
         freesynergy.net:actor-type: Service
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Control flow - the sub-workflow docs-follow ended with `eskaliert` or without `status == green` (red three times, a check skipped): the person decides, this flow does NOT go on to its review (`escalation` ends it with `eskaliert: true` for the caller). Only green goes on."
+        freesynergy.net:summary: "Control flow - the sub-workflow docs-follow ended with `escalated` or without `status == green` (red three times, a check skipped): the person decides, this flow does NOT go on to its review (`escalation` ends it with `escalated: true` for the caller). Only green goes on."
   - pins-and-release-commit:
       call: repo-release-commit:0.0.18@fs
       with:
@@ -281,11 +281,11 @@ do:
         freesynergy.net:bot-seat: release-flow.doku-aufraeumen
         freesynergy.net:gate: none
         freesynergy.net:kind: objective
-        freesynergy.net:summary: "Mandatory closing step (rule doku-aufraeumen): sub-workflow docs-cleanup.yaml checks the docs by machine (dead links, anchors, old names, temp, de/en, ADR status) and, since the mark, only the pages of THIS repo's changed topics (input repo; no AI for unchanged pages); a branch unreviewed/doku-aufraeumen-<YYYYMMDD-HHMM> only if something changed; the push is not part of this run (result `push_open`, the person pushes after the strategy's approval). An escalated tidy-up ends this flow with `eskaliert: true` (step aufraeumen-weiter)."
+        freesynergy.net:summary: "Mandatory closing step (rule doku-aufraeumen): sub-workflow docs-cleanup.yaml checks the docs by machine (dead links, anchors, old names, temp, de/en, ADR status) and, since the mark, only the pages of THIS repo's changed topics (input repo; no AI for unchanged pages); a branch unreviewed/doku-aufraeumen-<YYYYMMDD-HHMM> only if something changed; the push is not part of this run (result `push_open`, the person pushes after the strategy's approval). An escalated tidy-up ends this flow with `escalated: true` (step aufraeumen-weiter)."
   - cleanup-next:
       switch:
-        - eskaliert:
-            when: '${ $context.cleanup.eskaliert == true or $context.cleanup.status == "escalated" }'
+        - escalated:
+            when: '${ $context.cleanup.escalated == true or $context.cleanup.status == "escalated" }'
             then: escalation
         - next:
             then: continue
@@ -311,7 +311,7 @@ do:
   - escalation:
       set:
         status: escalated
-        eskaliert: true
+        escalated: true
       export:
         as: '${ $context + { result: . } }'
       then: end
@@ -320,6 +320,6 @@ do:
         freesynergy.net:actor-type: Person
         freesynergy.net:gate: human
         freesynergy.net:kind: subjective
-        freesynergy.net:summary: "The docs gate escalated (red three times or a check skipped): this flow ends before the review with `eskaliert: true`; the person decides."
+        freesynergy.net:summary: "The docs gate escalated (red three times or a check skipped): this flow ends before the review with `escalated: true`; the person decides."
 output:
-  as: '${ { status: ($context.result.status // "skipped"), eskaliert: ($context.result.eskaliert // false), cleanup: ($context.result.cleanup // null) } }'
+  as: '${ { status: ($context.result.status // "skipped"), escalated: ($context.result.escalated // false), cleanup: ($context.result.cleanup // null) } }'

@@ -20,7 +20,7 @@
 #                    flow of the caller never hangs on the strategy. Agents never push, tag or merge.
 # Measurement: every step that runs an agent exports `tokens` (from the agent's report); the output carries `tokens` per step and `tokens_summe`
 # (script steps count 0). Compare with the first full run (Vollpruefung) to see whether the incremental flow saves.
-# Output: `status` (green | nothing_to_do | befunde_offen | escalated | skipped), `eskaliert`, `branch`, `push_open`, `notice`, `tokens`, `tokens_summe`.
+# Output: `status` (green | nothing_to_do | befunde_offen | escalated | skipped), `escalated`, `branch`, `push_open`, `notice`, `tokens`, `tokens_summe`.
 # Only `escalated` (red three times, mkdocs missing) is a stop for the person. `green`, `nothing_to_do` and `befunde_offen` are normal ends (findings go into the
 # report, `befunde_offen` is a message, no gate); `skipped` (no docs/topics.toml, no first mark) is only reported with a hint, it does not escalate.
 # Not runnable yet: the catalog commands (`docs-stock`, `docs-topics`, `docs-verdict`, `docs-execute`, `check-docs`, `push-unreviewed`) are named like the others;
@@ -108,7 +108,7 @@ do:
   - nothing-to-do:
       set:
         status: nothing_to_do
-        eskaliert: false
+        escalated: false
       export:
         as: '${ $context + { result: . } }'
       then: end
@@ -121,7 +121,7 @@ do:
   - findings-open:
       set:
         status: befunde_offen
-        eskaliert: false
+        escalated: false
       export:
         as: '${ $context + { result: . } }'
       then: end
@@ -214,7 +214,7 @@ do:
         push_open: true
         marker_head: ${ $context.topics.head }
         marker_opus: ${ $context.verdict != null }
-        eskaliert: false
+        escalated: false
       export:
         as: '${ $context + { result: . } }'
       then: end
@@ -227,7 +227,7 @@ do:
   - skipped:
       set:
         status: skipped
-        eskaliert: false
+        escalated: false
         notice: docs/topics.toml or a first mark is missing (run docs-stock once as a full check, then --write-marker); nothing was changed
       export:
         as: '${ $context + { result: . } }'
@@ -241,7 +241,7 @@ do:
   - escalation:
       set:
         status: escalated
-        eskaliert: true
+        escalated: true
       export:
         as: '${ $context + { result: . } }'
       then: end
@@ -252,4 +252,4 @@ do:
         freesynergy.net:kind: subjective
         freesynergy.net:summary: "The check was red for the third time, skipped (mkdocs missing) or a result is missing: the tidy-up stops, the person decides; nothing is pushed and the mark stays where it was."
 output:
-  as: '${ { status: ($context.result.status // "skipped"), eskaliert: ($context.result.eskaliert // false), branch: ($context.result.branch // null), push_open: ($context.result.push_open // false), marker_head: ($context.result.marker_head // null), marker_opus: ($context.result.marker_opus // false), notice: ($context.result.notice // null), tokens: { stock: ($context.stock.tokens // 0), topics: ($context.topics.tokens // 0), verdict: ($context.verdict.tokens // 0), execute: ($context.ausgefuehrt.tokens // 0), check: ($context.checked.tokens // 0) } } | . + { tokens_summe: ([.tokens[]] | add) } }'
+  as: '${ { status: ($context.result.status // "skipped"), escalated: ($context.result.escalated // false), branch: ($context.result.branch // null), push_open: ($context.result.push_open // false), marker_head: ($context.result.marker_head // null), marker_opus: ($context.result.marker_opus // false), notice: ($context.result.notice // null), tokens: { stock: ($context.stock.tokens // 0), topics: ($context.topics.tokens // 0), verdict: ($context.verdict.tokens // 0), execute: ($context.ausgefuehrt.tokens // 0), check: ($context.checked.tokens // 0) } } | . + { tokens_summe: ([.tokens[]] | add) } }'
