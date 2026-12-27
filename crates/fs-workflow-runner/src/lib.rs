@@ -12,6 +12,7 @@
 //! Pattern: Interpreter over a closed plan, with Ports (wire, log, declarations) so every effect is a fake in a row.
 
 mod columns;
+mod command;
 mod decision_check;
 mod from_rows;
 mod plan;
