@@ -48,7 +48,7 @@ impl<P: Plans> Workflows for PlanInputs<P> {
         for step in plan.steps() {
             for (_, source) in &step.args {
                 let wanted = match source {
-                    ArgSource::Literal(_) => continue,
+                    ArgSource::Literal(_) | ArgSource::Step { .. } => continue,
                     ArgSource::Input(input) => input.clone(),
                     ArgSource::Subject => subject_name(),
                 };
