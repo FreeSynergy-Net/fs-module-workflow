@@ -4,6 +4,8 @@ Version = tag.
 
 ## Unreleased
 
+- Added (AI-written, Claude Sonnet 5.5; local, not released): `run_rows`, the read model of the "Runs" window in `fs-workflow-starter`: `RunData` (run id, header, state, step records) becomes `RunRow` (run, workflow, started by, state, steps) with `StepLine` and `StepResult`. Typed values and stable codes only: an output shows its kind and never its value, a secret is withheld, no sentence.
+
 - Added (AI-written, Claude Sonnet 5.5; local, not released): the crate `fs-workflow-starter`: `RunStarter`, the `Starter` of the Act path for ANY workflow (rows port `WorkflowRows`, `plan_from_rows`, the smallest runner; no word, module or workflow name in it), and `rows_from_parts`, the one place where the flat part tables of a workflow object (`PartTables`: step, argument, case, test, member, unread) become the typed `PlanRows`, refusing a column that does not read with a stable code (`parts-*`). `ReadRefused::code` names the refusal of a plan on the wire.
 
 - Added (AI-written, Claude Sonnet 5.5; local, not released): `check_decisions` also refuses a switch whose answer tests name more than one step (`switch-mixed-subjects`: the four kinds are counted for one question) and a switch in which two cases name the same kind alone (`switch-repeated-kind`: the first would win).

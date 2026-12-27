@@ -12,7 +12,9 @@
 mod parts;
 mod rows;
 mod starter;
+mod view;
 
 pub use parts::{PartRow, PartTables, rows_from_parts};
 pub use rows::{RowsUnreadable, WorkflowRows};
 pub use starter::RunStarter;
+pub use view::{RunData, RunRow, StepLine, StepResult, run_rows};
