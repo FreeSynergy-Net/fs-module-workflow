@@ -1,6 +1,8 @@
 //! The Act path reads exactly one shape of command and refuses everything else with a stable code.
 
-use fs_core_command::{Command, FrontendName, Param, ParamList, Mode, ParamName, Target, WorkflowName, encode};
+use fs_core_command::{
+    Command, FrontendName, Mode, Param, ParamList, ParamName, Target, WorkflowName, encode,
+};
 use fs_core_value::{CheckedName as _, CommandWord, ModuleName, ProgramName};
 use fs_workflow_act::{ActRefusal, DeclaredInput, read_act, workflow_of};
 
@@ -22,7 +24,12 @@ fn workflow(name: &str) -> Target {
 fn bytes(mode: Mode, target: Target, params: &[(&str, &str)]) -> Vec<u8> {
     let params = params
         .iter()
-        .map(|(n, v)| (ParamName::parse(n).expect("a name"), Param::Text((*v).to_owned())))
+        .map(|(n, v)| {
+            (
+                ParamName::parse(n).expect("a name"),
+                Param::Text((*v).to_owned()),
+            )
+        })
         .collect();
     encode(&Command::new(mode, target, params).expect("a command")).expect("bytes")
 }

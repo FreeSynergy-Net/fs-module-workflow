@@ -6,6 +6,9 @@
 
 use std::collections::HashSet;
 
+use fs_core_command::ParamName;
+use fs_core_value::{CheckedName as _, ContextRef};
+
 use crate::plan::{ArgSource, CallStep, PlanDigest, PlanError, RunPlan};
 use crate::rows::{ArgumentRow, FlowRow, PlanRows, SourceRow, StepRow};
 
@@ -118,9 +121,12 @@ fn call_step(
         }
         let source = match &argument.source {
             SourceRow::Literal(text) => ArgSource::Literal(text.clone()),
-            SourceRow::Subject => ArgSource::Subject,
-            SourceRow::Input(name) => ArgSource::Input(name.clone()),
-            SourceRow::Step { .. } => {
+            SourceRow::Context(ContextRef::Subject) => ArgSource::Subject,
+            SourceRow::Context(ContextRef::Input(name)) => ArgSource::Input(
+                ParamName::parse(name.as_str())
+                    .map_err(|_| ReadRefused::BadArgument(row.id.clone()))?,
+            ),
+            SourceRow::Context(ContextRef::Step { .. }) => {
                 return Err(ReadRefused::StepReference {
                     step: row.id.clone(),
                 });
@@ -166,9 +172,7 @@ fn digest_of(rows: &PlanRows) -> PlanDigest {
             put(argument.name.as_str());
             put(&match &argument.source {
                 SourceRow::Literal(text) => format!("l:{text}"),
-                SourceRow::Subject => "s".to_owned(),
-                SourceRow::Input(name) => format!("i:{name}"),
-                SourceRow::Step { step, field } => format!("t:{step}.{field}"),
+                SourceRow::Context(reference) => format!("c:{}", reference.text()),
             });
         }
     }

@@ -1,28 +1,19 @@
 //! Pattern: Value Object – the rows of a workflow as the object host serves them: the record and its part tables, already typed at the edge.
 //!
 //! The host's items are plain columns; the adapter that reads them turns each column into the type named here (a reference text into a
-//! typed source, a kebab text into a name). This crate parses no text of its own: a row that arrives here holds typed values only.
+//! typed source, a kebab text into a name). The text of the `ref` column is read in [`crate::source_from_columns`], the one edge: a row that arrives here holds typed values only.
 //! The order of every `Vec` is the order key of the rows, in the order the host served them.
 
 use fs_core_command::{ParamName, WorkflowName};
-use fs_core_value::{CommandWord, ModuleName, ProgramName};
+use fs_core_value::{CommandWord, ContextRef, ModuleName, ProgramName};
 
-/// Where an argument gets its value (the typed form of the `kind`, `literal` and `ref` columns of an `argument` row).
+/// Where an argument gets its value (the typed form of the `literal` and `ref` columns of an `argument` row).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SourceRow {
     /// A text written in the workflow.
     Literal(String),
-    /// The subject of the run (`.subject`).
-    Subject,
-    /// A named input of the run (`.input.<name>`).
-    Input(ParamName),
-    /// A field of the answer of an earlier step (`.step.<step>.<field>`), as the text of the step and the field.
-    Step {
-        /// The step read.
-        step: String,
-        /// The field of its answer.
-        field: String,
-    },
+    /// A pointer into the context of the run: the subject, a named input or a field of the answer of an earlier step.
+    Context(ContextRef),
 }
 
 /// One `step` row.

@@ -16,6 +16,10 @@ fn step(id: &str, flow: FlowRow) -> StepRow {
     }
 }
 
+fn ctx(text: &str) -> SourceRow {
+    SourceRow::Context(fs_core_value::ContextRef::parse(text).unwrap())
+}
+
 fn argument(step: &str, name: &str, source: SourceRow) -> ArgumentRow {
     ArgumentRow {
         step: step.to_owned(),
@@ -30,11 +34,7 @@ fn rows() -> PlanRows {
         program: None,
         steps: vec![step("make", FlowRow::End)],
         arguments: vec![
-            argument(
-                "make",
-                "title",
-                SourceRow::Input(ParamName::parse("title").unwrap()),
-            ),
+            argument("make", "title", ctx(".input.title")),
             argument("make", "kind", SourceRow::Literal("note".to_owned())),
         ],
         branches: 0,
@@ -61,7 +61,7 @@ fn a_one_step_call_flow_reads_with_its_arguments_in_order() {
 fn the_subject_and_a_bound_program_are_kept() {
     let mut bound = rows();
     bound.program = Some(ProgramName::parse("notes").unwrap());
-    bound.arguments = vec![argument("make", "record", SourceRow::Subject)];
+    bound.arguments = vec![argument("make", "record", ctx(".subject"))];
     let plan = plan_from_rows(&bound).unwrap();
     assert_eq!(plan.steps()[0].args[0].1, ArgSource::Subject);
     assert_eq!(plan.program().unwrap().as_str(), "notes");
@@ -134,10 +134,7 @@ fn what_this_runner_does_not_run_is_refused_by_name() {
     ));
 
     let mut reads_answer = rows();
-    reads_answer.arguments[0].source = SourceRow::Step {
-        step: "earlier".to_owned(),
-        field: "id".to_owned(),
-    };
+    reads_answer.arguments[0].source = ctx(".step.earlier.id");
     assert!(matches!(
         plan_from_rows(&reads_answer),
         Err(ReadRefused::StepReference { .. })
@@ -163,7 +160,7 @@ fn malformed_rows_are_refused() {
     let mut stray = rows();
     stray
         .arguments
-        .push(argument("ghost", "x", SourceRow::Subject));
+        .push(argument("ghost", "x", ctx(".subject")));
     assert_eq!(
         plan_from_rows(&stray),
         Err(ReadRefused::BadArgument("ghost".to_owned()))
@@ -172,7 +169,7 @@ fn malformed_rows_are_refused() {
     let mut name_twice = rows();
     name_twice
         .arguments
-        .push(argument("make", "title", SourceRow::Subject));
+        .push(argument("make", "title", ctx(".subject")));
     assert_eq!(
         plan_from_rows(&name_twice),
         Err(ReadRefused::BadArgument("make".to_owned()))
