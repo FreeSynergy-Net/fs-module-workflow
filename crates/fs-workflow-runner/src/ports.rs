@@ -77,6 +77,9 @@ pub struct CommandDeclaration {
     pub kind: KindName,
     /// The activity (`Create`, `View` ...).
     pub activity: String,
+    /// Whether the word is a declared operator: it answers an `Output` that is a canonical `Outcome` (the flag of `commands.toml`).
+    /// Only the answer of such a word may steer a `switch`.
+    pub outcome: bool,
 }
 
 /// The declared words of the installed modules (`fs-core-module` implements it from the module's `catalog/commands.json`).

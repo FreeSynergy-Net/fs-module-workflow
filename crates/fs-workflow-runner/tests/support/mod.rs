@@ -63,6 +63,7 @@ impl CommandDeclarations for Declared {
             word: w.clone(),
             kind: KindName::parse("Task").expect("a kind"),
             activity: "Create".to_owned(),
+            outcome: false,
         })
     }
 }

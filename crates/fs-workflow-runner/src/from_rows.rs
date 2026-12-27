@@ -61,7 +61,7 @@ pub fn plan_from_rows(rows: &PlanRows) -> Result<RunPlan, ReadRefused> {
             part: part.clone(),
         });
     }
-    if rows.branches > 0 {
+    if !rows.cases.is_empty() || !rows.tests.is_empty() || rows.members > 0 {
         return Err(ReadRefused::Flow {
             step: String::new(),
         });

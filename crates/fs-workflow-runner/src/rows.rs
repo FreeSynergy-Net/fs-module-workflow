@@ -57,6 +57,67 @@ pub struct ArgumentRow {
     pub source: SourceRow,
 }
 
+/// The four kinds of an outcome, the words a switch over an operator answer names (the kinds of `Outcome` of `fs-core-value`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum OutcomeKind {
+    /// `yes`.
+    Yes,
+    /// `no`.
+    No,
+    /// `nothing`: the decision has no say.
+    Nothing,
+    /// `not-yet`: the decision waits.
+    NotYet,
+}
+
+impl OutcomeKind {
+    /// Every kind.
+    pub const ALL: [Self; 4] = [Self::Yes, Self::No, Self::Nothing, Self::NotYet];
+
+    /// The kind a word names; `None` for any other text (`open` is no word any more).
+    #[must_use]
+    pub fn parse(word: &str) -> Option<Self> {
+        match word {
+            "yes" => Some(Self::Yes),
+            "no" => Some(Self::No),
+            "nothing" => Some(Self::Nothing),
+            "not-yet" => Some(Self::NotYet),
+            _ => None,
+        }
+    }
+}
+
+/// One `case` row: an arm of a switch step. A case with no `test` row is the `otherwise` case.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CaseRow {
+    /// The switch step.
+    pub step: String,
+    /// The key of the case (unique in the workflow).
+    pub key: String,
+    /// Where the arm leads.
+    pub flow: FlowRow,
+}
+
+/// What a `test` row asks.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum TestKind {
+    /// The answer of the step `of` is of this kind.
+    Answer(OutcomeKind),
+    /// A comparison of a field of the answer (not a decision test).
+    Field,
+}
+
+/// One `test` row of a case (several rows of one case are joined by AND).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TestRow {
+    /// The case it belongs to.
+    pub case_key: String,
+    /// The step whose answer is tested.
+    pub of: String,
+    /// What is asked.
+    pub kind: TestKind,
+}
+
 /// The whole workflow: the record and its part tables. A table the smallest runner does not use is still carried, so a workflow that
 /// needs it is refused by name and never run as something smaller.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -69,8 +130,12 @@ pub struct PlanRows {
     pub steps: Vec<StepRow>,
     /// The `argument` rows.
     pub arguments: Vec<ArgumentRow>,
-    /// The number of `case`, `test` and `member` rows (none of them run in the smallest runner).
-    pub branches: usize,
+    /// The `case` rows (a switch's arms; none of them run in the smallest runner, the plan check reads them).
+    pub cases: Vec<CaseRow>,
+    /// The `test` rows of the cases.
+    pub tests: Vec<TestRow>,
+    /// The number of `member` rows (a `do` does not run in the smallest runner).
+    pub members: usize,
     /// The `unread` rows: the step and the name of a part the importer could not read.
     pub unread: Vec<(String, String)>,
 }

@@ -114,6 +114,7 @@ impl CommandDeclarations for World {
             word: word.clone(),
             kind: KindName::parse("Task").unwrap(),
             activity: "Create".to_owned(),
+            outcome: false,
         })
     }
 }

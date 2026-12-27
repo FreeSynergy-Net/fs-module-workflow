@@ -12,6 +12,7 @@
 //! Pattern: Interpreter over a closed plan, with Ports (wire, log, declarations) so every effect is a fake in a row.
 
 mod columns;
+mod decision_check;
 mod from_rows;
 mod plan;
 mod ports;
@@ -20,11 +21,14 @@ mod rows;
 mod runner;
 
 pub use columns::{ColumnRefused, SeatRefused, seat_from_column, source_from_columns};
+pub use decision_check::{DecisionRefused, check_decisions};
 pub use from_rows::{ReadRefused, plan_from_rows};
 pub use plan::{ArgSource, CallStep, MAX_STEPS, PlanDigest, PlanError, RunPlan};
 pub use ports::{
     CommandDeclaration, CommandDeclarations, Link, LogRefused, Origin, RunLog, Wire, WireError,
 };
 pub use record::{RunHeader, RunState, StepOutcome, StepRecord};
-pub use rows::{ArgumentRow, FlowRow, PlanRows, SourceRow, StepRow};
+pub use rows::{
+    ArgumentRow, CaseRow, FlowRow, OutcomeKind, PlanRows, SourceRow, StepRow, TestKind, TestRow,
+};
 pub use runner::{RunReport, Runner, StartRefused};

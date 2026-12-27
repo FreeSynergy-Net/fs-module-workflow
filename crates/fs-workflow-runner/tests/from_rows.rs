@@ -39,7 +39,9 @@ fn rows() -> PlanRows {
             argument("make", "title", ctx(".input.title")),
             argument("make", "kind", SourceRow::Literal("note".to_owned())),
         ],
-        branches: 0,
+        cases: Vec::new(),
+        tests: Vec::new(),
+        members: 0,
         unread: Vec::new(),
     }
 }
@@ -129,7 +131,7 @@ fn what_this_runner_does_not_run_is_refused_by_name() {
     ));
 
     let mut branches = rows();
-    branches.branches = 1;
+    branches.members = 1;
     assert!(matches!(
         plan_from_rows(&branches),
         Err(ReadRefused::Flow { .. })
