@@ -3,7 +3,7 @@
 
 use fs_core_command::{ParamName, encode};
 use fs_core_format_mcp::read_workflow_start;
-use fs_workflow_act::{ActRefusal, DeclaredInput, INPUT_PREFIX, SUBJECT, read_act, workflow_of};
+use fs_workflow_act::{ActRefusal, DeclaredInput, SUBJECT, read_act, workflow_of};
 
 const SUBJECT_ID: &str = "0193a5c0-7d3e-7000-8000-000000000001";
 

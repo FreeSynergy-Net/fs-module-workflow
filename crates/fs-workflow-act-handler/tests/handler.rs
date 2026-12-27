@@ -7,7 +7,7 @@ use fs_core_command::{
     encode,
 };
 use fs_core_connector::{Answer, Handler};
-use fs_core_value::{BasicValue as _, CommandWord, ModuleName, ObjectId};
+use fs_core_value::{BasicValue as _, CheckedName as _, CommandWord, ModuleName, ObjectId};
 use fs_workflow_act::{ActStart, DeclaredInput};
 use fs_workflow_act_handler::{ActHandler, Gate, StartRefused, Starter, Workflows};
 
