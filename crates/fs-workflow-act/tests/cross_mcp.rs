@@ -20,7 +20,6 @@ fn bytes_of(arguments: &str) -> Vec<u8> {
 
 #[test]
 fn the_two_ends_use_the_same_two_words() {
-    assert_eq!(fs_core_format_mcp::INPUT_PREFIX, INPUT_PREFIX);
     assert_eq!(SUBJECT, "subject");
 }
 

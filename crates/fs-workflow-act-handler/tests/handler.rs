@@ -7,7 +7,7 @@ use fs_core_command::{
     encode,
 };
 use fs_core_connector::{Answer, Handler};
-use fs_core_value::{BasicValue as _, ObjectId};
+use fs_core_value::{BasicValue as _, CommandWord, ModuleName, ObjectId};
 use fs_workflow_act::{ActStart, DeclaredInput};
 use fs_workflow_act_handler::{ActHandler, Gate, StartRefused, Starter, Workflows};
 
@@ -34,6 +34,11 @@ impl Workflows for Known {
                 ParamName::parse("subject").expect("a name"),
             )]
         })
+    }
+
+    fn workflow_for_word(&self, module: &ModuleName, word: &CommandWord) -> Option<WorkflowName> {
+        (module.as_str() == "objects" && word.as_str() == "delete")
+            .then(|| WorkflowName::parse("object.delete.direct").expect("a workflow"))
     }
 }
 
@@ -171,4 +176,45 @@ fn a_refusal_of_the_runner_shows_its_code() {
         code_of(host.handle(&Call { owner: true }, &bytes)),
         "runs-too-deep"
     );
+}
+
+fn word_wire(module: &str, word: &str, params: &[(&str, &str)]) -> Vec<u8> {
+    let params = params
+        .iter()
+        .map(|(n, v)| {
+            (
+                ParamName::parse(n).expect("a name"),
+                fs_core_command::Param::Text((*v).to_owned()),
+            )
+        })
+        .collect();
+    let target = Target::Word {
+        module: ModuleName::parse(module).expect("a module"),
+        word: CommandWord::parse(word).expect("a word"),
+    };
+    encode(&Command::new(Mode::Act, target, params).expect("a command")).expect("bytes")
+}
+
+#[test]
+fn a_word_starts_the_workflow_bound_to_it_through_the_same_path() {
+    let host = handler(Starts::default());
+    let bytes = word_wire("objects", "delete", &[("subject", SUBJECT)]);
+    let got = answer_of(host.handle(&Call { owner: true }, &bytes));
+    assert_eq!(got, CommandAnswer::Object(ObjectId::parse(RUN).expect("id")));
+    assert_eq!(host.starter().seen.borrow().as_slice(), ["object.delete.direct"]);
+}
+
+#[test]
+fn a_word_nothing_is_bound_to_is_refused_and_starts_nothing() {
+    let host = handler(Starts::default());
+    let bytes = word_wire("objects", "rename", &[]);
+    assert_eq!(code_of(host.handle(&Call { owner: true }, &bytes)), "no-workflow-for-word");
+    assert!(host.starter().seen.borrow().is_empty());
+}
+
+#[test]
+fn a_word_is_gated_like_a_workflow() {
+    let host = handler(Starts::default());
+    let bytes = word_wire("objects", "delete", &[("subject", SUBJECT)]);
+    assert_eq!(host.handle(&Call { owner: false }, &bytes), Answer::Refused("not-owner"));
 }

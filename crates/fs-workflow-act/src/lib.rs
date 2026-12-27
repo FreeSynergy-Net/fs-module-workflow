@@ -18,7 +18,7 @@ mod subject;
 pub use act_refusal::ActRefusal;
 pub use act_start::ActStart;
 pub use declared_input::DeclaredInput;
-pub use read::{read_act, workflow_of};
+pub use read::{ActTarget, read_act, read_act_for, target_of, workflow_of};
 pub use subject::subject_name;
 
 /// The name of the parameter that names the record an action is about.

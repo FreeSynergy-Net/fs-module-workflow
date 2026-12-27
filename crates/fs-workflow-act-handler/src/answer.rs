@@ -8,6 +8,9 @@ use fs_workflow_act::ActRefusal;
 /// The refusal code of a missing workflow.
 pub const WORKFLOW_MISSING: &str = "workflow-missing";
 
+/// The refusal code of a word no workflow is bound to.
+pub const NO_WORKFLOW_FOR_WORD: &str = "no-workflow-for-word";
+
 /// `Object(run id)`.
 pub fn started(run: ObjectId) -> Answer {
     body(&CommandAnswer::Object(run))

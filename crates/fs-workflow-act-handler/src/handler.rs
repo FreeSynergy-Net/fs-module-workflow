@@ -1,9 +1,9 @@
 //! Pattern: Template Method (the order of the Act path is fixed here; the gate, the workflows and the starter are plugged in).
 
 use fs_core_connector::{Answer, Handler};
-use fs_workflow_act::{read_act, workflow_of};
+use fs_workflow_act::{ActTarget, read_act_for, target_of};
 
-use crate::answer::{WORKFLOW_MISSING, refused_command, refused_with, started};
+use crate::answer::{NO_WORKFLOW_FOR_WORD, WORKFLOW_MISSING, refused_command, refused_with, started};
 use crate::{Gate, Starter, Workflows};
 
 /// The Act handler of the workflow host.
@@ -36,14 +36,20 @@ impl<V, G: Gate<V>, W: Workflows, S: Starter<V>> Handler<V> for ActHandler<G, W,
         if let Err(code) = self.gate.admits(call) {
             return Answer::Refused(code);
         }
-        let name = match workflow_of(body) {
-            Ok(name) => name,
+        let name = match target_of(body) {
+            Ok(ActTarget::Workflow(name)) => name,
+            Ok(ActTarget::Word { module, word }) => {
+                match self.workflows.workflow_for_word(&module, &word) {
+                    Some(name) => name,
+                    None => return refused_with(NO_WORKFLOW_FOR_WORD),
+                }
+            }
             Err(why) => return refused_command(why),
         };
         let Some(declared) = self.workflows.declared_inputs(&name) else {
             return refused_with(WORKFLOW_MISSING);
         };
-        let what = match read_act(body, &declared) {
+        let what = match read_act_for(body, &name, &declared) {
             Ok(what) => what,
             Err(why) => return refused_command(why),
         };

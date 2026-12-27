@@ -3,7 +3,7 @@
 use fs_core_command::{
     Command, CommandError, Mode, Param, ParamName, Target, WorkflowName, decode,
 };
-use fs_core_value::{BasicValue as _, ObjectId};
+use fs_core_value::{BasicValue as _, CommandWord, ModuleName, ObjectId};
 
 use crate::{ActRefusal, ActStart, DeclaredInput, INPUT_PREFIX, SUBJECT};
 
@@ -18,7 +18,59 @@ fn declares(declared: &[DeclaredInput], name: &str) -> bool {
 /// The [`ActRefusal`] for the first part that does not read.
 pub fn read_act(bytes: &[u8], declared: &[DeclaredInput]) -> Result<ActStart, ActRefusal> {
     let command = decode(bytes).map_err(|_: CommandError| ActRefusal::Syntax)?;
-    start_of(&command, declared)
+    let workflow = match (command.mode(), command.target()) {
+        (Mode::Act, Target::Workflow { name }) => name.clone(),
+        (Mode::Act, _) => return Err(ActRefusal::NotWorkflow),
+        _ => return Err(ActRefusal::NotAct),
+    };
+    start_of(&command, workflow, declared)
+}
+
+/// What an Act names: a workflow, or a word of a module (the start word of a bound workflow).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ActTarget {
+    /// `fs:workflow/<name>`.
+    Workflow(WorkflowName),
+    /// `fs:<module>.<word>`: the workflow bound to the word answers.
+    Word {
+        /// The module.
+        module: ModuleName,
+        /// The word.
+        word: CommandWord,
+    },
+}
+
+/// The target of an Act, before the workflow is known.
+///
+/// # Errors
+/// [`ActRefusal::Syntax`], [`ActRefusal::NotAct`] or [`ActRefusal::NotWorkflow`] (an object or a program).
+pub fn target_of(bytes: &[u8]) -> Result<ActTarget, ActRefusal> {
+    let command = decode(bytes).map_err(|_: CommandError| ActRefusal::Syntax)?;
+    match (command.mode(), command.target()) {
+        (Mode::Act, Target::Workflow { name }) => Ok(ActTarget::Workflow(name.clone())),
+        (Mode::Act, Target::Word { module, word }) => Ok(ActTarget::Word {
+            module: module.clone(),
+            word: word.clone(),
+        }),
+        (Mode::Act, _) => Err(ActRefusal::NotWorkflow),
+        _ => Err(ActRefusal::NotAct),
+    }
+}
+
+/// Reads an Act on a workflow OR a word, for the `workflow` the caller resolved (a word is resolved by the module's binding first).
+///
+/// # Errors
+/// The [`ActRefusal`] for the first part that does not read.
+pub fn read_act_for(
+    bytes: &[u8],
+    workflow: &WorkflowName,
+    declared: &[DeclaredInput],
+) -> Result<ActStart, ActRefusal> {
+    let command = decode(bytes).map_err(|_: CommandError| ActRefusal::Syntax)?;
+    if command.mode() != Mode::Act {
+        return Err(ActRefusal::NotAct);
+    }
+    start_of(&command, workflow.clone(), declared)
 }
 
 /// The workflow a command names, before its declared inputs are known.
@@ -34,12 +86,11 @@ pub fn workflow_of(bytes: &[u8]) -> Result<WorkflowName, ActRefusal> {
     }
 }
 
-fn start_of(command: &Command, declared: &[DeclaredInput]) -> Result<ActStart, ActRefusal> {
-    let workflow = match (command.mode(), command.target()) {
-        (Mode::Act, Target::Workflow { name }) => name.clone(),
-        (Mode::Act, _) => return Err(ActRefusal::NotWorkflow),
-        _ => return Err(ActRefusal::NotAct),
-    };
+fn start_of(
+    command: &Command,
+    workflow: WorkflowName,
+    declared: &[DeclaredInput],
+) -> Result<ActStart, ActRefusal> {
     let mut subject = None;
     let mut inputs = Vec::new();
     for (name, value) in command.params() {
