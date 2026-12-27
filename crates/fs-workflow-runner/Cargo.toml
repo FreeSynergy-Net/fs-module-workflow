@@ -15,6 +15,6 @@ name = "fs_workflow_runner"
 # New parts depend on no fs-kernel-* and no fs-lib-* crate (the core page, rule 1).
 [dependencies]
 fs-workflow-act = { version = "0.5.0", path = "../fs-workflow-act" }
-fs-core-command = { version = "0.1.0", registry = "freesynergy" }
-fs-core-value = { version = "0.1.0", registry = "freesynergy" }
+fs-core-command = { version = "0.2.0", registry = "freesynergy" }
+fs-core-value = { version = "0.2.0", registry = "freesynergy" }
 sha2 = "0.11"

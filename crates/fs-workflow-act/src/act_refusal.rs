@@ -15,6 +15,8 @@ pub enum ActRefusal {
     BadSubject,
     /// A required input is absent.
     MissingInput,
+    /// An input is a list, and an input of an act is a text.
+    ListInput,
 }
 
 impl ActRefusal {
@@ -28,6 +30,7 @@ impl ActRefusal {
             Self::UndeclaredInput => "input-undeclared",
             Self::BadSubject => "subject-bad",
             Self::MissingInput => "input-missing",
+            Self::ListInput => "input-list",
         }
     }
 }

@@ -1,6 +1,6 @@
 //! Pattern: Adapter – the mapping from the bytes of a command to what to start; nothing else happens here.
 
-use fs_core_command::{Command, CommandError, Mode, Target, WorkflowName, decode};
+use fs_core_command::{Command, CommandError, Mode, Param, Target, WorkflowName, decode};
 use fs_core_value::{BasicValue as _, ObjectId};
 
 use crate::{ActRefusal, ActStart, DeclaredInput, SUBJECT};
@@ -40,10 +40,13 @@ fn start_of(command: &Command, declared: &[DeclaredInput]) -> Result<ActStart, A
         if !declared.iter().any(|d| d.name == *name) {
             return Err(ActRefusal::UndeclaredInput);
         }
+        let Param::Text(text) = value else {
+            return Err(ActRefusal::ListInput);
+        };
         if name.as_str() == SUBJECT {
-            subject = Some(ObjectId::parse(value).map_err(|_| ActRefusal::BadSubject)?);
+            subject = Some(ObjectId::parse(text).map_err(|_| ActRefusal::BadSubject)?);
         } else {
-            inputs.push((name.clone(), value.clone()));
+            inputs.push((name.clone(), text.clone()));
         }
     }
     let given = |wanted: &DeclaredInput| {

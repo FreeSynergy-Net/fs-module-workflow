@@ -1,6 +1,6 @@
 //! The Act path reads exactly one shape of command and refuses everything else with a stable code.
 
-use fs_core_command::{Command, FrontendName, Mode, ParamName, Target, WorkflowName, encode};
+use fs_core_command::{Command, FrontendName, Param, ParamList, Mode, ParamName, Target, WorkflowName, encode};
 use fs_core_value::{CheckedName as _, CommandWord, ModuleName, ProgramName};
 use fs_workflow_act::{ActRefusal, DeclaredInput, read_act, workflow_of};
 
@@ -22,7 +22,7 @@ fn workflow(name: &str) -> Target {
 fn bytes(mode: Mode, target: Target, params: &[(&str, &str)]) -> Vec<u8> {
     let params = params
         .iter()
-        .map(|(n, v)| (ParamName::parse(n).expect("a name"), (*v).to_owned()))
+        .map(|(n, v)| (ParamName::parse(n).expect("a name"), Param::Text((*v).to_owned())))
         .collect();
     encode(&Command::new(mode, target, params).expect("a command")).expect("bytes")
 }
@@ -134,6 +134,7 @@ fn bytes_that_are_not_a_command_are_refused_and_the_codes_are_stable() {
         ActRefusal::UndeclaredInput,
         ActRefusal::BadSubject,
         ActRefusal::MissingInput,
+        ActRefusal::ListInput,
     ]
     .map(ActRefusal::code)
     .into();
@@ -145,7 +146,8 @@ fn bytes_that_are_not_a_command_are_refused_and_the_codes_are_stable() {
             "not-workflow",
             "input-undeclared",
             "subject-bad",
-            "input-missing"
+            "input-missing",
+            "input-list"
         ]
     );
 }
@@ -183,4 +185,23 @@ fn the_subject_name_parses() {
         fs_workflow_act::subject_name().as_str(),
         fs_workflow_act::SUBJECT
     );
+}
+
+#[test]
+fn an_input_that_is_a_list_is_refused_a_text_is_all_an_act_takes() {
+    let declared = vec![DeclaredInput::required(
+        ParamName::parse("title").expect("a name"),
+    )];
+    let list = ParamList::new(vec!["a".to_owned(), "b".to_owned()]).expect("a list");
+    let command = Command::new(
+        Mode::Act,
+        workflow("object.create.direct"),
+        vec![(
+            ParamName::parse("title").expect("a name"),
+            Param::List(list),
+        )],
+    )
+    .expect("a command");
+    let wire = encode(&command).expect("bytes");
+    assert_eq!(read_act(&wire, &declared), Err(ActRefusal::ListInput));
 }

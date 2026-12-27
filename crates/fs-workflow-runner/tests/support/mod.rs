@@ -162,7 +162,10 @@ impl Link for Open {
             command
                 .params()
                 .iter()
-                .map(|(n, v)| (n.to_string(), v.clone()))
+                .map(|(n, v)| match v {
+                    fs_core_command::Param::Text(text) => (n.to_string(), text.clone()),
+                    fs_core_command::Param::List(_) => panic!("a call step sends texts"),
+                })
                 .collect(),
         );
         if self.0.drop.contains(&word.as_str()) {

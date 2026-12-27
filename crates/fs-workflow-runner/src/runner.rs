@@ -1,6 +1,6 @@
 //! Pattern: Facade over the Interpreter – the one object a host starts a run through; it holds no rights and no state.
 
-use fs_core_command::{Command, CommandAnswer, Mode, ParamName, Target};
+use fs_core_command::{Command, CommandAnswer, Mode, Param, ParamName, Target};
 use fs_core_value::{ModuleName, ObjectId, Reference};
 use fs_workflow_act::ActStart;
 
@@ -187,7 +187,7 @@ fn record_of(index: usize, step: &CallStep, outcome: StepOutcome) -> StepRecord 
 }
 
 fn command_of(step: &CallStep, start: &ActStart) -> Result<Command, StartRefused> {
-    let mut params: Vec<(ParamName, String)> = Vec::new();
+    let mut params: Vec<(ParamName, Param)> = Vec::new();
     for (name, source) in &step.args {
         let value = match source {
             ArgSource::Literal(text) => text.clone(),
@@ -203,7 +203,7 @@ fn command_of(step: &CallStep, start: &ActStart) -> Result<Command, StartRefused
                 .map(ToString::to_string)
                 .ok_or(StartRefused::SubjectMissing)?,
         };
-        params.push((name.clone(), value));
+        params.push((name.clone(), Param::Text(value)));
     }
     let target = Target::Word {
         module: step.module.clone(),
