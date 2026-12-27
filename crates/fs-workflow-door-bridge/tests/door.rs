@@ -25,7 +25,7 @@ impl TicksSource for Clock {
 struct Yes;
 
 impl Decider for Yes {
-    fn decide(&self, _ask: &MintRequest, _epoch: u64) -> Result<(), Declined> {
+    fn decide(&self, _ask: &MintRequest, _origin: Acting, _epoch: u64) -> Result<(), Declined> {
         Ok(())
     }
 }
@@ -49,6 +49,7 @@ fn person(id: &str) -> MintRequest {
         seat: None,
         delegated: None,
         audience: HostName::parse("host-x").expect("a host"),
+        audiences: vec![HostName::parse("host-x").expect("a host")],
         home: None,
         principal: None,
         peer: peer(),

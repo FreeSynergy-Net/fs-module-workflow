@@ -31,3 +31,6 @@ fs-core-time = { version = "0.3.0", registry = "freesynergy" }
 fs-core-door-service = { version = "0.1.0", registry = "freesynergy" }
 tempfile = "3"
 fs-core-os = { version = "0.1.0", registry = "freesynergy" }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(fs_core_os_fake)'] }

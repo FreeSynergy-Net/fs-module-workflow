@@ -1,23 +1,23 @@
 //! The parts of the Act path rows: a clock, a door, a host with its fakes (module, plans, log) and one real act over a real connection.
 
-#![cfg(unix)]
+#![cfg(all(unix, fs_core_os_fake))]
 #![allow(dead_code)]
 
 mod module_side;
 
 pub use module_side::{Mods, door_socket};
 
-use std::os::unix::net::UnixStream;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use fs_core_command::{Command, CommandAnswer, Mode, ParamName, Target, WorkflowName};
-use fs_core_connector::{Accepted, Audit, ConnectionFacts, PeerLookup, Signed, accept};
+use fs_core_connector::{Accepted, Audit, ConnectionFacts, Signed, accept_with_node};
 use fs_core_contract::names::HostName;
 use fs_core_contract::{Acting, ConnectionId, PeerFacts};
 use fs_core_door_client::{DoorClient, serve_host};
 use fs_core_door_service::{Decider, Declined, DoorKey, MintRequest, Minter};
-use fs_core_os::PeerError;
+use fs_core_os::fake::{FakeNode, link_pair};
+use fs_core_os::{AwayReason, Refusal};
 use fs_core_time::{BootId, Ticks, TicksSource};
 use fs_core_value::{
     BasicValue as _, CheckedName as _, CommandWord, KindName, ModuleName, ObjectId, Reference,
@@ -46,7 +46,7 @@ impl TicksSource for Clock {
 pub struct Yes;
 
 impl Decider for Yes {
-    fn decide(&self, _ask: &MintRequest, _epoch: u64) -> Result<(), Declined> {
+    fn decide(&self, _ask: &MintRequest, _origin: Acting, _epoch: u64) -> Result<(), Declined> {
         Ok(())
     }
 }
@@ -59,15 +59,9 @@ pub fn peer() -> PeerFacts {
     }
 }
 
-pub struct Same;
-
-impl PeerLookup for Same {
-    fn facts(&self, _socket: &UnixStream) -> Result<PeerFacts, PeerError> {
-        Ok(peer())
-    }
-    fn same_user(&self, _peer: &PeerFacts) -> bool {
-        true
-    }
+/// A scripted node whose peer is the fixed test peer and runs as the same user as this process.
+pub fn same() -> FakeNode {
+    FakeNode::new(Ok(peer()), Err(Refusal::Away(AwayReason::NotAnswered))).with_me(peer().uid)
 }
 
 pub struct Quiet;
@@ -153,7 +147,12 @@ pub fn reference(text: &str) -> Reference {
 pub fn act(workflow: &str, params: &[(&str, &str)]) -> Command {
     let params = params
         .iter()
-        .map(|(n, v)| (ParamName::parse(n).unwrap(), (*v).to_owned()))
+        .map(|(n, v)| {
+            (
+                ParamName::parse(n).unwrap(),
+                fs_core_command::Param::Text((*v).to_owned()),
+            )
+        })
         .collect();
     let target = Target::Workflow {
         name: WorkflowName::parse(workflow).unwrap(),
@@ -175,6 +174,7 @@ impl ActStamps for Door {
             seat: None,
             delegated: None,
             audience: HostName::parse("host-x").unwrap(),
+            audiences: vec![HostName::parse("host-x").unwrap()],
             home: None,
             principal: None,
             peer: peer(),
@@ -203,8 +203,8 @@ pub fn call(who: &'static str, command: &Command) -> (CommandAnswer, Arc<Seen>) 
         .unwrap(),
     );
     let seen = Arc::new(Seen::default());
-    let (mine, theirs) = UnixStream::pair().unwrap();
-    let accepted: Accepted = accept(&mine, &Same).unwrap();
+    let (mine, theirs) = link_pair().unwrap();
+    let accepted: Accepted = accept_with_node(&same(), &mine).unwrap();
     let door = DoorClient::new(
         DoorKey::load(dir.path()).unwrap().public(),
         "host-x",

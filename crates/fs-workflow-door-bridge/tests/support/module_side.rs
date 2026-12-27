@@ -1,18 +1,18 @@
 //! The module side of the whole-path rows: a module host behind its own door client, and the door's answer to a run ask.
 
-use std::os::unix::net::UnixStream;
 use std::sync::Arc;
 
 use fs_core_command::{CommandAnswer, Target, decode, encode_answer};
-use fs_core_connector::{Accepted, Answer, Handler, accept};
+use fs_core_connector::{Accepted, Answer, Handler, accept_with_node};
 use fs_core_contract::names::{HostName, ParticipantName};
 use fs_core_contract::{Acting, PeerFacts};
 use fs_core_door_client::{DoorClient, Verified, serve_host};
 use fs_core_door_service::{Minter, Seated, Seats, serve_door};
+use fs_core_os::{Link, fake::link_pair};
 use fs_core_value::{BasicValue as _, CheckedName as _, ModuleName, ObjectId, Reference};
 use fs_workflow_door_bridge::Modules;
 
-use super::{Clock, Quiet, RUN, Same, Seen, Yes};
+use super::{Clock, Quiet, RUN, Seen, Yes};
 
 /// The module of a step: it verifies the stamp of the call itself, with its own door client, and notes who called.
 pub struct ModuleHandler(Arc<Seen>);
@@ -28,7 +28,13 @@ impl Handler<Verified> for ModuleHandler {
         let params = command
             .params()
             .iter()
-            .map(|(n, v)| (n.to_string(), v.clone()))
+            .map(|(n, v)| {
+                let text = match v {
+                    fs_core_command::Param::Text(text) => text.clone(),
+                    fs_core_command::Param::List(_) => String::new(),
+                };
+                (n.to_string(), text)
+            })
             .collect();
         self.0.sent.lock().unwrap().push((word.to_string(), params));
         self.0.callers.lock().unwrap().push((
@@ -48,12 +54,12 @@ pub struct Mods {
 }
 
 impl Modules for Mods {
-    type Stream = UnixStream;
+    type Stream = Link;
 
-    fn open(&self, _module: &ModuleName) -> std::io::Result<(UnixStream, HostName)> {
-        let (mine, theirs) = UnixStream::pair()?;
-        let accepted: Accepted =
-            accept(&mine, &Same).map_err(|_| std::io::Error::other("accept refused"))?;
+    fn open(&self, _module: &ModuleName) -> std::io::Result<(Link, HostName)> {
+        let (mine, theirs) = link_pair().map_err(|_| std::io::Error::other("no link"))?;
+        let accepted: Accepted = accept_with_node(&super::same(), &mine)
+            .map_err(|_| std::io::Error::other("accept refused"))?;
         let door = DoorClient::new(self.key.public(), "host-m", Arc::new(Clock));
         let seen = self.seen.clone();
         std::thread::spawn(move || {
@@ -70,6 +76,10 @@ pub struct HostSeats;
 impl Seats for HostSeats {
     fn seat_of(&self, _peer: &PeerFacts) -> Option<Seated> {
         Some(Seated {
+            audiences: vec![
+                HostName::parse("host-x").unwrap(),
+                HostName::parse("host-m").unwrap(),
+            ],
             caller: Reference::parse("urn:uuid:0192f5a0-7b1c-7cde-8f00-00000000f001").unwrap(),
             acting: Acting::Machine,
             seat: Some(ParticipantName::parse("host-x").unwrap()),
@@ -81,11 +91,11 @@ impl Seats for HostSeats {
 
 /// The door's socket of the test: every open starts the REAL door service (`serve_door`: the door measures the asker, the real minter
 /// makes the run stamp from the parent stamp).
-pub fn door_socket(minter: Arc<Minter>) -> impl Fn() -> std::io::Result<UnixStream> {
+pub fn door_socket(minter: Arc<Minter>) -> impl Fn() -> std::io::Result<Link> {
     move || {
-        let (mine, theirs) = UnixStream::pair()?;
-        let accepted: Accepted =
-            accept(&mine, &Same).map_err(|_| std::io::Error::other("accept refused"))?;
+        let (mine, theirs) = link_pair().map_err(|_| std::io::Error::other("no link"))?;
+        let accepted: Accepted = accept_with_node(&super::same(), &mine)
+            .map_err(|_| std::io::Error::other("accept refused"))?;
         let minter = minter.clone();
         std::thread::spawn(move || {
             let mut stream = mine;
