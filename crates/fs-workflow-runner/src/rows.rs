@@ -5,7 +5,7 @@
 //! The order of every `Vec` is the order key of the rows, in the order the host served them.
 
 use fs_core_command::{ParamName, WorkflowName};
-use fs_core_value::{CommandWord, ContextRef, ModuleName, ProgramName};
+use fs_core_value::{CommandWord, ContextRef, ModuleName, ProgramName, Reference};
 
 /// Where an argument gets its value (the typed form of the `literal` and `ref` columns of an `argument` row).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -29,6 +29,10 @@ pub struct StepRow {
     pub word: Option<CommandWord>,
     /// What follows this step.
     pub flow: FlowRow,
+    /// The operator a decision step calls (the `operator` column), if declared.
+    pub operator: Option<String>,
+    /// The machine seat declared to serve that operator (the `seat` column, read by [`crate::seat_from_column`]), if declared.
+    pub seat: Option<Reference>,
 }
 
 /// The flow directive of a step.

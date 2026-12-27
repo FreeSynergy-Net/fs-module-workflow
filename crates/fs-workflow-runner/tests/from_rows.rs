@@ -13,6 +13,8 @@ fn step(id: &str, flow: FlowRow) -> StepRow {
         module: Some(ModuleName::parse("notes").unwrap()),
         word: Some(CommandWord::parse("create").unwrap()),
         flow,
+        operator: None,
+        seat: None,
     }
 }
 
@@ -228,4 +230,29 @@ fn a_step_whose_task_module_or_word_is_written_as_a_reference_does_not_read() {
         plan_from_rows(&by_task),
         Err(ReadRefused::NotRunnable { .. })
     ));
+}
+
+#[test]
+fn the_operator_and_the_seat_of_a_step_are_in_the_digest() {
+    let base = plan_from_rows(&rows()).unwrap();
+    let mut with_operator = rows();
+    with_operator.steps[0].operator = Some("approve".to_owned());
+    let operator = plan_from_rows(&with_operator).unwrap();
+    assert_ne!(base.digest(), operator.digest());
+    let mut with_seat = with_operator.clone();
+    with_seat.steps[0].seat = Some(fs_workflow_runner::seat_from_column("machine:a").unwrap());
+    let seat = plan_from_rows(&with_seat).unwrap();
+    assert_ne!(operator.digest(), seat.digest());
+    let mut other_seat = with_seat.clone();
+    other_seat.steps[0].seat = Some(fs_workflow_runner::seat_from_column("machine:b").unwrap());
+    assert_ne!(
+        seat.digest(),
+        plan_from_rows(&other_seat).unwrap().digest(),
+        "a seat changed after the run began never matches the pinned digest"
+    );
+    assert_eq!(
+        seat.digest(),
+        plan_from_rows(&with_seat).unwrap().digest(),
+        "the same rows give the same digest"
+    );
 }

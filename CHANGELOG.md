@@ -4,6 +4,8 @@ Version = tag.
 
 ## Unreleased
 
+- Added (AI-written, Claude Sonnet 5.5; local, not released; breaking for `StepRow` and the digest of the rows): `StepRow` carries `operator` and `seat`; both are part of the canonical bytes of the rows (tag `fs-workflow-rows/3`; digests of `/2` differ), so a seat changed after a run began never matches the digest the run pinned. `seat_from_column` reads the `seat` column: a reference that writes back byte-equal, never a second spelling. That the seat is a MACHINE seat is not checked here (the door's seat records decide it, through a port that does not exist yet): until then a caller refuses every seat it cannot classify.
+
 - Added (AI-written, Claude Sonnet 5.5; local, not released): `StepOutcome::SecretWithheld`: an output of kind secret is kept in memory for the steps that read it (they are refused) and is never written to the run record.
 
 - Added (AI-written, Claude Sonnet 5.5; local, not released; breaking for `ArgSource`, `PlanError`, `StepOutcome` and `ReadRefused` of fs-workflow-runner): an argument may read a field of the answer of an EARLIER step (`ArgSource::Step`). A plan whose argument reads the step itself or a later step does not read (`PlanError::ForwardReference`, `ReadRefused::ForwardReference`, which replaces `StepReference`). At run time an id answer has the field `id`, an output answer the field `value`; any other field stops the run with `unresolved-reference` (`StepOutcome::Unresolved`, naming the step and the field, nothing sent), and an output of kind secret stops it with `secret-in-reference`: a secret never becomes the text of a command.

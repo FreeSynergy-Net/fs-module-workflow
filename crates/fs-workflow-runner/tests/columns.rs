@@ -1,7 +1,9 @@
 //! The columns of an argument row become a typed source in one place; a reference has one spelling and a row names one column.
 
 use fs_core_value::{ContextRef, ValueProblem};
-use fs_workflow_runner::{ColumnRefused, SourceRow, source_from_columns};
+use fs_workflow_runner::{
+    ColumnRefused, SeatRefused, SourceRow, seat_from_column, source_from_columns,
+};
 
 #[test]
 fn a_literal_column_is_a_literal_even_when_it_looks_like_a_reference() {
@@ -64,4 +66,18 @@ fn a_second_spelling_is_refused_with_the_reason_of_the_value_crate() {
             "{text:?}"
         );
     }
+}
+
+#[test]
+fn a_seat_column_reads_only_as_a_reference_in_its_canonical_text() {
+    let seat = seat_from_column("machine:a").expect("a seat");
+    assert_eq!(seat.canonical(), "machine:a");
+    assert!(matches!(
+        seat_from_column(""),
+        Err(SeatRefused::NotAReference(_))
+    ));
+    assert!(matches!(
+        seat_from_column("not a reference"),
+        Err(SeatRefused::NotAReference(_))
+    ));
 }

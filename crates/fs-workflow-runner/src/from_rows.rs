@@ -7,7 +7,7 @@
 use std::collections::HashSet;
 
 use fs_core_command::ParamName;
-use fs_core_value::{CheckedName as _, ContextRef};
+use fs_core_value::{CheckedName as _, ContextRef, Reference};
 
 use crate::plan::{ArgSource, CallStep, PlanDigest, PlanError, RunPlan};
 use crate::rows::{FlowRow, PlanRows, SourceRow, StepRow};
@@ -156,7 +156,7 @@ fn digest_of(rows: &PlanRows) -> PlanDigest {
         out.extend_from_slice(&u32::try_from(text.len()).unwrap_or(u32::MAX).to_be_bytes());
         out.extend_from_slice(text.as_bytes());
     };
-    put("fs-workflow-rows/2");
+    put("fs-workflow-rows/3");
     put(rows.name.as_str());
     put(rows
         .program
@@ -174,6 +174,11 @@ fn digest_of(rows: &PlanRows) -> PlanDigest {
             .as_ref()
             .map_or_else(String::new, ToString::to_string));
         put(&format!("{:?}", row.flow));
+        put(row.operator.as_deref().unwrap_or(""));
+        put(&row
+            .seat
+            .as_ref()
+            .map_or_else(String::new, Reference::canonical));
         for argument in rows
             .arguments
             .iter()

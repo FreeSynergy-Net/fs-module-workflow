@@ -3,7 +3,7 @@
 //! The text of `ref` is read by `ContextRef::parse` (the canonical spelling only: `.subject`, `.input.<name>`,
 //! `.step.<step>.<field>`); nothing here has a second spelling, a default or an expression. A row names exactly one of the two columns.
 
-use fs_core_value::{ContextRef, ValueProblem};
+use fs_core_value::{ContextRef, Reference, ValueProblem};
 
 use crate::rows::SourceRow;
 
@@ -34,5 +34,29 @@ pub fn source_from_columns(
         (None, Some(text)) => ContextRef::parse(text)
             .map(SourceRow::Context)
             .map_err(ColumnRefused::BadReference),
+    }
+}
+
+/// Why the `seat` column of a step is not a seat.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SeatRefused {
+    /// The text is not a reference.
+    NotAReference(ValueProblem),
+    /// The text is a reference but not in its canonical spelling (it would not compare byte-equal with the caller of a stamp).
+    NotCanonical,
+}
+
+/// The seat a step declares, from the canonical text of its reference: the text must read as a [`Reference`] and write back
+/// byte-equal, because the host compares the declared seat with the caller of the stamp byte for byte. Whether the seat is a MACHINE
+/// seat is not decided here (the door's seat records say it; until that port exists a caller refuses every seat it cannot classify).
+///
+/// # Errors
+/// [`SeatRefused`] when the text is not a reference or not canonical.
+pub fn seat_from_column(text: &str) -> Result<Reference, SeatRefused> {
+    let seat = Reference::parse(text).map_err(SeatRefused::NotAReference)?;
+    if seat.canonical() == text {
+        Ok(seat)
+    } else {
+        Err(SeatRefused::NotCanonical)
     }
 }

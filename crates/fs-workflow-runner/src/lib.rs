@@ -19,7 +19,7 @@ mod record;
 mod rows;
 mod runner;
 
-pub use columns::{ColumnRefused, source_from_columns};
+pub use columns::{ColumnRefused, SeatRefused, seat_from_column, source_from_columns};
 pub use from_rows::{ReadRefused, plan_from_rows};
 pub use plan::{ArgSource, CallStep, MAX_STEPS, PlanDigest, PlanError, RunPlan};
 pub use ports::{
