@@ -34,6 +34,16 @@ pub enum StepOutcome {
     Answered(CommandAnswer),
     /// The call did not get an answer (the wire failed); the code is stable.
     NotSent(&'static str),
+    /// A reference could not be resolved from the answers so far, so nothing was sent for this step: `code` is `unresolved-reference`
+    /// or `secret-in-reference`, `from` is the 1-based position of the step whose answer was read and `field` the field asked for.
+    Unresolved {
+        /// The stable code.
+        code: &'static str,
+        /// The 1-based position of the step whose answer was read.
+        from: u32,
+        /// The field asked for, as written.
+        field: String,
+    },
 }
 
 /// One step of a run.

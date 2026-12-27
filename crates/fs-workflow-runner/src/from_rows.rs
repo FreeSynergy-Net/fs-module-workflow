@@ -10,7 +10,7 @@ use fs_core_command::ParamName;
 use fs_core_value::{CheckedName as _, ContextRef};
 
 use crate::plan::{ArgSource, CallStep, PlanDigest, PlanError, RunPlan};
-use crate::rows::{ArgumentRow, FlowRow, PlanRows, SourceRow, StepRow};
+use crate::rows::{FlowRow, PlanRows, SourceRow, StepRow};
 
 /// Why the rows are not a plan of the smallest runner.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -34,8 +34,9 @@ pub enum ReadRefused {
         /// The step the flow starts at, or an empty text for the rows of branches.
         step: String,
     },
-    /// An argument reads the answer of an earlier step.
-    StepReference {
+    /// An argument reads the answer of a step that is not before its own step (a later step, the step itself, or an id the workflow
+    /// does not have): the plan does not read (`forward-reference`).
+    ForwardReference {
         /// The step the argument belongs to.
         step: String,
     },
@@ -72,7 +73,7 @@ pub fn plan_from_rows(rows: &PlanRows) -> Result<RunPlan, ReadRefused> {
         if !seen.insert(row.id.as_str()) {
             return Err(ReadRefused::DuplicateStep(row.id.clone()));
         }
-        steps.push(call_step(row, at == last, &rows.arguments)?);
+        steps.push(call_step(row, at, at == last, rows)?);
     }
     if let Some(stray) = rows
         .arguments
@@ -91,9 +92,11 @@ pub fn plan_from_rows(rows: &PlanRows) -> Result<RunPlan, ReadRefused> {
 
 fn call_step(
     row: &StepRow,
+    at: usize,
     last: bool,
-    arguments: &[ArgumentRow],
+    rows: &PlanRows,
 ) -> Result<CallStep, ReadRefused> {
+    let arguments = &rows.arguments;
     if row.task != "call" {
         return Err(ReadRefused::NotRunnable {
             step: row.id.clone(),
@@ -126,10 +129,17 @@ fn call_step(
                 ParamName::parse(name.as_str())
                     .map_err(|_| ReadRefused::BadArgument(row.id.clone()))?,
             ),
-            SourceRow::Context(ContextRef::Step { .. }) => {
-                return Err(ReadRefused::StepReference {
-                    step: row.id.clone(),
-                });
+            SourceRow::Context(ContextRef::Step { step, field }) => {
+                let earlier = rows.steps[..at]
+                    .iter()
+                    .position(|candidate| candidate.id == step.as_str())
+                    .ok_or_else(|| ReadRefused::ForwardReference {
+                        step: row.id.clone(),
+                    })?;
+                ArgSource::Step {
+                    earlier,
+                    field: field.clone(),
+                }
             }
         };
         args.push((argument.name.clone(), source));

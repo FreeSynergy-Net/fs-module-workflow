@@ -137,7 +137,7 @@ fn what_this_runner_does_not_run_is_refused_by_name() {
     reads_answer.arguments[0].source = ctx(".step.earlier.id");
     assert!(matches!(
         plan_from_rows(&reads_answer),
-        Err(ReadRefused::StepReference { .. })
+        Err(ReadRefused::ForwardReference { .. })
     ));
 }
 
@@ -179,4 +179,53 @@ fn malformed_rows_are_refused() {
     empty.steps.clear();
     empty.arguments.clear();
     assert!(matches!(plan_from_rows(&empty), Err(ReadRefused::Plan(_))));
+}
+
+#[test]
+fn a_reference_to_an_earlier_step_reads_and_to_the_same_later_or_unknown_step_does_not() {
+    let mut two = rows();
+    two.steps = vec![
+        step("first", FlowRow::Continue),
+        step("second", FlowRow::End),
+    ];
+    two.arguments = vec![argument("second", "x", ctx(".step.first.id"))];
+    let plan = plan_from_rows(&two).unwrap();
+    assert_eq!(
+        plan.steps()[1].args[0].1,
+        ArgSource::Step {
+            earlier: 0,
+            field: fs_core_value::FieldPath::parse("id").unwrap()
+        }
+    );
+    for (reader, text) in [
+        ("first", ".step.first.id"),
+        ("first", ".step.second.id"),
+        ("second", ".step.second.id"),
+        ("second", ".step.nowhere.id"),
+    ] {
+        let mut bad = two.clone();
+        bad.arguments = vec![argument(reader, "x", ctx(text))];
+        assert_eq!(
+            plan_from_rows(&bad).err(),
+            Some(ReadRefused::ForwardReference {
+                step: reader.to_owned()
+            }),
+            "{reader} reads {text}"
+        );
+    }
+}
+
+#[test]
+fn a_step_whose_task_module_or_word_is_written_as_a_reference_does_not_read() {
+    // The module and the word are typed names: a reference text is not one, so no row can carry it.
+    assert!(ModuleName::parse(".input.x").is_err());
+    assert!(CommandWord::parse(".input.x").is_err());
+    assert!(CommandWord::parse(".subject").is_err());
+    // The task key is text: a reference there is a task the runner does not run.
+    let mut by_task = rows();
+    by_task.steps[0].task = ".input.x".to_owned();
+    assert!(matches!(
+        plan_from_rows(&by_task),
+        Err(ReadRefused::NotRunnable { .. })
+    ));
 }

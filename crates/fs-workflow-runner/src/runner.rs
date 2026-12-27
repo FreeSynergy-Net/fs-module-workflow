@@ -1,7 +1,7 @@
 //! Pattern: Facade over the Interpreter – the one object a host starts a run through; it holds no rights and no state.
 
 use fs_core_command::{Command, CommandAnswer, Mode, Param, ParamName, Target};
-use fs_core_value::{ModuleName, ObjectId, Reference};
+use fs_core_value::{BasicType, BasicValue as _, FieldPath, ModuleName, ObjectId, Reference};
 use fs_workflow_act::ActStart;
 
 use crate::{
@@ -95,7 +95,7 @@ impl<W, L: RunLog, D: CommandDeclarations> Runner<W, L, D> {
     where
         W: Wire<O>,
     {
-        let commands = self.commands(plan, start)?;
+        self.check(plan, start)?;
         let principal = call.principal();
         let header = RunHeader {
             workflow: plan.workflow().clone(),
@@ -108,17 +108,26 @@ impl<W, L: RunLog, D: CommandDeclarations> Runner<W, L, D> {
             .map_err(|refused| StartRefused::Log(refused.0))?;
         let run_ref = Reference::parse(&format!("urn:uuid:{run}")).ok();
         let mut links: Vec<(ModuleName, W::Link)> = Vec::new();
-        let last = commands.len();
-        for (index, (step, command)) in plan.steps().iter().zip(&commands).enumerate() {
-            let answered = self
-                .link_for(&mut links, &step.module, run_ref.as_ref(), call)
-                .and_then(|link| link.send(command));
+        let last = plan.steps().len();
+        let mut answers: Vec<CommandAnswer> = Vec::new();
+        for (index, step) in plan.steps().iter().enumerate() {
+            let answered = match command_of(step, start, &answers) {
+                Ok(command) => self
+                    .link_for(&mut links, &step.module, run_ref.as_ref(), call)
+                    .and_then(|link| link.send(&command))
+                    .map_err(|error| StepOutcome::NotSent(error.0)),
+                Err(Unsent::Unresolved(outcome)) => Err(outcome),
+                Err(Unsent::Bad) => Err(StepOutcome::NotSent(StartRefused::BadStep.code())),
+            };
             let (outcome, stop) = match answered {
                 Ok(CommandAnswer::Refused(refusal)) => {
                     (StepOutcome::Answered(CommandAnswer::Refused(refusal)), true)
                 }
-                Ok(answer) => (StepOutcome::Answered(answer), false),
-                Err(error) => (StepOutcome::NotSent(error.0), true),
+                Ok(answer) => {
+                    answers.push(answer.clone());
+                    (StepOutcome::Answered(answer), false)
+                }
+                Err(outcome) => (outcome, true),
             };
             let state = if stop {
                 RunState::Refused
@@ -164,16 +173,33 @@ impl<W, L: RunLog, D: CommandDeclarations> Runner<W, L, D> {
         Ok(&links[links.len() - 1].1)
     }
 
-    fn commands(&self, plan: &RunPlan, start: &ActStart) -> Result<Vec<Command>, StartRefused> {
-        plan.steps()
+    /// Everything that can be refused before the first send is refused here: an undeclared word, a missing input or subject, a step that
+    /// makes no command. A step reference is checked with a placeholder answer, so the shape of the command is known; its value is
+    /// read from the real answer when the step runs.
+    fn check(&self, plan: &RunPlan, start: &ActStart) -> Result<(), StartRefused> {
+        let placeholders: Vec<CommandAnswer> = plan
+            .steps()
             .iter()
-            .map(|step| {
-                self.declarations
-                    .declaration(&step.module, &step.word)
-                    .ok_or(StartRefused::WordUndeclared)?;
-                command_of(step, start)
-            })
-            .collect()
+            .map(|_| CommandAnswer::Record(placeholder_id()))
+            .collect();
+        for step in plan.steps() {
+            self.declarations
+                .declaration(&step.module, &step.word)
+                .ok_or(StartRefused::WordUndeclared)?;
+            match command_of(step, start, &placeholders) {
+                Ok(_) => {}
+                Err(Unsent::Bad) => return Err(StartRefused::BadStep),
+                Err(Unsent::Unresolved(StepOutcome::NotSent(code))) => {
+                    return Err(if code == "input-missing" {
+                        StartRefused::InputMissing
+                    } else {
+                        StartRefused::SubjectMissing
+                    });
+                }
+                Err(Unsent::Unresolved(_)) => {}
+            }
+        }
+        Ok(())
     }
 }
 
@@ -186,7 +212,24 @@ fn record_of(index: usize, step: &CallStep, outcome: StepOutcome) -> StepRecord 
     }
 }
 
-fn command_of(step: &CallStep, start: &ActStart) -> Result<Command, StartRefused> {
+/// Why a command was not made for a step.
+enum Unsent {
+    /// The step does not make a command (too many or too long arguments).
+    Bad,
+    /// A value of the step could not be had: `input-missing` and `subject-missing` (before the run) or a reference into an answer.
+    Unresolved(StepOutcome),
+}
+
+/// A subject id for the check before the run: only the shape of the command matters there.
+fn placeholder_id() -> ObjectId {
+    ObjectId::parse("0193a5c0-7d3e-7000-8000-000000000000").expect("a fixed id")
+}
+
+fn command_of(
+    step: &CallStep,
+    start: &ActStart,
+    answers: &[CommandAnswer],
+) -> Result<Command, Unsent> {
     let mut params: Vec<(ParamName, Param)> = Vec::new();
     for (name, source) in &step.args {
         let value = match source {
@@ -196,12 +239,13 @@ fn command_of(step: &CallStep, start: &ActStart) -> Result<Command, StartRefused
                 .iter()
                 .find(|(given, _)| given == input)
                 .map(|(_, text)| text.clone())
-                .ok_or(StartRefused::InputMissing)?,
+                .ok_or(Unsent::Unresolved(StepOutcome::NotSent("input-missing")))?,
             ArgSource::Subject => start
                 .subject
                 .as_ref()
                 .map(ToString::to_string)
-                .ok_or(StartRefused::SubjectMissing)?,
+                .ok_or(Unsent::Unresolved(StepOutcome::NotSent("subject-missing")))?,
+            ArgSource::Step { earlier, field } => read_answer(*earlier, field, answers)?,
         };
         params.push((name.clone(), Param::Text(value)));
     }
@@ -209,5 +253,37 @@ fn command_of(step: &CallStep, start: &ActStart) -> Result<Command, StartRefused
         module: step.module.clone(),
         word: step.word.clone(),
     };
-    Command::new(Mode::Act, target, params).map_err(|_| StartRefused::BadStep)
+    Command::new(Mode::Act, target, params).map_err(|_| Unsent::Bad)
+}
+
+/// The text of one field of the answer of the step at `earlier`. An id answer (`Record`, `Object`) has the one field `id`; an output
+/// answer has the one field `value`, and only when its kind is not a secret: a secret never becomes the text of a command.
+/// Anything else is unresolved, never an empty text.
+fn read_answer(
+    earlier: usize,
+    field: &FieldPath,
+    answers: &[CommandAnswer],
+) -> Result<String, Unsent> {
+    let unresolved = |code: &'static str| {
+        Unsent::Unresolved(StepOutcome::Unresolved {
+            code,
+            from: u32::try_from(earlier + 1).unwrap_or(u32::MAX),
+            field: field.to_string(),
+        })
+    };
+    let mut segments = field.segments();
+    let (Some(only), None) = (segments.next(), segments.next()) else {
+        return Err(unresolved("unresolved-reference"));
+    };
+    match (answers.get(earlier), only) {
+        (Some(CommandAnswer::Record(id) | CommandAnswer::Object(id)), "id") => Ok(id.to_string()),
+        (Some(CommandAnswer::Output(value)), "value") => {
+            if value.kind() == BasicType::Secret {
+                Err(unresolved("secret-in-reference"))
+            } else {
+                Ok(value.text().to_owned())
+            }
+        }
+        _ => Err(unresolved("unresolved-reference")),
+    }
 }

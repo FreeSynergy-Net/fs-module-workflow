@@ -2,6 +2,7 @@
 
 use fs_core_command::ParamName;
 use fs_core_command::WorkflowName;
+use fs_core_value::FieldPath;
 use fs_core_value::{CommandWord, ModuleName, ProgramName};
 
 /// The most steps of one plan.
@@ -34,6 +35,14 @@ pub enum ArgSource {
     Input(ParamName),
     /// The record the action is about (the start's `subject`).
     Subject,
+    /// A field of the answer of an EARLIER step of this plan (`.step.<step>.<field>`), by the place of that step (0-based). The place
+    /// is always below the place of the step that reads it: the plan is a sequence, so an earlier step has answered when this one runs.
+    Step {
+        /// The place of the step whose answer is read.
+        earlier: usize,
+        /// Where in that answer the value stands.
+        field: FieldPath,
+    },
 }
 
 /// One call: a word of a module and its arguments.
@@ -54,6 +63,8 @@ pub enum PlanError {
     Empty,
     /// More than [`MAX_STEPS`].
     TooLong,
+    /// An argument reads the answer of a step that is not before the step that reads it (a later step or the step itself).
+    ForwardReference,
 }
 
 /// The plan of a run.
@@ -69,7 +80,7 @@ impl RunPlan {
     /// A plan.
     ///
     /// # Errors
-    /// [`PlanError`] when there is no step or too many.
+    /// [`PlanError`] when there is no step, too many, or an argument reads a step that is not before it.
     pub fn new(
         workflow: WorkflowName,
         digest: PlanDigest,
@@ -80,6 +91,14 @@ impl RunPlan {
         }
         if steps.len() > MAX_STEPS {
             return Err(PlanError::TooLong);
+        }
+        let forward = steps.iter().enumerate().any(|(at, step)| {
+            step.args.iter().any(
+                |(_, source)| matches!(source, ArgSource::Step { earlier, .. } if *earlier >= at),
+            )
+        });
+        if forward {
+            return Err(PlanError::ForwardReference);
         }
         Ok(Self {
             workflow,

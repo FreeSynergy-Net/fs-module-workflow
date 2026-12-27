@@ -114,6 +114,8 @@ pub struct Shared {
     pub refuse: &'static [&'static str],
     pub drop: &'static [&'static str],
     pub no_connection: bool,
+    /// Words that answer an output value of this kind (the text is `value-text`) instead of an object id.
+    pub outputs: &'static [(&'static str, fs_core_value::BasicType)],
 }
 
 #[derive(Default)]
@@ -176,6 +178,11 @@ impl Link for Open {
                 code: RefusalCode::WordUnknown,
                 detail: None,
             }));
+        }
+        if let Some((_, kind)) = self.0.outputs.iter().find(|(w, _)| *w == word.as_str()) {
+            return Ok(CommandAnswer::Output(
+                fs_core_command::AnswerValue::new(*kind, "value-text").expect("a value"),
+            ));
         }
         Ok(CommandAnswer::Object(
             ObjectId::parse(SUBJECT).expect("an id"),
