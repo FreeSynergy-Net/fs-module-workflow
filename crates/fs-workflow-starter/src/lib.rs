@@ -9,8 +9,10 @@
 //!
 //! Pattern: Adapter (rows port + runner as the `Starter` of the handler).
 
+mod parts;
 mod rows;
 mod starter;
 
+pub use parts::{PartRow, PartTables, rows_from_parts};
 pub use rows::{RowsUnreadable, WorkflowRows};
 pub use starter::RunStarter;

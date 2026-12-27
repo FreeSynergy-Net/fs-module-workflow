@@ -4,6 +4,8 @@ Version = tag.
 
 ## Unreleased
 
+- Added (AI-written, Claude Sonnet 5.5; local, not released): the crate `fs-workflow-starter`: `RunStarter`, the `Starter` of the Act path for ANY workflow (rows port `WorkflowRows`, `plan_from_rows`, the smallest runner; no word, module or workflow name in it), and `rows_from_parts`, the one place where the flat part tables of a workflow object (`PartTables`: step, argument, case, test, member, unread) become the typed `PlanRows`, refusing a column that does not read with a stable code (`parts-*`). `ReadRefused::code` names the refusal of a plan on the wire.
+
 - Added (AI-written, Claude Sonnet 5.5; local, not released): `check_decisions` also refuses a switch whose answer tests name more than one step (`switch-mixed-subjects`: the four kinds are counted for one question) and a switch in which two cases name the same kind alone (`switch-repeated-kind`: the first would win).
 
 - Added (AI-written, Claude Sonnet 5.5; local, not released; breaking for `PlanRows` and `CommandDeclaration` of fs-workflow-runner): `check_decisions`, the plan check of decision steps over the rows of a workflow: a switch that tests the answer of a step that is not a call to a DECLARED operator (`CommandDeclaration::outcome`) is refused with `not-an-operator`; a switch with an answer test that names not all four outcome kinds (`yes`, `no`, `nothing`, `not-yet`) and has no `otherwise` (a case with no test row) is refused with `switch-incomplete`, naming the missing kinds. `PlanRows` carries typed `cases` and `tests` and a count of `members` in place of one count. The old word `open` is not an outcome kind; the sheet and the old `StepAnswer` still say `open` until the word wave.
