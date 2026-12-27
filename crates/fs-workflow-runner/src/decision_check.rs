@@ -6,6 +6,7 @@
 //!
 //! * `not-an-operator`: a test that names the answer of a step that is not a call to a DECLARED operator (a word whose declaration
 //!   says `outcome`), or of a step that does not come before the switch. An ordinary output `yes` never steers a run.
+//! * `switch-mixed-subjects`: the answer tests of one switch name one step only; `switch-repeated-kind`: no kind is named twice alone.
 //! * `switch-incomplete`: a switch with an answer test must name each of the four outcome kinds in a case of its own, or have an
 //!   `otherwise` (a case with no test row). A missing kind is refused here, never a fall-through at run time.
 
@@ -19,6 +20,20 @@ pub enum DecisionRefused {
     NotAnOperator {
         /// The switch step.
         step: String,
+    },
+    /// The answer tests of one switch name more than one step: the totality of the four kinds would be counted across different
+    /// questions (`switch-mixed-subjects`).
+    MixedSubjects {
+        /// The switch step.
+        step: String,
+    },
+    /// Two cases of one switch name the same outcome kind alone: the first would win and the second never runs
+    /// (`switch-repeated-kind`).
+    RepeatedKind {
+        /// The switch step.
+        step: String,
+        /// The kind named twice.
+        kind: OutcomeKind,
     },
     /// A switch over an outcome misses kinds and has no `otherwise` (`switch-incomplete`).
     SwitchIncomplete {
@@ -35,6 +50,8 @@ impl DecisionRefused {
     pub const fn code(&self) -> &'static str {
         match self {
             Self::NotAnOperator { .. } => "not-an-operator",
+            Self::MixedSubjects { .. } => "switch-mixed-subjects",
+            Self::RepeatedKind { .. } => "switch-repeated-kind",
             Self::SwitchIncomplete { .. } => "switch-incomplete",
         }
     }
@@ -57,6 +74,7 @@ pub fn check_decisions<D: CommandDeclarations>(
             .iter()
             .filter(|case| case.step == switch.id)
             .collect();
+        let mut asked: Option<&str> = None;
         let mut asks = false;
         let mut named: Vec<OutcomeKind> = Vec::new();
         let mut otherwise = false;
@@ -74,12 +92,24 @@ pub fn check_decisions<D: CommandDeclarations>(
                     continue;
                 };
                 asks = true;
+                if asked.is_some_and(|first| first != test.of) {
+                    return Err(DecisionRefused::MixedSubjects {
+                        step: switch.id.clone(),
+                    });
+                }
+                asked = Some(test.of.as_str());
                 if !is_operator_before(rows, at, &test.of, declarations) {
                     return Err(DecisionRefused::NotAnOperator {
                         step: switch.id.clone(),
                     });
                 }
                 if tests.len() == 1 {
+                    if named.contains(kind) {
+                        return Err(DecisionRefused::RepeatedKind {
+                            step: switch.id.clone(),
+                            kind: *kind,
+                        });
+                    }
                     named.push(*kind);
                 }
             }

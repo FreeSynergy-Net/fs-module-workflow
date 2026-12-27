@@ -189,3 +189,38 @@ fn the_words_are_the_four_kinds_and_open_is_gone() {
     assert_eq!(OutcomeKind::parse("open"), None);
     assert_eq!(OutcomeKind::parse("Yes"), None);
 }
+
+#[test]
+fn the_four_kinds_must_be_asked_of_one_step() {
+    let mut r = rows("ask", Vec::new(), Vec::new());
+    r.steps.insert(1, call("q2", "ask"));
+    let (cases, mut tests) = four();
+    tests[2].of = "q2".to_owned();
+    tests[3].of = "q2".to_owned();
+    r.cases = cases;
+    r.tests = tests;
+    let refused = check_decisions(&r, &Words);
+    assert_eq!(
+        refused,
+        Err(DecisionRefused::MixedSubjects {
+            step: "sw".to_owned()
+        })
+    );
+    assert_eq!(refused.unwrap_err().code(), "switch-mixed-subjects");
+}
+
+#[test]
+fn a_kind_named_twice_alone_is_refused() {
+    let (mut cases, mut tests) = four();
+    cases.push(case("sw", "e"));
+    tests.push(answer("e", "q", OutcomeKind::Yes));
+    let refused = check_decisions(&rows("ask", cases, tests), &Words);
+    assert_eq!(
+        refused,
+        Err(DecisionRefused::RepeatedKind {
+            step: "sw".to_owned(),
+            kind: OutcomeKind::Yes
+        })
+    );
+    assert_eq!(refused.unwrap_err().code(), "switch-repeated-kind");
+}
