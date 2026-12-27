@@ -174,7 +174,10 @@ fn digest_of(rows: &PlanRows) -> PlanDigest {
             .as_ref()
             .map_or_else(String::new, ToString::to_string));
         put(&format!("{:?}", row.flow));
+        // A presence mark, so an absent operator and an empty one never write the same bytes.
+        put(if row.operator.is_some() { "o:1" } else { "o:0" });
         put(row.operator.as_deref().unwrap_or(""));
+        put(if row.seat.is_some() { "s:1" } else { "s:0" });
         put(&row
             .seat
             .as_ref()

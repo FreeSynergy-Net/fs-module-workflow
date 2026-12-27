@@ -256,3 +256,11 @@ fn the_operator_and_the_seat_of_a_step_are_in_the_digest() {
         "the same rows give the same digest"
     );
 }
+
+#[test]
+fn an_absent_operator_and_an_empty_one_are_not_the_same_bytes() {
+    let absent = plan_from_rows(&rows()).unwrap();
+    let mut empty = rows();
+    empty.steps[0].operator = Some(String::new());
+    assert_ne!(absent.digest(), plan_from_rows(&empty).unwrap().digest());
+}
