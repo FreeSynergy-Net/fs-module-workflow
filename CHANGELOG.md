@@ -4,6 +4,8 @@ Version = tag.
 
 ## Unreleased
 
+- Added (AI-written, Claude Sonnet 5.5; local, not released): `StepOutcome::SecretWithheld`: an output of kind secret is kept in memory for the steps that read it (they are refused) and is never written to the run record.
+
 - Added (AI-written, Claude Sonnet 5.5; local, not released; breaking for `ArgSource`, `PlanError`, `StepOutcome` and `ReadRefused` of fs-workflow-runner): an argument may read a field of the answer of an EARLIER step (`ArgSource::Step`). A plan whose argument reads the step itself or a later step does not read (`PlanError::ForwardReference`, `ReadRefused::ForwardReference`, which replaces `StepReference`). At run time an id answer has the field `id`, an output answer the field `value`; any other field stops the run with `unresolved-reference` (`StepOutcome::Unresolved`, naming the step and the field, nothing sent), and an output of kind secret stops it with `secret-in-reference`: a secret never becomes the text of a command.
 
 - Changed (AI-written, Claude Sonnet 5.5; local, not released): the canonical bytes of `plan_from_rows` carry the format tag `fs-workflow-rows/2` (the source of an argument is written as `c:<reference text>`); a digest made by `fs-workflow-rows/1` differs from the digest of the same rows now.

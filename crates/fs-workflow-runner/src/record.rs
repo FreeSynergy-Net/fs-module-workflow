@@ -34,6 +34,9 @@ pub enum StepOutcome {
     Answered(CommandAnswer),
     /// The call did not get an answer (the wire failed); the code is stable.
     NotSent(&'static str),
+    /// The module answered with an output of kind secret: the value is not written into the record (a later step that reads it is
+    /// refused with `secret-in-reference`).
+    SecretWithheld,
     /// A reference could not be resolved from the answers so far, so nothing was sent for this step: `code` is `unresolved-reference`
     /// or `secret-in-reference`, `from` is the 1-based position of the step whose answer was read and `field` the field asked for.
     Unresolved {

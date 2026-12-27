@@ -117,6 +117,11 @@ fn an_output_answer_has_the_field_value_and_a_secret_never_becomes_text() {
         .expect("the run exists");
     assert_eq!(report.state, RunState::Refused);
     assert_eq!(r.wire().seen().sent.borrow().len(), 1);
+    assert_eq!(
+        r.log().steps.borrow()[0].0.outcome,
+        StepOutcome::SecretWithheld,
+        "the record never holds the secret"
+    );
     assert!(matches!(
         r.log().steps.borrow()[1].0.outcome,
         StepOutcome::Unresolved {

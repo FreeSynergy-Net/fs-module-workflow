@@ -116,16 +116,21 @@ impl<W, L: RunLog, D: CommandDeclarations> Runner<W, L, D> {
                     .link_for(&mut links, &step.module, run_ref.as_ref(), call)
                     .and_then(|link| link.send(&command))
                     .map_err(|error| StepOutcome::NotSent(error.0)),
-                Err(Unsent::Unresolved(outcome)) => Err(outcome),
-                Err(Unsent::Bad) => Err(StepOutcome::NotSent(StartRefused::BadStep.code())),
+                Err(unsent) => Err(unsent.outcome()),
             };
             let (outcome, stop) = match answered {
                 Ok(CommandAnswer::Refused(refusal)) => {
                     (StepOutcome::Answered(CommandAnswer::Refused(refusal)), true)
                 }
                 Ok(answer) => {
-                    answers.push(answer.clone());
-                    (StepOutcome::Answered(answer), false)
+                    // A secret output is kept for the steps that read it (they refuse it) and never written to the record.
+                    let kept = if is_secret(&answer) {
+                        StepOutcome::SecretWithheld
+                    } else {
+                        StepOutcome::Answered(answer.clone())
+                    };
+                    answers.push(answer);
+                    (kept, false)
                 }
                 Err(outcome) => (outcome, true),
             };
@@ -187,16 +192,10 @@ impl<W, L: RunLog, D: CommandDeclarations> Runner<W, L, D> {
                 .declaration(&step.module, &step.word)
                 .ok_or(StartRefused::WordUndeclared)?;
             match command_of(step, start, &placeholders) {
-                Ok(_) => {}
+                Ok(_) | Err(Unsent::Unresolved { .. }) => {}
                 Err(Unsent::Bad) => return Err(StartRefused::BadStep),
-                Err(Unsent::Unresolved(StepOutcome::NotSent(code))) => {
-                    return Err(if code == "input-missing" {
-                        StartRefused::InputMissing
-                    } else {
-                        StartRefused::SubjectMissing
-                    });
-                }
-                Err(Unsent::Unresolved(_)) => {}
+                Err(Unsent::InputMissing) => return Err(StartRefused::InputMissing),
+                Err(Unsent::SubjectMissing) => return Err(StartRefused::SubjectMissing),
             }
         }
         Ok(())
@@ -216,8 +215,32 @@ fn record_of(index: usize, step: &CallStep, outcome: StepOutcome) -> StepRecord 
 enum Unsent {
     /// The step does not make a command (too many or too long arguments).
     Bad,
-    /// A value of the step could not be had: `input-missing` and `subject-missing` (before the run) or a reference into an answer.
-    Unresolved(StepOutcome),
+    /// An input the step reads was not given.
+    InputMissing,
+    /// The step reads the subject and the start named none.
+    SubjectMissing,
+    /// A reference into an answer could not be had: `code` is `unresolved-reference` or `secret-in-reference`.
+    Unresolved {
+        code: &'static str,
+        from: u32,
+        field: String,
+    },
+}
+
+impl Unsent {
+    /// What the record of the step says.
+    fn outcome(self) -> StepOutcome {
+        match self {
+            Self::Bad => StepOutcome::NotSent(StartRefused::BadStep.code()),
+            Self::InputMissing => StepOutcome::NotSent(StartRefused::InputMissing.code()),
+            Self::SubjectMissing => StepOutcome::NotSent(StartRefused::SubjectMissing.code()),
+            Self::Unresolved { code, from, field } => StepOutcome::Unresolved { code, from, field },
+        }
+    }
+}
+
+fn is_secret(answer: &CommandAnswer) -> bool {
+    matches!(answer, CommandAnswer::Output(value) if value.kind() == BasicType::Secret)
 }
 
 /// A subject id for the check before the run: only the shape of the command matters there.
@@ -239,12 +262,12 @@ fn command_of(
                 .iter()
                 .find(|(given, _)| given == input)
                 .map(|(_, text)| text.clone())
-                .ok_or(Unsent::Unresolved(StepOutcome::NotSent("input-missing")))?,
+                .ok_or(Unsent::InputMissing)?,
             ArgSource::Subject => start
                 .subject
                 .as_ref()
                 .map(ToString::to_string)
-                .ok_or(Unsent::Unresolved(StepOutcome::NotSent("subject-missing")))?,
+                .ok_or(Unsent::SubjectMissing)?,
             ArgSource::Step { earlier, field } => read_answer(*earlier, field, answers)?,
         };
         params.push((name.clone(), Param::Text(value)));
@@ -264,12 +287,10 @@ fn read_answer(
     field: &FieldPath,
     answers: &[CommandAnswer],
 ) -> Result<String, Unsent> {
-    let unresolved = |code: &'static str| {
-        Unsent::Unresolved(StepOutcome::Unresolved {
-            code,
-            from: u32::try_from(earlier + 1).unwrap_or(u32::MAX),
-            field: field.to_string(),
-        })
+    let unresolved = |code: &'static str| Unsent::Unresolved {
+        code,
+        from: u32::try_from(earlier + 1).unwrap_or(u32::MAX),
+        field: field.to_string(),
     };
     let mut segments = field.segments();
     let (Some(only), None) = (segments.next(), segments.next()) else {
