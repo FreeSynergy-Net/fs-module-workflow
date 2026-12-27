@@ -4,6 +4,8 @@ Version = tag.
 
 ## Unreleased
 
+- Changed (AI-written, Claude Sonnet 5.5; local, not released): the canonical bytes of `plan_from_rows` carry the format tag `fs-workflow-rows/2` (the source of an argument is written as `c:<reference text>`); a digest made by `fs-workflow-rows/1` differs from the digest of the same rows now.
+
 - fs-workflow-runner: the `ref` column of an argument row is read in one place (`source_from_columns`) with the typed `ContextRef` (`.subject`, `.input.<name>`, `.step.<step>.<field>`, canonical spelling only); a row names exactly one of `literal` and `ref`. `SourceRow` is now `Literal` or `Context(ContextRef)`. The runner and the act reader take fs-core-command and fs-core-value 0.3.0 (an act input that is a list is refused: `input-list`).
 
 - Changed (AI-written, Claude Sonnet 5.5; local, not released; breaking for flow files that read it): the German key `eskaliert` of the escalation flag is `escalated` in the four flow files of this repo (`fs-workflow-import-swf` fixtures `docs-cleanup`, `release-flow`, `ff-and-tag` and the sample `ff-and-tag` of the service): the output key, the switch case in `release-flow` and every `$context.result.escalated` / `$context.<step>.escalated` read; the value stays a boolean. The tool repo changes the same word in its own flows at the pin round. All importer and service rows still pass.

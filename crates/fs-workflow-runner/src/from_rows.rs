@@ -146,7 +146,7 @@ fn digest_of(rows: &PlanRows) -> PlanDigest {
         out.extend_from_slice(&u32::try_from(text.len()).unwrap_or(u32::MAX).to_be_bytes());
         out.extend_from_slice(text.as_bytes());
     };
-    put("fs-workflow-rows/1");
+    put("fs-workflow-rows/2");
     put(rows.name.as_str());
     put(rows
         .program
