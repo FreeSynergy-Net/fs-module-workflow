@@ -26,7 +26,12 @@ fn bytes(mode: Mode, target: Target, params: &[(&str, &str)]) -> Vec<u8> {
         .iter()
         .map(|(n, v)| {
             (
-                ParamName::parse(n).expect("a name"),
+                ParamName::parse(&if *n == "subject" {
+                    (*n).to_owned()
+                } else {
+                    format!("input-{n}")
+                })
+                .expect("a name"),
                 Param::Text((*v).to_owned()),
             )
         })
@@ -211,4 +216,43 @@ fn an_input_that_is_a_list_is_refused_a_text_is_all_an_act_takes() {
     .expect("a command");
     let wire = encode(&command).expect("bytes");
     assert_eq!(read_act(&wire, &declared), Err(ActRefusal::ListInput));
+}
+
+#[test]
+fn an_input_rides_as_input_dash_name_and_a_plain_name_is_refused() {
+    let declared = vec![
+        DeclaredInput::required(ParamName::parse("title").expect("a name")),
+        DeclaredInput::optional(ParamName::parse("subject").expect("a name")),
+    ];
+    // The plain name `title` is not an input of the start: it could meet the subject or a key of the command.
+    let plain = Command::new(
+        Mode::Act,
+        workflow("object.create.direct"),
+        vec![(
+            ParamName::parse("title").expect("a name"),
+            Param::Text("t".to_owned()),
+        )],
+    )
+    .expect("a command");
+    let wire = encode(&plain).expect("bytes");
+    assert_eq!(read_act(&wire, &declared), Err(ActRefusal::UndeclaredInput));
+    // An input called `subject` rides as `input-subject` and never becomes the subject.
+    let sneaky = bytes(
+        Mode::Act,
+        workflow("object.create.direct"),
+        &[("title", "t"), ("subject", SUBJECT_ID)],
+    );
+    let start = read_act(&sneaky, &declared).expect("reads");
+    assert!(start.subject.is_some());
+    let as_input = Command::new(
+        Mode::Act,
+        workflow("object.create.direct"),
+        vec![(
+            ParamName::parse("input-subject").expect("a name"),
+            Param::Text(SUBJECT_ID.to_owned()),
+        )],
+    )
+    .expect("a command");
+    let wire = encode(&as_input).expect("bytes");
+    assert_eq!(read_act(&wire, &declared), Err(ActRefusal::UndeclaredInput));
 }

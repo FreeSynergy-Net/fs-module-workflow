@@ -58,7 +58,12 @@ fn wire(mode: Mode, name: &str, params: &[(&str, &str)]) -> Vec<u8> {
         .iter()
         .map(|(n, v)| {
             (
-                ParamName::parse(n).expect("a name"),
+                ParamName::parse(&if *n == "subject" {
+                    (*n).to_owned()
+                } else {
+                    format!("input-{n}")
+                })
+                .expect("a name"),
                 fs_core_command::Param::Text((*v).to_owned()),
             )
         })

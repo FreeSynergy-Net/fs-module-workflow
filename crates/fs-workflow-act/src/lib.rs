@@ -5,7 +5,7 @@
 //! Fail closed: every part that does not read as expected is a refusal with a stable code, never a guess.
 //!
 //! * The command must be an Act on a workflow (a Render, a word, an object or a program is not for this host).
-//! * Every parameter must be an input the workflow DECLARES (the names its plan reads as `.input.<name>`); an undeclared one is refused,
+//! * Every parameter must be `subject` or an input the workflow DECLARES, written `input-<name>` (the names its plan reads as `.input.<name>`); an undeclared one is refused,
 //!   so a parameter never reaches a step by accident. The values stay text: the command a step calls types them.
 //! * `subject` (the record the action is about) is a parameter like any other, with one more rule: its value must be an object id.
 
@@ -23,3 +23,6 @@ pub use subject::subject_name;
 
 /// The name of the parameter that names the record an action is about.
 pub const SUBJECT: &str = "subject";
+
+/// The prefix of the parameter of an input: the input `title` rides as `input-title`.
+pub const INPUT_PREFIX: &str = "input-";

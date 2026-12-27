@@ -149,7 +149,12 @@ pub fn act(workflow: &str, params: &[(&str, &str)]) -> Command {
         .iter()
         .map(|(n, v)| {
             (
-                ParamName::parse(n).unwrap(),
+                ParamName::parse(&if *n == "subject" {
+                    (*n).to_owned()
+                } else {
+                    format!("input-{n}")
+                })
+                .unwrap(),
                 fs_core_command::Param::Text((*v).to_owned()),
             )
         })
