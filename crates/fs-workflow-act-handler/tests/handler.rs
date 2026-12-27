@@ -56,7 +56,12 @@ impl Starter<Call> for Starts {
 fn wire(mode: Mode, name: &str, params: &[(&str, &str)]) -> Vec<u8> {
     let params = params
         .iter()
-        .map(|(n, v)| (ParamName::parse(n).expect("a name"), (*v).to_owned()))
+        .map(|(n, v)| {
+            (
+                ParamName::parse(n).expect("a name"),
+                fs_core_command::Param::Text((*v).to_owned()),
+            )
+        })
         .collect();
     let target = Target::Workflow {
         name: WorkflowName::parse(name).expect("a workflow"),

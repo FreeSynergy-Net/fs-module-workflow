@@ -50,6 +50,23 @@ pub enum ReadRefused {
     Plan(PlanError),
 }
 
+impl ReadRefused {
+    /// The stable code of the refusal (the wire shows it).
+    #[must_use]
+    pub const fn code(&self) -> &'static str {
+        match self {
+            Self::Unread { .. } => "plan-unread",
+            Self::NotRunnable { .. } => "plan-not-runnable",
+            Self::Flow { .. } => "plan-flow",
+            Self::ForwardReference { .. } => "forward-reference",
+            Self::DuplicateStep(_) => "plan-duplicate-step",
+            Self::NoTarget(_) => "plan-no-target",
+            Self::BadArgument(_) => "plan-bad-argument",
+            Self::Plan(_) => "plan-size",
+        }
+    }
+}
+
 /// The plan of `rows`.
 ///
 /// # Errors
