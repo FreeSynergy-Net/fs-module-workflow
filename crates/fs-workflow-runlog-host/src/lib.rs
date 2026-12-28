@@ -3,7 +3,7 @@
 //! The header of a run is made by `module_create` (the state `running`, the workflow name) and every step by `run_step_done`: ONE unit
 //! per step, written once, forward only, as the PERSON who started the run (the host checks the person-origin chain and the module key).
 //! The adapter keeps the verified call of the starting call for the whole run and asks it for a fresh write grant at every write; a run
-//! that outlives the stamp is refused by the door, not by this crate (`log-grant`).
+//! that outlives the stamp is refused with `stamp-expired` (the door stops or ages the stamp; a stamp lives at most 15 minutes): a long run is limited until the door has a renewable parent stamp, and it ends with that reason, never silently.
 //!
 //! The runner is synchronous and the host is asynchronous: the adapter drives each word on the runtime handle it was given, so it must be
 //! used from a thread that is NOT a runtime worker (a blocking task).
@@ -14,6 +14,9 @@ use fs_core_object_host::{ModuleKey, ObjectHost, StepRow};
 use fs_core_value::ObjectId;
 use fs_workflow_runner::{LogRefused, RunHeader, RunLog, RunState, StepOutcome, StepRecord};
 use tokio::runtime::Handle;
+
+/// The stable code of a write the door no longer grants (the stamp expired or writes were stopped).
+pub const STAMP_EXPIRED: &str = "stamp-expired";
 
 /// The clock of the log: the moment in milliseconds the host takes, and the text form of the `ended` column.
 pub trait Clock {
@@ -79,7 +82,7 @@ fn answer_text(record: &StepRecord) -> Option<String> {
 
 impl<C: Clock> RunLog for HostRunLog<'_, C> {
     fn begin(&self, header: &RunHeader) -> Result<ObjectId, LogRefused> {
-        let grant = self.verified.write().map_err(|_| LogRefused("log-grant"))?;
+        let grant = self.verified.write().map_err(|_| LogRefused(STAMP_EXPIRED))?;
         let (now, _) = self.clock.now();
         let given = vec![
             ("workflow".to_owned(), header.workflow.to_string()),
@@ -97,7 +100,7 @@ impl<C: Clock> RunLog for HostRunLog<'_, C> {
         record: &StepRecord,
         state: RunState,
     ) -> Result<(), LogRefused> {
-        let grant = self.verified.write().map_err(|_| LogRefused("log-grant"))?;
+        let grant = self.verified.write().map_err(|_| LogRefused(STAMP_EXPIRED))?;
         let (now, ended) = self.clock.now();
         let row = StepRow {
             step: step_name(record),
