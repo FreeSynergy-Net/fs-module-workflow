@@ -22,17 +22,23 @@ fs-core-connector = { git = "https://github.com/FreeSynergy-Net/fs-core-connecto
 # install plan (unreviewed/c8-port-040)
 fs-core-install-plan = { git = "https://github.com/FreeSynergy-Net/fs-core-connector", rev = "1fc7a87045ca1c308a7aa1452bdc41c3d379831d" }
 # format crates (unreviewed/c10-line)
-fs-format-mcp = { git = "https://github.com/FreeSynergy-Net/fs-format-mcp", rev = "db76259c64ad95e6d0cb276434e73aa4d60e4242" }
-fs-format-fsp = { git = "https://github.com/FreeSynergy-Net/fs-format-fsp", rev = "9effb83ad02f155f831563ed2147f686a193f598" }
-fs-core-format = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "74103ef53ca4f15b2ce5c81836598cde84639eaa" }
-fs-format-synonyms = { git = "https://github.com/FreeSynergy-Net/fs-format-synonyms", rev = "63e9a46d0e42a2912fe9ff25dd4dc646ca95dd7d" }
-fs-format-command-line = { git = "https://github.com/FreeSynergy-Net/fs-format-command-line", rev = "ea367118645fe77ff1d7b1279f0c498d9004bfc9" }
 # object host (unreviewed/c2-pin-members-10: the host as workspace member: run_step_done, module_create, part_rows on 0.4.0)
 fs-core-object-host = { git = "https://github.com/FreeSynergy-Net/fs-core-object", rev = "d8b1d0a6727fcefc7cc1eb66ab96d42e04fb7b40" }
 fs-object = { git = "https://github.com/FreeSynergy-Net/fs-core-object", rev = "d8b1d0a6727fcefc7cc1eb66ab96d42e04fb7b40" }
 fs-objects = { git = "https://github.com/FreeSynergy-Net/fs-core-object", rev = "d8b1d0a6727fcefc7cc1eb66ab96d42e04fb7b40" }
-fs-core-format-toml = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "ea6e5d3e0df529cb744115d83204e9fc3f1d36a5" }
 fs-core-module = { git = "https://github.com/FreeSynergy-Net/fs-core-module", rev = "3cc96e7e4747488dcaf8fb5f76eab935b3ed64a2" }
 fs-core-registry = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
-fs-format-target = { git = "https://github.com/FreeSynergy-Net/fs-format-target", rev = "8fe875e8721642275e06e0f8b087e50bbee9e3a8" }
-fs-object-path = { git = "https://github.com/FreeSynergy-Net/fs-object-path", rev = "7ffddf5c02b55424233dd0a2cd6012eadebce36c" }
+# format crates by C10 PATCH-TABLE-format-2026-12-28.toml
+fs-core-format         = { git = "https://github.com/FreeSynergy-Net/fs-core-format",         rev = "74103ef53ca4f15b2ce5c81836598cde84639eaa" }
+fs-format-synonyms     = { git = "https://github.com/FreeSynergy-Net/fs-format-synonyms",     rev = "18c4ef1d9f38ad4137c69c9537b7f0294a3165f6" }
+fs-format-target       = { git = "https://github.com/FreeSynergy-Net/fs-format-target",       rev = "525685df4ca48509a1301a08003c2961ac065fd2" }
+fs-format-command-line = { git = "https://github.com/FreeSynergy-Net/fs-format-command-line", rev = "bb4f68af0a7de8f7c1485561868f0d33cd22bc62" }
+fs-format-mcp          = { git = "https://github.com/FreeSynergy-Net/fs-format-mcp",          rev = "fc582f85f410a2da16de0158743c664e06a399f3" }
+fs-format-html         = { git = "https://github.com/FreeSynergy-Net/fs-format-html",         rev = "b31628ea923bb469df078029a7ca2285e03ac617" }
+fs-format-commonmark-links = { git = "https://github.com/FreeSynergy-Net/fs-format-commonmark", rev = "53377fd32e97dfe0f2cc0a54da3752dd07daa605" }
+fs-format-toml         = { git = "https://github.com/FreeSynergy-Net/fs-format-toml",         rev = "96e52608aed4545a5e0c278c0b758d295df6c769" }
+fs-object-path         = { git = "https://github.com/FreeSynergy-Net/fs-object-path",         rev = "7ffddf5c02b55424233dd0a2cd6012eadebce36c" }
+fs-format-fsp          = { git = "https://github.com/FreeSynergy-Net/fs-format-fsp",          rev = "9effb83ad02f155f831563ed2147f686a193f598" }
+fs-formats-finding     = { git = "https://github.com/FreeSynergy-Net/fs-module-formats",      rev = "daab137f26487b74ad8bd3abd59ad957e6304ac6" }
+fs-formats-embeds      = { git = "https://github.com/FreeSynergy-Net/fs-module-formats",      rev = "daab137f26487b74ad8bd3abd59ad957e6304ac6" }
+fs-core-format-toml = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "ea6e5d3e0df529cb744115d83204e9fc3f1d36a5" }
