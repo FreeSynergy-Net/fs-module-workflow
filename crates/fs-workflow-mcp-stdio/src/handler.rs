@@ -2,7 +2,10 @@
 //!
 //! Pattern: Adapter (MCP request in, entry call, MCP result out).
 
-use fs_workflow_mcp_entry::{CallLog, Door, Entry};
+use std::sync::Arc;
+
+use fs_workflow_mcp::ToolSpec;
+use fs_workflow_mcp_entry::{CallLog, Door, Entry, ToolResult};
 use rmcp::ErrorData;
 use rmcp::ServerHandler;
 use rmcp::model::{
@@ -12,23 +15,26 @@ use rmcp::model::{
 use rmcp::service::{RequestContext, RoleServer};
 
 use crate::serve::ServeError;
-use crate::spec::ToolSpec;
+use crate::tool::tool_of;
 
 /// The arguments text when the client sent none.
 const NO_ARGUMENTS: &str = "{}";
 
+/// The stable code when the blocking task of the entry panicked or was cancelled.
+const ENTRY_FAILED: &str = "entry-failed";
+
 pub(crate) struct Server<D: Door, L: CallLog> {
-    entry: Entry<D, L>,
+    entry: Arc<Entry<D, L>>,
     tools: Vec<Tool>,
 }
 
 impl<D: Door, L: CallLog> Server<D, L> {
     pub(crate) fn new(entry: Entry<D, L>, specs: &[ToolSpec]) -> Result<Self, ServeError> {
-        let tools = specs
-            .iter()
-            .map(ToolSpec::to_tool)
-            .collect::<Result<Vec<_>, _>>()?;
-        Ok(Self { entry, tools })
+        let tools = specs.iter().map(tool_of).collect::<Result<Vec<_>, _>>()?;
+        Ok(Self {
+            entry: Arc::new(entry),
+            tools,
+        })
     }
 
     /// The declared tools the session is granted (the entry's filter).
@@ -46,6 +52,7 @@ impl<D: Door, L: CallLog> Server<D, L> {
 impl<D, L> ServerHandler for Server<D, L>
 where
     D: Door + Send + Sync + 'static,
+    D::Session: Send + Sync + 'static,
     L: CallLog + Send + Sync + 'static,
 {
     fn get_info(&self) -> ServerConfig {
@@ -70,7 +77,15 @@ where
             |object| serde_json::Value::Object(object).to_string(),
         );
         // By name, even when the name was never listed: the door is the wall.
-        let answer = self.entry.call(&request.name, &arguments);
+        // The entry is synchronous (a real door client blocks): off the async threads, and a lost task is a tool error.
+        let entry = Arc::clone(&self.entry);
+        let name = request.name.to_string();
+        let answer = tokio::task::spawn_blocking(move || entry.call(&name, &arguments))
+            .await
+            .unwrap_or_else(|_| ToolResult {
+                text: ENTRY_FAILED.to_owned(),
+                is_error: true,
+            });
         let content = vec![ContentBlock::text(answer.text)];
         let result = if answer.is_error {
             CallToolResult::error(content)

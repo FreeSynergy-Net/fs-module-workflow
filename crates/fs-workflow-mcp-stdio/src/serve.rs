@@ -5,13 +5,13 @@
 use std::error::Error;
 use std::fmt;
 
+use fs_workflow_mcp::ToolSpec;
 use fs_workflow_mcp_entry::{CallLog, Door, Entry};
 use rmcp::serve_server;
 use rmcp::service::RoleServer;
 use rmcp::transport::{IntoTransport, stdio};
 
 use crate::handler::Server;
-use crate::spec::ToolSpec;
 
 /// Why the server did not run or stopped.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -43,6 +43,7 @@ impl Error for ServeError {}
 pub async fn serve_stdio<D, L>(entry: Entry<D, L>, tools: Vec<ToolSpec>) -> Result<(), ServeError>
 where
     D: Door + Send + Sync + 'static,
+    D::Session: Send + Sync + 'static,
     L: CallLog + Send + Sync + 'static,
 {
     serve_on(entry, tools, stdio()).await
@@ -59,6 +60,7 @@ pub async fn serve_on<D, L, T, E, A>(
 ) -> Result<(), ServeError>
 where
     D: Door + Send + Sync + 'static,
+    D::Session: Send + Sync + 'static,
     L: CallLog + Send + Sync + 'static,
     T: IntoTransport<RoleServer, E, A>,
     E: Error + Send + Sync + 'static,

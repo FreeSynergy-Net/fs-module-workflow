@@ -14,6 +14,7 @@ name = "fs_workflow_mcp_stdio"
 
 # New parts depend on no fs-kernel-* and no fs-lib-* crate (the core page, rule 1).
 [dependencies]
+fs-workflow-mcp = { version = "0.5.0", path = "../fs-workflow-mcp" }
 fs-workflow-mcp-entry = { version = "0.5.0", path = "../fs-workflow-mcp-entry" }
 rmcp = { version = "3.17.0", default-features = false, features = ["server", "transport-io"] }
 serde_json = "1"
@@ -23,5 +24,6 @@ tokio = { version = "1", features = ["rt", "macros", "io-std"] }
 fs-core-command = { version = "0.4.0", registry = "freesynergy" }
 fs-core-value = { version = "0.4.0", registry = "freesynergy" }
 fs-format-mcp = { version = "0.1.0", registry = "freesynergy" }
+serde_json = "1"
 rmcp = { version = "3.17.0", default-features = false, features = ["server", "client", "transport-async-rw"] }
-tokio = { version = "1", features = ["rt", "macros", "io-util"] }
+tokio = { version = "1", features = ["rt", "macros", "io-util", "time"] }

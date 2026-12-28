@@ -6,5 +6,7 @@
 //! ONE workflow (or the free form of the any-workflow tool). The door is the wall: what the schema offers is a convenience, never a right.
 
 mod schema;
+mod spec;
 
 pub use schema::{any_start_schema, start_schema};
+pub use spec::{BadSchema, ToolSpec};
