@@ -182,6 +182,37 @@ fn m2_a_flow_with_more_steps_than_the_limit_is_refused_before_it_is_parsed() {
 }
 
 #[test]
+fn m1_an_inline_array_of_steps_or_a_spaced_table_header_counts_as_steps_too() {
+    let tight = Limits {
+        steps: 2,
+        ..Limits::default()
+    };
+    let inline = |n: usize| {
+        let items: Vec<String> = (0..n)
+            .map(|i| format!("{{ id = \"s{i}\", call = \"a.b:0.0.1@fs\" }}"))
+            .collect();
+        format!("step = [{}]\n{HEAD}", items.join(", "))
+    };
+    assert!(read_short(&inline(2), &tight).is_ok());
+    assert_eq!(
+        read_short(&inline(3), &tight).unwrap_err().code(),
+        "short-too-many-steps"
+    );
+    let spaced = |n: usize| {
+        let mut s = HEAD.to_owned();
+        for i in 0..n {
+            let _ = writeln!(s, "[[ step ]]\nid = \"s{i}\"\ncall = \"a.b:0.0.1@fs\"");
+        }
+        s
+    };
+    assert!(read_short(&spaced(2), &tight).is_ok());
+    assert_eq!(
+        read_short(&spaced(3), &tight).unwrap_err().code(),
+        "short-too-many-steps"
+    );
+}
+
+#[test]
 fn k3_the_key_table_is_the_single_source_of_the_words() {
     use fs_workflow_notation::SHORT_KEYS;
     // every word of the table is read by the reader: a process step with every key of the table is accepted as far as the keys go

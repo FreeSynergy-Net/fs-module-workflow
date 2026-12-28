@@ -149,6 +149,14 @@ pub fn read_short(source: &str, limits: &Limits) -> Result<(Plan, Profile), Flow
         .and_then(Value::as_array)
         .filter(|a| !a.is_empty())
         .ok_or_else(|| problem("short-bad-head", "the flow has no [[step]]"))?;
+    // The text count above is only a cheap guard before the parse: an inline array of steps or `[[ step ]]` passes it, so the parsed array
+    // is counted too.
+    if raw.len() > limits.steps {
+        return Err(problem(
+            "short-too-many-steps",
+            "the flow has more steps than the limit",
+        ));
+    }
     let mut ids = BTreeSet::new();
     for each in raw {
         let id = each
