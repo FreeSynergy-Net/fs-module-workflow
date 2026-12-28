@@ -1,0 +1,21 @@
+[package]
+name = "fs-workflow-mcp-entry"
+description = "The MCP entry of the workflow module: one narrowed session of a registered actor, tool calls read by the format crate, every call logged before the answer, a refusal is a tool error"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = ["freesynergy"]
+rust-version.workspace = true
+
+[lib]
+name = "fs_workflow_mcp_entry"
+
+# New parts depend on no fs-kernel-* and no fs-lib-* crate (the core page, rule 1).
+[dependencies]
+fs-core-command = { version = "0.4.0", registry = "freesynergy" }
+fs-format-mcp = { version = "0.1.0", registry = "freesynergy" }
+
+[dev-dependencies]
+fs-core-value = { version = "0.4.0", registry = "freesynergy" }
