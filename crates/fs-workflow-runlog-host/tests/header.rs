@@ -27,7 +27,8 @@ fn a_start_by_name_writes_the_workflow_the_state_and_the_digest_only() {
     let columns = header_columns(&header(None));
     assert_eq!(column(&columns, "workflow"), Some("new-task"));
     assert_eq!(column(&columns, "state"), Some("running"));
-    assert_eq!(column(&columns, "digest").map(str::len), Some(64));
+    // `PlanDigest::of` keeps the bytes it is given: the single byte `d` is `64` in hex.
+    assert_eq!(column(&columns, "digest"), Some("64"));
     assert_eq!(columns.len(), 3);
 }
 
