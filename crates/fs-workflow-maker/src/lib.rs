@@ -12,8 +12,10 @@ pub mod maker;
 pub mod maker_all;
 pub mod maker_host;
 pub mod maker_link;
+pub mod sheet_maker;
 
 pub use maker::{Maker, MakerError, Makers};
 pub use maker_all::{LinkAllRefused, link_all};
 pub use maker_host::{HostRefused, LinkedHost};
 pub use maker_link::{LinkRefused, Linked, MakeRefused, Serves, Start, link};
+pub use sheet_maker::SheetMaker;
