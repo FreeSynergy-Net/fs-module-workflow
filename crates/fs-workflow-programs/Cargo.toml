@@ -14,4 +14,4 @@ name = "fs_workflow_programs"
 
 # New parts depend on no fs-kernel-* and no fs-lib-* crate (the core page, rule 1). Pure logic: no clock, no storage, no wire.
 [dependencies]
-fs-core-value = { version = "0.1.0", registry = "freesynergy" }
+fs-core-value = { version = "0.4.0", registry = "freesynergy" }

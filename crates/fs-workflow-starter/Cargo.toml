@@ -17,5 +17,5 @@ name = "fs_workflow_starter"
 fs-workflow-act = { version = "0.5.0", path = "../fs-workflow-act" }
 fs-workflow-act-handler = { version = "0.5.0", path = "../fs-workflow-act-handler" }
 fs-workflow-runner = { version = "0.5.0", path = "../fs-workflow-runner" }
-fs-core-command = { version = "0.3.0", registry = "freesynergy" }
-fs-core-value = { version = "0.3.0", registry = "freesynergy" }
+fs-core-command = { version = "0.4.0", registry = "freesynergy" }
+fs-core-value = { version = "0.4.0", registry = "freesynergy" }
