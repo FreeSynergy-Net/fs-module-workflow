@@ -70,17 +70,14 @@ impl<D: Door, L: CallLog> Entry<D, L> {
     /// One tool call: read, log, ask the door, log, answer.
     #[must_use]
     pub fn call(&self, tool: &str, arguments: &str) -> ToolResult {
-        let command = match read_tool_call(tool, arguments, &self.tools) {
-            Ok(command) => command,
-            Err(_) => {
-                let code = SYNTAX_CODE.to_owned();
-                return self.finish(
-                    tool,
-                    &[],
-                    Outcome::Refused(code.clone()),
-                    ToolResult::refused(&code),
-                );
-            }
+        let Ok(command) = read_tool_call(tool, arguments, &self.tools) else {
+            let code = SYNTAX_CODE.to_owned();
+            return self.finish(
+                tool,
+                &[],
+                Outcome::Refused(code.clone()),
+                ToolResult::refused(&code),
+            );
         };
         let names: Vec<String> = command
             .params()

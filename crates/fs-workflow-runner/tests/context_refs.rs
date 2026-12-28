@@ -56,7 +56,7 @@ fn rows(steps: Vec<StepRow>, arguments: Vec<ArgumentRow>) -> PlanRows {
 /// `one`, a `gate` that can jump past `mid` to `last`, `mid`, and `last`, which reads `read`.
 fn skipping(read: &str) -> PlanRows {
     let mut gate = call_row("gate", FlowRow::Continue);
-    gate.task = "switch".to_owned();
+    "switch".clone_into(&mut gate.task);
     let mut flow = rows(
         vec![
             call_row("one", FlowRow::Continue),
