@@ -11,7 +11,7 @@
 use fs_core_command::CommandAnswer;
 use fs_core_door_client::Verified;
 use fs_core_object_host::{ModuleKey, ObjectHost, StepRow};
-use fs_core_value::ObjectId;
+use fs_core_value::{CheckedName as _, ObjectId};
 use fs_workflow_runner::{LogRefused, RunHeader, RunLog, RunState, StepOutcome, StepRecord};
 use tokio::runtime::Handle;
 
@@ -68,7 +68,12 @@ const fn state_word(state: RunState) -> Option<&'static str> {
 /// The name of the step row: its position, the module and the word, so it is unique in the run and a window reads which call it was
 /// (`1-tasks-create`; the position first, the parts joined by dashes).
 fn step_name(record: &StepRecord) -> String {
-    format!("{}-{}-{}", record.position, record.module, record.word)
+    format!(
+        "{}-{}-{}",
+        record.position,
+        record.module.as_str(),
+        record.word.as_str()
+    )
 }
 
 /// The canonical reference text of the object a step's answer made or named, when it has one.
