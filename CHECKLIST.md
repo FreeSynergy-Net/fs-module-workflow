@@ -256,3 +256,4 @@ Sorted 25.12.2026: 156 open lines became 91; every closed line says why and keep
 - [ ] fs-workflow-maker lib.rs: state the honest limit that a linked module runs with the host process rights (A4 c1).
 - [ ] fs-workflow-maker `Start.folder` comes from the OS private-folder part, not a free closure, with a row (A4 c2).
 - [ ] K2 `join_all` limit of the runner (A1 K2, A4 c3): state it in the docs and add a row.
+- [ ] LANDING HEAD M1 (A3 row 12300): rename the deps fs-core-connector, fs-core-os, fs-core-contract, fs-core-door-client, fs-core-door-service to fs-connection-local, fs-os-contract, fs-connection-local-contract, fs-door-client, fs-door-service in the same wave as the connector and door renames.
