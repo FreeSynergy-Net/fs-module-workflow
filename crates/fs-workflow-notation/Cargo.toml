@@ -18,7 +18,7 @@ fs-core-format-synonyms = { version = "0.1.0", registry = "freesynergy" }
 # The plan values the short notation reads into and writes from.
 fs-workflow-plan = { path = "../fs-workflow-plan", version = "0.5.0", registry = "freesynergy" }
 # Foreign crate, used unchanged: reads the TOML text (a name given twice is refused by the reader itself).
-toml = { version = "0.9", default-features = false, features = ["parse", "serde", "preserve_order"] }
+toml = { version = "0.9", default-features = false, features = ["parse", "display", "serde", "preserve_order"] }
 
 [dev-dependencies]
 fs-core-format-command-line = { version = "0.1.0", registry = "freesynergy" }
