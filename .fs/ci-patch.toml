@@ -1,0 +1,31 @@
+# CI patch of the workflow module: the neighbour crates by the full sha of the owner's pushed head (format of the CI variant, C7).
+# Written 28.12.2026 by C9 (AI-written, Claude Sonnet 5.5). The lock is made in CI and never committed.
+[patch.freesynergy]
+# fs-core-registry: registry v0.4.0 (C6)
+fs-core-value = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
+fs-core-command = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
+fs-core-code = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
+fs-core-time = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
+# fs-core-connector: unreviewed/c8-port-040 (C8/C1)
+fs-core-connector = { git = "https://github.com/FreeSynergy-Net/fs-core-connector", rev = "48b02769f7b7d6610f1203530aff920fc7239d3a" }
+fs-core-contract = { git = "https://github.com/FreeSynergy-Net/fs-core-connector", rev = "48b02769f7b7d6610f1203530aff920fc7239d3a" }
+fs-core-os = { git = "https://github.com/FreeSynergy-Net/fs-core-connector", rev = "48b02769f7b7d6610f1203530aff920fc7239d3a" }
+fs-core-install-plan = { git = "https://github.com/FreeSynergy-Net/fs-core-connector", rev = "48b02769f7b7d6610f1203530aff920fc7239d3a" }
+# fs-core-door: unreviewed/door-time030 (C1)
+fs-core-door-client = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "e880609da76337a6ebc7a786e030cbd4261d2a12" }
+fs-core-door-service = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "e880609da76337a6ebc7a786e030cbd4261d2a12" }
+fs-core-door-keys = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "e880609da76337a6ebc7a786e030cbd4261d2a12" }
+fs-core-door-signing = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "e880609da76337a6ebc7a786e030cbd4261d2a12" }
+fs-core-door-session = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "e880609da76337a6ebc7a786e030cbd4261d2a12" }
+fs-core-door-guard = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "e880609da76337a6ebc7a786e030cbd4261d2a12" }
+fs-core-door-wiring = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "e880609da76337a6ebc7a786e030cbd4261d2a12" }
+fs-core-door-wiring-kit = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "e880609da76337a6ebc7a786e030cbd4261d2a12" }
+# fs-core-format: unreviewed/c10-line (C10)
+fs-core-format-mcp = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "fb18d7d9290b18b93c27ec45146b650672a4d6f9" }
+fs-core-format = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "fb18d7d9290b18b93c27ec45146b650672a4d6f9" }
+fs-core-format-path = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "fb18d7d9290b18b93c27ec45146b650672a4d6f9" }
+fs-core-format-synonyms = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "fb18d7d9290b18b93c27ec45146b650672a4d6f9" }
+fs-core-format-reader = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "fb18d7d9290b18b93c27ec45146b650672a4d6f9" }
+fs-core-format-target = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "fb18d7d9290b18b93c27ec45146b650672a4d6f9" }
+fs-core-format-command-line = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "fb18d7d9290b18b93c27ec45146b650672a4d6f9" }
+fs-format-fsp = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "fb18d7d9290b18b93c27ec45146b650672a4d6f9" }
