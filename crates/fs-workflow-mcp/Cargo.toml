@@ -1,0 +1,23 @@
+[package]
+name = "fs-workflow-mcp"
+description = "The MCP tool that starts a workflow: its input schema from the declared inputs of the workflow host (one tool, any workflow of any module or object)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = ["freesynergy"]
+rust-version.workspace = true
+
+[lib]
+name = "fs_workflow_mcp"
+
+# New parts depend on no fs-kernel-* and no fs-lib-* crate (the core page, rule 1).
+[dependencies]
+fs-workflow-act = { version = "0.5.0", path = "../fs-workflow-act" }
+fs-workflow-act-handler = { version = "0.5.0", path = "../fs-workflow-act-handler" }
+fs-core-command = { version = "0.4.0", registry = "freesynergy" }
+fs-core-format-mcp = { version = "0.1.0", registry = "freesynergy" }
+
+[dev-dependencies]
+fs-core-value = { version = "0.4.0", registry = "freesynergy" }
