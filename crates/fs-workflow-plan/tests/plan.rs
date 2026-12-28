@@ -4,7 +4,7 @@ use fs_core_command::WorkflowName;
 use fs_core_value::{CheckedName as _, ContextRef};
 use fs_workflow_plan::{
     Arg, CallRef, Case, FieldName, Next, PLAN_FORMAT, Plan, SetPart, SetValue, StepAnswer, StepId,
-    TaskStep, Test, TypedValue,
+    StepKindWord, TaskStep, Test, TypedValue,
 };
 
 fn id(text: &str) -> StepId {
@@ -88,7 +88,7 @@ fn a_changed_case_or_set_changes_the_bytes() {
         switch(StepAnswer::Yes).canonical().expect("bytes"),
         switch(StepAnswer::No).canonical().expect("bytes")
     );
-    let mut set = TaskStep::bare(id("keep"), "set");
+    let mut set = TaskStep::bare(id("keep"), StepKindWord::parse("set").expect("a key"));
     set.set = Some(SetPart {
         field: FieldName::parse("count").expect("a field"),
         value: SetValue::Literal(TypedValue::Whole(1)),
@@ -106,6 +106,6 @@ fn a_changed_case_or_set_changes_the_bytes() {
 
 #[test]
 fn a_task_key_outside_the_standard_list_is_refused() {
-    assert!(fs_workflow_plan::StepKindWord::parse("teleport").is_err());
-    assert!(fs_workflow_plan::StepKindWord::parse("switch").is_ok());
+    assert!(StepKindWord::parse("teleport").is_err());
+    assert!(StepKindWord::parse("switch").is_ok());
 }

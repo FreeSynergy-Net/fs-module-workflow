@@ -1,6 +1,6 @@
 //! The canonical bytes of a plan: what the digest of a workflow is made of.
 //!
-//! Pattern: Visitor-free Value Encoding – the typed parts write themselves (`fs_workflow::Canonical`); this file writes only what is the
+//! Pattern: Visitor-free Value Encoding – the typed parts write themselves ([`Canonical`]); this file writes only what is the
 //! runner's own: the plan and its steps, in one fixed order, so the same plan always gives the same bytes on every build. It replaces the
 //! hash of the `Debug` text, which no build promised to keep. A change of this format changes every digest, so it is versioned: the first
 //! bytes name the format.
@@ -8,7 +8,6 @@
 use crate::{Canonical, CanonicalOut, Plan, TaskStep, UnknownKind};
 use fs_core_value::CheckedName as _;
 
-/// The format name written first; raise the number when anything below changes.
 /// The name of the canonical format; any change of the written bytes raises it.
 pub const PLAN_FORMAT: &str = "fs-workflow-plan/3";
 

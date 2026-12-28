@@ -29,14 +29,11 @@ pub struct TaskStep {
 
 impl TaskStep {
     /// A step of the task key `key` with no part; the constructors below and the readers fill the parts.
-    ///
-    /// # Panics
-    /// When `key` is not a task key of the standard list.
     #[must_use]
-    pub fn bare(id: StepId, key: &str) -> Self {
+    pub fn bare(id: StepId, key: StepKindWord) -> Self {
         Self {
             id,
-            key: StepKindWord::parse(key).expect("a task key of the standard"),
+            key,
             call: None,
             with: Vec::new(),
             body: Vec::new(),
@@ -55,7 +52,7 @@ impl TaskStep {
         Self {
             call: Some(call),
             with,
-            ..Self::bare(id, "call")
+            ..Self::bare(id, standard("call"))
         }
     }
 
@@ -67,7 +64,7 @@ impl TaskStep {
     pub fn sequence(id: StepId, body: Vec<StepId>) -> Self {
         Self {
             body,
-            ..Self::bare(id, "do")
+            ..Self::bare(id, standard("do"))
         }
     }
 
@@ -79,7 +76,7 @@ impl TaskStep {
     pub fn switch(id: StepId, cases: Vec<Case>) -> Self {
         Self {
             cases,
-            ..Self::bare(id, "switch")
+            ..Self::bare(id, standard("switch"))
         }
     }
 
@@ -89,6 +86,11 @@ impl TaskStep {
         self.then = Some(next);
         self
     }
+}
+
+/// A task key that is on the standard list by construction.
+fn standard(word: &str) -> StepKindWord {
+    StepKindWord::parse(word).expect("a task key of the standard")
 }
 
 /// Pattern: Value Object – the document keys that bind a workflow to a command word, as the file wrote them. They are part of the plan

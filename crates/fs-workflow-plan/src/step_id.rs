@@ -6,8 +6,8 @@ use fs_core_value::{CheckedName, ValueProblem};
 pub const STEP_ID_MAX: usize = 128;
 
 /// Pattern: Value Object – the id of a step. The names of Serverless Workflow tasks are free (`PR-prepare` exists), so the rule is
-/// small: 1 to [`STEP_ID_MAX`] characters, no control character, case kept exactly. Unique in its list is the rule of
-/// [`Workflow::add_step`](crate::Workflow::add_step), not of the id.
+/// small: 1 to [`STEP_ID_MAX`] characters, no control character, case kept exactly. Unique in its plan is the rule of the
+/// reader that builds the plan, not of the id.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct StepId(String);
 
