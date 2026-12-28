@@ -2,7 +2,6 @@
 //! the handler and the runner; only the module a step calls, the plans and the run log are fakes.
 
 #![cfg(unix)]
-
 #![cfg(all(unix, fs_core_os_fake))]
 
 mod support;
