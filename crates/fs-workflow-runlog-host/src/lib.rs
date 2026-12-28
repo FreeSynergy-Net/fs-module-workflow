@@ -127,7 +127,7 @@ impl<C: Clock> RunLog for HostRunLog<'_, C> {
             .block_on(self.host.run_step_done(
                 self.kind,
                 self.key,
-                run.clone(),
+                *run,
                 &row,
                 state_word(state),
                 &grant,
