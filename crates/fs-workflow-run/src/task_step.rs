@@ -26,7 +26,7 @@ pub fn read_step(step: &fs_workflow::Step) -> Result<TaskStep, UnknownTask> {
             part: part.clone(),
         });
     }
-    // a `set` part belongs to a `set` step only, and a `set` step has one (A2 K2): never silently ignored
+    // a `set` part belongs to a `set` step only, and a `set` step has one: never silently ignored
     if step.set.is_some() != (key.as_str() == "set") {
         return Err(UnknownTask::BadPart {
             step: step.id().clone(),

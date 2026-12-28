@@ -10,7 +10,7 @@ fn row(pairs: &[(&str, &str)]) -> PartRow {
         .collect()
 }
 
-/// The `new-task` workflow of the Tasks program (the creation rows of the draft of C16): one call step, the title from the input.
+/// The `new-task` workflow of the Tasks program (the creation rows of the demo draft): one call step, the title from the input.
 fn new_task() -> PartTables {
     PartTables {
         name: "new-task".to_owned(),
