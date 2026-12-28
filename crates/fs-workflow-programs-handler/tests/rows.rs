@@ -4,7 +4,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use fs_core_command::{
-    Command, CommandAnswer, Mode, ParamName, RefusalCode, Target, decode_answer, encode,
+    Command, CommandAnswer, Mode, Param, ParamName, RefusalCode, Target, decode_answer, encode,
 };
 use fs_core_connector::{Answer, Handler};
 use fs_core_value::{CheckedName as _, CommandWord, ModuleName};
@@ -53,9 +53,14 @@ fn call(word: &str, params: &[(&str, &str)]) -> Vec<u8> {
         module: ModuleName::parse("workflow").unwrap(),
         word: CommandWord::parse(word).unwrap(),
     };
-    let mut params: Vec<(ParamName, String)> = params
+    let mut params: Vec<(ParamName, Param)> = params
         .iter()
-        .map(|(name, value)| (ParamName::parse(name).unwrap(), (*value).to_owned()))
+        .map(|(name, value)| {
+            (
+                ParamName::parse(name).unwrap(),
+                Param::Text((*value).to_owned()),
+            )
+        })
         .collect();
     if !params
         .iter()
@@ -63,7 +68,7 @@ fn call(word: &str, params: &[(&str, &str)]) -> Vec<u8> {
     {
         params.push((
             ParamName::parse("table-generation").unwrap(),
-            "1".to_owned(),
+            Param::Text("1".to_owned()),
         ));
     }
     encode(&Command::new(Mode::Act, target, params).unwrap()).unwrap()
@@ -380,9 +385,18 @@ fn a_call_without_a_table_generation_does_not_read() {
                 word: CommandWord::parse("uninstall").unwrap(),
             },
             vec![
-                (ParamName::parse("kind").unwrap(), "rpm".to_owned()),
-                (ParamName::parse("package").unwrap(), "p".to_owned()),
-                (ParamName::parse("generation").unwrap(), "1".to_owned()),
+                (
+                    ParamName::parse("kind").unwrap(),
+                    Param::Text("rpm".to_owned()),
+                ),
+                (
+                    ParamName::parse("package").unwrap(),
+                    Param::Text("p".to_owned()),
+                ),
+                (
+                    ParamName::parse("generation").unwrap(),
+                    Param::Text("1".to_owned()),
+                ),
             ],
         )
         .unwrap(),

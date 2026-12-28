@@ -81,7 +81,7 @@ fn two_steps_run_in_the_order_of_the_rows() {
     two.arguments = vec![argument("second", "x", SourceRow::Literal("1".to_owned()))];
     let plan = plan_from_rows(&two).unwrap();
     assert_eq!(plan.steps().len(), 2);
-    assert!(plan.steps()[0].args.is_empty());
+    assert_eq!(plan.steps()[0].args.len(), 0);
     assert_eq!(plan.steps()[1].args.len(), 1);
 }
 

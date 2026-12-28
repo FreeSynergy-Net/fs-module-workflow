@@ -66,9 +66,9 @@ fn a_missing_or_unreadable_column_is_a_refusal_with_a_code_never_a_default() {
             |t| {
                 t.step[0].iter_mut().for_each(|(c, v)| {
                     if c == "module" {
-                        *v = ".input.x".to_owned()
+                        *v = ".input.x".to_owned();
                     }
-                })
+                });
             },
             "parts-module-unreadable",
         ),
@@ -76,9 +76,9 @@ fn a_missing_or_unreadable_column_is_a_refusal_with_a_code_never_a_default() {
             |t| {
                 t.step[0].iter_mut().for_each(|(c, v)| {
                     if c == "flow" {
-                        *v = "sideways".to_owned()
+                        *v = "sideways".to_owned();
                     }
-                })
+                });
             },
             "parts-flow-unreadable",
         ),
@@ -86,9 +86,9 @@ fn a_missing_or_unreadable_column_is_a_refusal_with_a_code_never_a_default() {
             |t| {
                 t.argument[0].iter_mut().for_each(|(c, v)| {
                     if c == "ref" {
-                        *v = "input.title".to_owned()
+                        *v = "input.title".to_owned();
                     }
-                })
+                });
             },
             "parts-source-unreadable",
         ),
@@ -96,9 +96,9 @@ fn a_missing_or_unreadable_column_is_a_refusal_with_a_code_never_a_default() {
             |t| {
                 t.argument[0].iter_mut().for_each(|(c, v)| {
                     if c == "kind" {
-                        *v = "both".to_owned()
+                        *v = "both".to_owned();
                     }
-                })
+                });
             },
             "parts-kind-unreadable",
         ),
@@ -146,7 +146,7 @@ fn goto_cases_tests_and_unread_rows_are_typed_and_carried() {
     // `open` is no outcome kind: a sheet that still says it does not read (fail closed) until the word wave.
     tables.test[0].iter_mut().for_each(|(c, v)| {
         if c == "answer-on" {
-            *v = "open".to_owned()
+            *v = "open".to_owned();
         }
     });
     assert_eq!(
