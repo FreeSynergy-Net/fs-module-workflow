@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use fs_core_connector::ConnectionFacts;
-use fs_core_contract::names::HostName;
+use fs_core_contract::names::{HostName, ParticipantName};
 use fs_core_contract::{Acting, ConnectionId, PeerFacts};
 use fs_core_door_client::{DoorClient, Verified};
 use fs_core_door_service::{Decider, Declined, DoorKey, MintRequest, Minter};
@@ -155,4 +155,64 @@ fn a_door_client_that_heard_no_epoch_stops_the_start_as_writes_stopped() {
     let gate = OwnerGate::of(reference("person:a"));
     let call = seen(&person("person:a"), false);
     assert_eq!(gate.admits(&call), Err("writes-stopped"));
+}
+
+#[test]
+fn an_ai_origin_through_a_run_stamp_is_refused_as_an_ai_seat() {
+    // The chain form: an AI starts a run, the run asks for its own stamp (acting run), the stamp keeps the AI as its origin; the gate
+    // reads the origin of the verified stamp, so the run's own start of a workflow is refused like the AI's.
+    let clock = Arc::new(Clock(Mutex::new(Ticks::since_boot(Duration::from_secs(
+        200,
+    )))));
+    let dir = tempfile::tempdir().expect("a folder");
+    std::fs::set_permissions(
+        dir.path(),
+        std::os::unix::fs::PermissionsExt::from_mode(0o700),
+    )
+    .expect("private");
+    let minter = Minter::new(
+        DoorKey::create(dir.path()).expect("a key"),
+        clock.clone(),
+        Duration::from_secs(300),
+        3,
+    )
+    .expect("a minter");
+    let ai = MintRequest {
+        caller: reference("urn:uuid:0192f5a0-7b1c-7cde-8f00-123456789abd"),
+        acting: Acting::Ai,
+        seat: Some(ParticipantName::parse("claude-1").expect("a seat")),
+        principal: Some(PersonRef {
+            id: reference("person:a"),
+            kind: PartyKind::Person,
+            frozen_copy: None,
+        }),
+        ..person("person:a")
+    };
+    let parent = minter.mint(&ai, &Yes).expect("the AI's stamp");
+    let host = MintRequest {
+        caller: reference("urn:uuid:0192f5a0-7b1c-7cde-8f00-0000000000a1"),
+        acting: Acting::Machine,
+        seat: Some(ParticipantName::parse("host-x").expect("a seat")),
+        principal: None,
+        ..person("person:a")
+    };
+    let run = minter
+        .mint_run(&host, &parent, &Yes)
+        .expect("the run's stamp");
+    let door = DoorClient::new(
+        DoorKey::load(dir.path()).expect("a key").public(),
+        "host-x",
+        clock,
+    );
+    door.hear_epoch(&minter.announce_epoch().expect("an epoch"))
+        .expect("heard");
+    let facts = ConnectionFacts {
+        connection: host.connection,
+        peer: peer(),
+    };
+    let call = door.verify(&facts, Some(&run)).expect("verified");
+    assert_eq!(call.stamp().acting(), Acting::Run);
+    assert_eq!(call.origin_acting(), Acting::Ai);
+    let gate = OwnerGate::of(reference("person:a"));
+    assert_eq!(gate.admits(&call), Err(AI_SEAT_REFUSED));
 }
