@@ -21,7 +21,7 @@ use fs_core_module::run::{EnsureError, Levels, Mint, handshake};
 use fs_core_os::{Link, local_link, this_node};
 use fs_core_time::{BootId, Ticks, TicksSource};
 use fs_core_value::{CheckedName, ModuleName, Reference};
-use fs_workflow_start::{Serves, Start, link};
+use fs_workflow_maker::{Serves, Start, link};
 use linked_fakes::{Quiet, module, name};
 
 struct Clock;

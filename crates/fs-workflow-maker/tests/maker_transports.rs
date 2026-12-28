@@ -10,7 +10,7 @@ use std::path::PathBuf;
 
 use fs_core_connector::{CallError, Client, Signed, accept, serve};
 use fs_core_module::run::{EnsureError, Levels, handshake};
-use fs_workflow_start::{Serves, Start, link};
+use fs_workflow_maker::{Serves, Start, link};
 use linked_fakes::{Quiet, Rule, Stamper, module, name};
 
 fn start() -> Start {

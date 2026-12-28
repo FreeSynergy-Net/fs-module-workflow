@@ -8,7 +8,7 @@ mod linked_fakes;
 use std::path::PathBuf;
 
 use fs_core_module::run::{EnsureError, Levels, handshake};
-use fs_workflow_start::{Start, link};
+use fs_workflow_maker::{Start, link};
 use linked_fakes::{Quiet, Rule, Stamper, module, name};
 
 fn shaken(level: u32) -> Result<u32, EnsureError> {

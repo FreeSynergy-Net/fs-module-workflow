@@ -8,7 +8,7 @@ use fs_core_connector::{Answer, Audit, Checker, ConnectionFacts, Handler, Signed
 use fs_core_contract::{Word, hello_answer, split_call};
 use fs_core_module::run::Mint;
 use fs_core_value::{CheckedName, ModuleName};
-use fs_workflow_start::{MakeRefused, Maker, Serves, Start};
+use fs_workflow_maker::{MakeRefused, Maker, Serves, Start};
 
 /// A name that is a kebab word.
 pub fn name(text: &str) -> ModuleName {

@@ -9,7 +9,7 @@ use std::path::PathBuf;
 
 use fs_core_module::run::{EnsureError, Levels};
 use fs_core_value::CheckedName as _;
-use fs_workflow_start::{HostRefused, LinkedHost, Serves};
+use fs_workflow_maker::{HostRefused, LinkedHost, Serves};
 use linked_fakes::{Quiet, Rule, Stamper, module, name};
 
 fn folder(name: &fs_core_value::ModuleName) -> PathBuf {

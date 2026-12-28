@@ -3,7 +3,7 @@
 #![cfg(unix)]
 
 use fs_core_value::{CheckedName, ModuleName};
-use fs_workflow_start::{Maker, MakerError, Makers};
+use fs_workflow_maker::{Maker, MakerError, Makers};
 
 struct Fake(ModuleName, Vec<ModuleName>);
 

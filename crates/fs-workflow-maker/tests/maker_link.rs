@@ -11,7 +11,7 @@ use fs_core_connector::{
 };
 use fs_core_contract::ConnectionId;
 use fs_core_value::{CheckedName, ModuleName};
-use fs_workflow_start::{
+use fs_workflow_maker::{
     LinkAllRefused, LinkRefused, MakeRefused, Maker, Serves, Start, link, link_all,
 };
 

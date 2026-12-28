@@ -1,5 +1,5 @@
 [package]
-name = "fs-workflow-start"
+name = "fs-workflow-maker"
 description = "The core maker of the workflow module: the modules a program links in are made in the order they need each other, served over an in-process pair that the host checks like a socket, and kept by one host that judges every level with the module host's handshake"
 version.workspace = true
 edition.workspace = true
@@ -10,7 +10,7 @@ publish = ["freesynergy"]
 rust-version.workspace = true
 
 [lib]
-name = "fs_workflow_start"
+name = "fs_workflow_maker"
 
 # New parts depend on no fs-kernel-* and no fs-lib-* crate (the core page, rule 1).
 [dependencies]
