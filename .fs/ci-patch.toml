@@ -27,6 +27,7 @@ fs-format-fsp = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev
 fs-core-format-path = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "fb18d7d9290b18b93c27ec45146b650672a4d6f9" }
 fs-core-format = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "fb18d7d9290b18b93c27ec45146b650672a4d6f9" }
 fs-core-format-synonyms = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "fb18d7d9290b18b93c27ec45146b650672a4d6f9" }
+fs-core-format-command-line = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "fb18d7d9290b18b93c27ec45146b650672a4d6f9" }
 # object host (unreviewed/c2-pin-members-10: the host as workspace member: run_step_done, module_create, part_rows on 0.4.0)
 fs-core-object-host = { git = "https://github.com/FreeSynergy-Net/fs-core-object", rev = "75385fd7f76466b9c47679fdaf35b1595a5ad24a" }
 fs-object = { git = "https://github.com/FreeSynergy-Net/fs-core-object", rev = "75385fd7f76466b9c47679fdaf35b1595a5ad24a" }
