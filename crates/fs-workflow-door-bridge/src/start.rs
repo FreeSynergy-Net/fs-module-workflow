@@ -20,7 +20,12 @@ pub trait Plans {
 /// declared default (data on the workflow objects; the reader fills it).
 pub trait Bindings<V> {
     /// The workflow, or `None` when no workflow is bound to the word.
-    fn workflow_for_word(&self, by: &V, module: &ModuleName, word: &CommandWord) -> Option<Resolved>;
+    fn workflow_for_word(
+        &self,
+        by: &V,
+        module: &ModuleName,
+        word: &CommandWord,
+    ) -> Option<Resolved>;
 }
 
 /// The programs of installed packages that are ACTIVE (the table the package host pushes; a staged list never counts).
@@ -49,7 +54,12 @@ pub fn check_installed(plan: &RunPlan, installed: &impl Installed) -> Result<(),
 pub struct PlanInputs<P>(pub P);
 
 impl<V, P: Plans + Bindings<V>> Workflows<V> for PlanInputs<P> {
-    fn workflow_for_word(&self, by: &V, module: &ModuleName, word: &CommandWord) -> Option<Resolved> {
+    fn workflow_for_word(
+        &self,
+        by: &V,
+        module: &ModuleName,
+        word: &CommandWord,
+    ) -> Option<Resolved> {
         self.0.workflow_for_word(by, module, word)
     }
 

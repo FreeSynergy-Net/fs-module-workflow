@@ -82,14 +82,20 @@ fn answer_text(record: &StepRecord) -> Option<String> {
 
 impl<C: Clock> RunLog for HostRunLog<'_, C> {
     fn begin(&self, header: &RunHeader) -> Result<ObjectId, LogRefused> {
-        let grant = self.verified.write().map_err(|_| LogRefused(STAMP_EXPIRED))?;
+        let grant = self
+            .verified
+            .write()
+            .map_err(|_| LogRefused(STAMP_EXPIRED))?;
         let (now, _) = self.clock.now();
         let given = vec![
             ("workflow".to_owned(), header.workflow.to_string()),
             ("state".to_owned(), "running".to_owned()),
         ];
         self.runtime
-            .block_on(self.host.module_create(self.kind, self.key, &given, &grant, now))
+            .block_on(
+                self.host
+                    .module_create(self.kind, self.key, &given, &grant, now),
+            )
             .map(|created| created.id)
             .map_err(|_| LogRefused("log-refused"))
     }
@@ -100,7 +106,10 @@ impl<C: Clock> RunLog for HostRunLog<'_, C> {
         record: &StepRecord,
         state: RunState,
     ) -> Result<(), LogRefused> {
-        let grant = self.verified.write().map_err(|_| LogRefused(STAMP_EXPIRED))?;
+        let grant = self
+            .verified
+            .write()
+            .map_err(|_| LogRefused(STAMP_EXPIRED))?;
         let (now, ended) = self.clock.now();
         let row = StepRow {
             step: step_name(record),

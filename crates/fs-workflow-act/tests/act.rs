@@ -193,10 +193,7 @@ fn a_required_input_that_is_absent_is_refused_before_a_run_exists() {
 
 #[test]
 fn the_subject_name_parses() {
-    assert_eq!(
-        fs_workflow_act::subject_name().as_str(),
-        "subject"
-    );
+    assert_eq!(fs_workflow_act::subject_name().as_str(), "subject");
 }
 
 #[test]

@@ -3,7 +3,9 @@
 use fs_core_connector::{Answer, Handler};
 use fs_workflow_act::{ActStart, ActTarget, ViaWord, read_act_for, target_of};
 
-use crate::answer::{NO_WORKFLOW_FOR_WORD, WORKFLOW_MISSING, refused_command, refused_with, started};
+use crate::answer::{
+    NO_WORKFLOW_FOR_WORD, WORKFLOW_MISSING, refused_command, refused_with, started,
+};
 use crate::{Gate, Starter, Workflows};
 
 /// The Act handler of the workflow host.

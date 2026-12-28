@@ -31,7 +31,11 @@ struct Known;
 
 impl Workflows<Call> for Known {
     fn declared_inputs(&self, name: &WorkflowName) -> Option<Vec<DeclaredInput>> {
-        matches!(name.as_str(), "object.delete.direct" | "object.delete.confirmed").then(|| {
+        matches!(
+            name.as_str(),
+            "object.delete.direct" | "object.delete.confirmed"
+        )
+        .then(|| {
             vec![DeclaredInput::required(
                 ParamName::parse("subject").expect("a name"),
             )]
@@ -121,7 +125,13 @@ const SUBJECT: &str = "0193a5c0-7d3e-7000-8000-000000000001";
 fn the_owner_starts_a_run_and_gets_its_id() {
     let host = handler(Starts::default());
     let bytes = wire(Mode::Act, "object.delete.direct", &[("subject", SUBJECT)]);
-    let got = answer_of(host.handle(&Call { owner: true, variant: None }, &bytes));
+    let got = answer_of(host.handle(
+        &Call {
+            owner: true,
+            variant: None,
+        },
+        &bytes,
+    ));
     assert_eq!(
         got,
         CommandAnswer::Object(ObjectId::parse(RUN).expect("id"))
@@ -131,7 +141,13 @@ fn the_owner_starts_a_run_and_gets_its_id() {
 #[test]
 fn a_caller_who_is_not_the_owner_is_stopped_before_the_bytes_are_read() {
     let host = handler(Starts::default());
-    let answer = host.handle(&Call { owner: false, variant: None }, b"garbage");
+    let answer = host.handle(
+        &Call {
+            owner: false,
+            variant: None,
+        },
+        b"garbage",
+    );
     assert_eq!(answer, Answer::Refused("not-owner"));
 }
 
@@ -140,14 +156,26 @@ fn nothing_starts_when_the_gate_refuses() {
     let starts = Starts::default();
     let host = handler(starts);
     let bytes = wire(Mode::Act, "object.delete.direct", &[("subject", SUBJECT)]);
-    let _ = host.handle(&Call { owner: false, variant: None }, &bytes);
+    let _ = host.handle(
+        &Call {
+            owner: false,
+            variant: None,
+        },
+        &bytes,
+    );
     assert!(host.starter().seen.borrow().is_empty());
 }
 
 #[test]
 fn bytes_that_are_no_command_refuse_with_the_format_syntax_code() {
     let host = handler(Starts::default());
-    let code = code_of(host.handle(&Call { owner: true, variant: None }, b"nonsense"));
+    let code = code_of(host.handle(
+        &Call {
+            owner: true,
+            variant: None,
+        },
+        b"nonsense",
+    ));
     assert_eq!(code, "fs-command-syntax");
 }
 
@@ -156,7 +184,13 @@ fn a_render_is_a_word_unknown_here() {
     let host = handler(Starts::default());
     let bytes = wire(Mode::Render, "object.delete.direct", &[]);
     assert_eq!(
-        code_of(host.handle(&Call { owner: true, variant: None }, &bytes)),
+        code_of(host.handle(
+            &Call {
+                owner: true,
+                variant: None
+            },
+            &bytes
+        )),
         RefusalCode::WordUnknown.as_text()
     );
 }
@@ -166,7 +200,13 @@ fn an_unknown_workflow_is_refused_and_starts_nothing() {
     let host = handler(Starts::default());
     let bytes = wire(Mode::Act, "object.no.such", &[]);
     assert_eq!(
-        code_of(host.handle(&Call { owner: true, variant: None }, &bytes)),
+        code_of(host.handle(
+            &Call {
+                owner: true,
+                variant: None
+            },
+            &bytes
+        )),
         "workflow-missing"
     );
     assert!(host.starter().seen.borrow().is_empty());
@@ -177,7 +217,13 @@ fn a_missing_required_input_is_refused_before_a_run_exists() {
     let host = handler(Starts::default());
     let bytes = wire(Mode::Act, "object.delete.direct", &[]);
     assert_eq!(
-        code_of(host.handle(&Call { owner: true, variant: None }, &bytes)),
+        code_of(host.handle(
+            &Call {
+                owner: true,
+                variant: None
+            },
+            &bytes
+        )),
         "input-missing"
     );
     assert!(host.starter().seen.borrow().is_empty());
@@ -191,7 +237,13 @@ fn a_refusal_of_the_runner_shows_its_code() {
     });
     let bytes = wire(Mode::Act, "object.delete.direct", &[("subject", SUBJECT)]);
     assert_eq!(
-        code_of(host.handle(&Call { owner: true, variant: None }, &bytes)),
+        code_of(host.handle(
+            &Call {
+                owner: true,
+                variant: None
+            },
+            &bytes
+        )),
         "runs-too-deep"
     );
 }
@@ -217,16 +269,37 @@ fn word_wire(module: &str, word: &str, params: &[(&str, &str)]) -> Vec<u8> {
 fn a_word_starts_the_workflow_bound_to_it_through_the_same_path() {
     let host = handler(Starts::default());
     let bytes = word_wire("objects", "delete", &[("subject", SUBJECT)]);
-    let got = answer_of(host.handle(&Call { owner: true, variant: None }, &bytes));
-    assert_eq!(got, CommandAnswer::Object(ObjectId::parse(RUN).expect("id")));
-    assert_eq!(host.starter().seen.borrow().as_slice(), ["object.delete.direct"]);
+    let got = answer_of(host.handle(
+        &Call {
+            owner: true,
+            variant: None,
+        },
+        &bytes,
+    ));
+    assert_eq!(
+        got,
+        CommandAnswer::Object(ObjectId::parse(RUN).expect("id"))
+    );
+    assert_eq!(
+        host.starter().seen.borrow().as_slice(),
+        ["object.delete.direct"]
+    );
 }
 
 #[test]
 fn a_word_nothing_is_bound_to_is_refused_and_starts_nothing() {
     let host = handler(Starts::default());
     let bytes = word_wire("objects", "rename", &[]);
-    assert_eq!(code_of(host.handle(&Call { owner: true, variant: None }, &bytes)), "no-workflow-for-word");
+    assert_eq!(
+        code_of(host.handle(
+            &Call {
+                owner: true,
+                variant: None
+            },
+            &bytes
+        )),
+        "no-workflow-for-word"
+    );
     assert!(host.starter().seen.borrow().is_empty());
 }
 
@@ -234,7 +307,16 @@ fn a_word_nothing_is_bound_to_is_refused_and_starts_nothing() {
 fn a_word_is_gated_like_a_workflow() {
     let host = handler(Starts::default());
     let bytes = word_wire("objects", "delete", &[("subject", SUBJECT)]);
-    assert_eq!(host.handle(&Call { owner: false, variant: None }, &bytes), Answer::Refused("not-owner"));
+    assert_eq!(
+        host.handle(
+            &Call {
+                owner: false,
+                variant: None
+            },
+            &bytes
+        ),
+        Answer::Refused("not-owner")
+    );
 }
 
 #[test]
@@ -246,11 +328,25 @@ fn the_callers_setting_chooses_between_two_bound_variants_and_the_default_runs_w
         (Some("unknown-setting"), "object.delete.direct"),
     ] {
         let host = handler(Starts::default());
-        let _ = host.handle(&Call { owner: true, variant }, &bytes);
+        let _ = host.handle(
+            &Call {
+                owner: true,
+                variant,
+            },
+            &bytes,
+        );
         assert_eq!(host.starter().seen.borrow().as_slice(), [expected]);
-        let via = host.starter().via.borrow()[0].clone().expect("a word start carries its word");
-        assert_eq!((via.module.as_str(), via.word.as_str()), ("objects", "delete"));
-        assert_eq!(via.setting.as_deref(), variant.filter(|v| *v == "confirmed"));
+        let via = host.starter().via.borrow()[0]
+            .clone()
+            .expect("a word start carries its word");
+        assert_eq!(
+            (via.module.as_str(), via.word.as_str()),
+            ("objects", "delete")
+        );
+        assert_eq!(
+            via.setting.as_deref(),
+            variant.filter(|v| *v == "confirmed")
+        );
     }
 }
 
@@ -258,6 +354,12 @@ fn the_callers_setting_chooses_between_two_bound_variants_and_the_default_runs_w
 fn a_start_that_names_the_workflow_carries_no_word() {
     let host = handler(Starts::default());
     let bytes = wire(Mode::Act, "object.delete.direct", &[("subject", SUBJECT)]);
-    let _ = host.handle(&Call { owner: true, variant: None }, &bytes);
+    let _ = host.handle(
+        &Call {
+            owner: true,
+            variant: None,
+        },
+        &bytes,
+    );
     assert_eq!(host.starter().via.borrow().as_slice(), [None]);
 }

@@ -27,7 +27,7 @@ fs-format-fsp = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev
 fs-core-format-path = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "fb18d7d9290b18b93c27ec45146b650672a4d6f9" }
 fs-core-format = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "fb18d7d9290b18b93c27ec45146b650672a4d6f9" }
 fs-core-format-synonyms = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "fb18d7d9290b18b93c27ec45146b650672a4d6f9" }
-# object host of C2 (unreviewed/c2-pin-part-rows-ci: run_step_done, module_create, part_rows on 0.4.0)
-fs-core-object-host = { git = "https://github.com/FreeSynergy-Net/fs-core-object", rev = "733165093c0cf6dc4d343d05437afae53db1d8e5" }
-fs-object = { git = "https://github.com/FreeSynergy-Net/fs-core-object", rev = "733165093c0cf6dc4d343d05437afae53db1d8e5" }
-fs-objects = { git = "https://github.com/FreeSynergy-Net/fs-core-object", rev = "733165093c0cf6dc4d343d05437afae53db1d8e5" }
+# object host of C2 (unreviewed/c2-pin-members-ci: the host as workspace member: run_step_done, module_create, part_rows on 0.4.0)
+fs-core-object-host = { git = "https://github.com/FreeSynergy-Net/fs-core-object", rev = "5dcdac72afaeab936174f726df1cc824755f17e8" }
+fs-object = { git = "https://github.com/FreeSynergy-Net/fs-core-object", rev = "5dcdac72afaeab936174f726df1cc824755f17e8" }
+fs-objects = { git = "https://github.com/FreeSynergy-Net/fs-core-object", rev = "5dcdac72afaeab936174f726df1cc824755f17e8" }
