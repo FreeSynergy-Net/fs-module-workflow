@@ -1,0 +1,219 @@
+//! Pattern: Visitor-free Value Encoding – every typed part of a plan writes itself as tagged, length-prefixed bytes in one fixed order.
+//!
+//! The same part always gives the same bytes on every build, and two parts that differ in any way give different bytes (a text never runs
+//! into the next one: each is written with its length). The bytes are what the digest of a workflow is made of. Each type writes ITSELF
+//! through [`Canonical`], so a new kind of a set that can grow does not compile until it writes itself. A change of any written byte
+//! changes every digest, so the writer of the whole plan names its format first and raises it with any change.
+
+use fs_core_value::CheckedName as _;
+
+use crate::{Arg, ArgValue, Case, Compare, Next, SetPart, SetValue, StepAnswer, Test, TypedValue};
+
+/// The plan holds a part of a kind the plan format does not know, so it gets no bytes and no digest.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct UnknownKind;
+
+impl std::fmt::Display for UnknownKind {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("the plan holds a part of a kind the plan format does not know")
+    }
+}
+
+impl std::error::Error for UnknownKind {}
+
+/// The bytes being written.
+#[derive(Debug, Default)]
+pub struct CanonicalOut {
+    bytes: Vec<u8>,
+    unknown: bool,
+}
+
+impl CanonicalOut {
+    /// An empty output.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// One tag byte.
+    pub fn tag(&mut self, tag: u8) {
+        self.bytes.push(tag);
+    }
+
+    /// A text with its length in front.
+    pub fn text(&mut self, text: &str) {
+        self.count(text.len());
+        self.bytes.extend_from_slice(text.as_bytes());
+    }
+
+    /// A count, 8 bytes big-endian.
+    pub fn count(&mut self, count: usize) {
+        self.bytes
+            .extend_from_slice(&u64::try_from(count).unwrap_or(u64::MAX).to_be_bytes());
+    }
+
+    /// A whole number, 8 bytes big-endian.
+    pub fn whole(&mut self, whole: i64) {
+        self.bytes.extend_from_slice(&whole.to_be_bytes());
+    }
+
+    /// Marks the output as holding a kind this format does not know.
+    pub fn unknown(&mut self) {
+        self.unknown = true;
+    }
+
+    /// The bytes.
+    ///
+    /// # Errors
+    /// [`UnknownKind`] when a part marked the output unknown.
+    pub fn finish(self) -> Result<Vec<u8>, UnknownKind> {
+        if self.unknown {
+            Err(UnknownKind)
+        } else {
+            Ok(self.bytes)
+        }
+    }
+}
+
+/// A part of a plan that writes itself.
+pub trait Canonical {
+    /// Writes the part.
+    fn write(&self, out: &mut CanonicalOut);
+}
+
+impl Canonical for TypedValue {
+    fn write(&self, out: &mut CanonicalOut) {
+        match self {
+            Self::Text(text) => {
+                out.tag(1);
+                out.text(text);
+            }
+            Self::Whole(whole) => {
+                out.tag(2);
+                out.whole(*whole);
+            }
+            Self::Flag(flag) => {
+                out.tag(3);
+                out.tag(u8::from(*flag));
+            }
+        }
+    }
+}
+
+impl Canonical for Arg {
+    fn write(&self, out: &mut CanonicalOut) {
+        out.text(self.path());
+        match self.value() {
+            ArgValue::Literal(text) => {
+                out.tag(1);
+                out.text(text);
+            }
+            ArgValue::Reference(reference) => {
+                out.tag(2);
+                out.text(&reference.text());
+            }
+        }
+    }
+}
+
+impl Canonical for Next {
+    fn write(&self, out: &mut CanonicalOut) {
+        match self {
+            Self::Continue => out.tag(0),
+            Self::Goto(step) => {
+                out.tag(1);
+                out.text(step.as_str());
+            }
+            Self::End => out.tag(2),
+        }
+    }
+}
+
+impl Canonical for Compare {
+    fn write(&self, out: &mut CanonicalOut) {
+        match self {
+            Self::Equals(value) => {
+                out.tag(1);
+                value.write(out);
+            }
+            Self::NotEquals(value) => {
+                out.tag(2);
+                value.write(out);
+            }
+            Self::AtLeast(least) => {
+                out.tag(3);
+                out.whole(*least);
+            }
+        }
+    }
+}
+
+impl Canonical for Test {
+    fn write(&self, out: &mut CanonicalOut) {
+        match self {
+            Self::Answer { of, on } => {
+                out.tag(1);
+                out.text(of.as_str());
+                out.tag(match on {
+                    StepAnswer::Yes => 1,
+                    StepAnswer::No => 2,
+                    StepAnswer::Open => 3,
+                });
+            }
+            Self::Field {
+                of,
+                field,
+                compare,
+                default,
+            } => {
+                out.tag(2);
+                out.text(of.as_str());
+                out.text(field.as_str());
+                compare.write(out);
+                match default {
+                    Some(value) => {
+                        out.tag(1);
+                        value.write(out);
+                    }
+                    None => out.tag(0),
+                }
+            }
+            Self::And(parts) => {
+                out.tag(3);
+                out.count(parts.len());
+                for part in parts {
+                    part.write(out);
+                }
+            }
+        }
+    }
+}
+
+impl Canonical for Case {
+    fn write(&self, out: &mut CanonicalOut) {
+        self.test.write(out);
+        self.then.write(out);
+    }
+}
+
+impl Canonical for SetValue {
+    fn write(&self, out: &mut CanonicalOut) {
+        match self {
+            Self::Literal(value) => {
+                out.tag(1);
+                value.write(out);
+            }
+            Self::Reference(reference) => {
+                out.tag(2);
+                out.text(&reference.text());
+            }
+        }
+    }
+}
+
+impl Canonical for SetPart {
+    fn write(&self, out: &mut CanonicalOut) {
+        out.text(self.field.as_str());
+        self.value.write(out);
+    }
+}

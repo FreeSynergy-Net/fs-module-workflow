@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/fs-workflow-act", "crates/fs-workflow-act-handler", "crates/fs-workflow-starter", "crates/fs-workflow-runlog-host", "crates/fs-workflow-mcp", "crates/fs-workflow-runner", "crates/fs-workflow-door-bridge", "crates/fs-workflow-act-client", "crates/fs-workflow-programs", "crates/fs-workflow-programs-handler"]
+members = ["crates/fs-workflow-act", "crates/fs-workflow-act-handler", "crates/fs-workflow-starter", "crates/fs-workflow-runlog-host", "crates/fs-workflow-mcp", "crates/fs-workflow-runner", "crates/fs-workflow-door-bridge", "crates/fs-workflow-act-client", "crates/fs-workflow-programs", "crates/fs-workflow-programs-handler", "crates/fs-workflow-plan"]
 # The kernel-line crates (old interfaces, fs-kernel-* on fs-objects 0.5.1) leave the build of this branch: the one-version rule of the sources gate; they
 # are replaced by the core-line crates above and stay in the tree until the one breaking switch (card in CHECKLIST.md).
 exclude = ["crates/fs-workflow", "crates/fs-workflow-client", "crates/fs-workflow-door", "crates/fs-workflow-host", "crates/fs-workflow-import-swf", "crates/fs-workflow-run", "crates/fs-workflow-service", "crates/fs-workflow-short"]

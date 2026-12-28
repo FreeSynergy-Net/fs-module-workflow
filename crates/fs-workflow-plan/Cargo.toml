@@ -1,0 +1,14 @@
+[package]
+name = "fs-workflow-plan"
+description = "The plan values of a workflow on the core line: steps, arguments, cases, set parts, the plan and its canonical bytes (no IO, no runner)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = ["freesynergy"]
+rust-version.workspace = true
+
+[dependencies]
+fs-core-command = { version = "0.4.0", registry = "freesynergy" }
+fs-core-value = { version = "0.4.0", registry = "freesynergy" }

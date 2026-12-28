@@ -1,0 +1,14 @@
+# The task keys of Serverless Workflow DSL 1.0.3 (a standard fact: the words of the format, one per line).
+# A step whose key is not listed is kept and shown as a whole Foreign part.
+call
+do
+emit
+for
+fork
+listen
+raise
+run
+set
+switch
+try
+wait
