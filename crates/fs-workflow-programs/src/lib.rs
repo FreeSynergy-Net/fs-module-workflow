@@ -14,8 +14,10 @@ mod answer;
 mod bounds;
 mod names;
 mod table;
+mod table_sync;
 
 pub use answer::{Answer, Reason};
 pub use bounds::Bounds;
 pub use names::{Generation, Origin, Owner, Provenance, StageKey, TableGeneration};
-pub use table::{ProgramTable, SyncEntry};
+pub use table::ProgramTable;
+pub use table_sync::SyncEntry;

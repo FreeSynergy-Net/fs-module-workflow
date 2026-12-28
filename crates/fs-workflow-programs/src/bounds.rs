@@ -1,4 +1,6 @@
 //! The bounds of one call, data of the host (set by the caller, never read from a call).
+//!
+//! Pattern: Value Object – the immutable limits of the table, copied into it once.
 
 /// Limits of the table.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -1,4 +1,6 @@
 //! The answers of the table: exactly the words of the contract between the package host and the workflow host.
+//!
+//! Pattern: Value Object – the typed answer words of the table (`Accepted` or `Refused(reason)`), compared by value.
 
 /// Why a call was refused. `NotYourSeat` and `Unreachable` belong to the callers of this crate (the door's refusal, no reply).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

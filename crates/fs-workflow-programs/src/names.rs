@@ -1,4 +1,6 @@
 //! The small typed values of the contract.
+//!
+//! Pattern: Value Object – small typed values (owner, generation, key, provenance) compared by value, never by identity.
 
 /// The owner of a program: the kind of package (rpm, deb, own-files, ...) and the package id. The same id under two kinds is two owners.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]

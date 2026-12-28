@@ -1,4 +1,6 @@
 //! The table itself: active lists, staged lists, tombstones and the highest table generation applied.
+//!
+//! Pattern: Aggregate – one table that owns every list and answers each call whole, so no half write is ever visible.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -7,50 +9,34 @@ use crate::bounds::Bounds;
 use fs_core_value::{CheckedName as _, ProgramName};
 
 use crate::names::{Generation, Owner, Provenance, StageKey, TableGeneration};
+use crate::table_sync::PendingSync;
 
 #[derive(Debug, Clone)]
-struct Staged {
-    generation: Generation,
-    key: StageKey,
-    programs: BTreeSet<ProgramName>,
-    since: u64,
-    provenance: Provenance,
+pub(crate) struct Staged {
+    pub(crate) generation: Generation,
+    pub(crate) key: StageKey,
+    pub(crate) programs: BTreeSet<ProgramName>,
+    pub(crate) since: u64,
+    pub(crate) provenance: Provenance,
 }
 
 #[derive(Debug, Clone)]
-struct Active {
-    generation: Generation,
-    key: Option<StageKey>,
-    programs: BTreeSet<ProgramName>,
-    provenance: Provenance,
-}
-
-/// One entry of a full sync.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SyncEntry {
-    pub owner: Owner,
-    pub generation: Generation,
-    pub programs: Vec<String>,
-}
-
-/// The pages of one sync that have arrived; nothing of them is applied before the last page.
-#[derive(Debug, Clone)]
-struct PendingSync {
-    table_generation: TableGeneration,
-    pages: u32,
-    arrived: BTreeMap<u32, Vec<SyncEntry>>,
-    since: u64,
+pub(crate) struct Active {
+    pub(crate) generation: Generation,
+    pub(crate) key: Option<StageKey>,
+    pub(crate) programs: BTreeSet<ProgramName>,
+    pub(crate) provenance: Provenance,
 }
 
 /// The programs of the installed packages, as pushed by the package host.
 #[derive(Debug, Clone, Default)]
 pub struct ProgramTable {
-    bounds: Bounds,
-    active: BTreeMap<Owner, Active>,
-    staged: BTreeMap<Owner, Staged>,
-    tombstones: BTreeMap<Owner, Generation>,
-    seen: Option<TableGeneration>,
-    pending: Option<PendingSync>,
+    pub(crate) bounds: Bounds,
+    pub(crate) active: BTreeMap<Owner, Active>,
+    pub(crate) staged: BTreeMap<Owner, Staged>,
+    pub(crate) tombstones: BTreeMap<Owner, Generation>,
+    pub(crate) seen: Option<TableGeneration>,
+    pub(crate) pending: Option<PendingSync>,
 }
 
 impl ProgramTable {
@@ -64,13 +50,13 @@ impl ProgramTable {
     }
 
     /// The highest generation this table knows for the owner: active or removed.
-    fn held(&self, owner: &Owner) -> Option<Generation> {
+    pub(crate) fn held(&self, owner: &Owner) -> Option<Generation> {
         let active = self.active.get(owner).map(|entry| entry.generation);
         let removed = self.tombstones.get(owner).copied();
         active.max(removed)
     }
 
-    fn read_programs(&self, names: &[String]) -> Result<BTreeSet<ProgramName>, Reason> {
+    pub(crate) fn read_programs(&self, names: &[String]) -> Result<BTreeSet<ProgramName>, Reason> {
         if names.len() > self.bounds.programs_per_package {
             return Err(Reason::Bound);
         }
@@ -184,124 +170,6 @@ impl ProgramTable {
             }
         }
         Answer::Accepted
-    }
-
-    /// Replaces the whole table. Checked whole first: a stale table or entry, a bound, or a program two owners claim refuses all.
-    pub fn sync(
-        &mut self,
-        table_generation: TableGeneration,
-        entries: &[SyncEntry],
-        provenance: &Provenance,
-    ) -> Answer {
-        if self.seen.is_some_and(|seen| table_generation < seen) {
-            return Answer::Refused(Reason::Stale);
-        }
-        let mut checked = Vec::with_capacity(entries.len());
-        let mut claimed: BTreeMap<ProgramName, &Owner> = BTreeMap::new();
-        for entry in entries {
-            if self
-                .held(&entry.owner)
-                .is_some_and(|held| entry.generation < held)
-            {
-                return Answer::Refused(Reason::Stale);
-            }
-            let programs = match self.read_programs(&entry.programs) {
-                Ok(programs) => programs,
-                Err(reason) => return Answer::Refused(reason),
-            };
-            for name in &programs {
-                if claimed
-                    .insert(name.clone(), &entry.owner)
-                    .is_some_and(|other| other != &entry.owner)
-                {
-                    return Answer::Refused(Reason::Owned);
-                }
-            }
-            checked.push((&entry.owner, entry.generation, programs));
-        }
-        let removed: Vec<(Owner, Generation)> = self
-            .active
-            .iter()
-            .filter(|(owner, _)| !checked.iter().any(|(named, _, _)| named == owner))
-            .map(|(owner, entry)| (owner.clone(), entry.generation))
-            .collect();
-        for (owner, generation) in removed {
-            self.tombstones.insert(owner, generation);
-        }
-        self.active.clear();
-        self.staged.clear();
-        for (owner, generation, programs) in checked {
-            self.active.insert(
-                owner.clone(),
-                Active {
-                    generation,
-                    key: None,
-                    programs,
-                    provenance: provenance.clone(),
-                },
-            );
-        }
-        self.note_seen(table_generation);
-        Answer::Accepted
-    }
-
-    /// Takes one page of a sync. The pages of one table generation are kept and NOTHING changes until the last has arrived; then the
-    /// whole table is replaced at once (as by [`Self::sync`]). The same page again changes nothing; a newer table generation drops the
-    /// pages of an older one; a lower one than the highest seen (or than the pages held) is stale.
-    pub fn sync_page(
-        &mut self,
-        table_generation: TableGeneration,
-        page: u32,
-        pages: u32,
-        entries: Vec<SyncEntry>,
-        provenance: &Provenance,
-        now: u64,
-    ) -> Answer {
-        if pages == 0
-            || pages > self.bounds.sync_pages
-            || page == 0
-            || page > pages
-            || entries.len() > self.bounds.packages_per_page
-        {
-            return Answer::Refused(Reason::Bound);
-        }
-        if self.seen.is_some_and(|seen| table_generation < seen) {
-            return Answer::Refused(Reason::Stale);
-        }
-        match &self.pending {
-            Some(held) if table_generation < held.table_generation => {
-                return Answer::Refused(Reason::Stale);
-            }
-            Some(held) if table_generation > held.table_generation => self.pending = None,
-            _ => {}
-        }
-        let held = self.pending.get_or_insert_with(|| PendingSync {
-            table_generation,
-            pages,
-            arrived: BTreeMap::new(),
-            since: now,
-        });
-        if held.pages != pages {
-            return Answer::Refused(Reason::Bound);
-        }
-        if let Some(earlier) = held.arrived.get(&page) {
-            return if *earlier == entries {
-                Answer::Accepted
-            } else {
-                Answer::Refused(Reason::Stale)
-            };
-        }
-        held.arrived.insert(page, entries);
-        if u32::try_from(held.arrived.len()).ok() != Some(pages) {
-            return Answer::Accepted;
-        }
-        let all: Vec<SyncEntry> = held.arrived.values().flatten().cloned().collect();
-        self.pending = None;
-        let owners: BTreeSet<&Owner> = all.iter().map(|entry| &entry.owner).collect();
-        if owners.len() != all.len() {
-            return Answer::Refused(Reason::Bound);
-        }
-        self.sync(table_generation, &all, provenance)
     }
 
     /// Raises the highest table generation seen. The caller does it after an ACCEPTED install, commit or uninstall (a sync does it
