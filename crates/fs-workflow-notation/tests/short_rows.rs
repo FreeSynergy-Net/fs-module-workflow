@@ -1,6 +1,7 @@
 //! Kit rows of the short form reader (floors 2, 7 and the shape rules of CUT-workflow-short-form.md).
 
 use fs_workflow_notation::{Limits, read_short};
+use std::fmt::Write as _;
 
 fn read_flow(
     source: &str,
@@ -163,9 +164,7 @@ fn m2_a_flow_with_more_steps_than_the_limit_is_refused_before_it_is_parsed() {
     let steps = |n: usize| {
         let mut s = HEAD.to_owned();
         for i in 0..n {
-            s.push_str(&format!(
-                "[[step]]\nid = \"s{i}\"\ncall = \"a.b:0.0.1@fs\"\n"
-            ));
+            let _ = writeln!(s, "[[step]]\nid = \"s{i}\"\ncall = \"a.b:0.0.1@fs\"");
         }
         s
     };
