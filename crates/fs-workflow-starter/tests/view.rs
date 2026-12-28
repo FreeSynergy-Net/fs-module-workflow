@@ -26,6 +26,7 @@ fn run(state: RunState, steps: Vec<StepRecord>) -> RunData {
             workflow: WorkflowName::parse("new-task").unwrap(),
             digest: PlanDigest::of(b"d"),
             initiator: Reference::parse("person:a").unwrap(),
+            via: None,
         },
         state,
         steps,

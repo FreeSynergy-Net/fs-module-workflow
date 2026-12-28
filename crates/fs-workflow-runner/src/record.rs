@@ -3,6 +3,8 @@
 use fs_core_command::{CommandAnswer, WorkflowName};
 use fs_core_value::{CommandWord, ModuleName, Reference};
 
+use fs_workflow_act::ViaWord;
+
 use crate::PlanDigest;
 
 /// Where a run is.
@@ -25,6 +27,8 @@ pub struct RunHeader {
     pub digest: PlanDigest,
     /// Who started it (the caller of the verified call).
     pub initiator: Reference,
+    /// The word and the setting that chose this workflow, when the start came through a word; `None` for a start by name.
+    pub via: Option<ViaWord>,
 }
 
 /// What a step came to.

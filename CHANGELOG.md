@@ -4,6 +4,8 @@ Version = tag.
 
 ## Unreleased
 
+- Changed (AI-written, Claude Sonnet 5.5; local, not released; breaking for every caller that builds a `RunHeader`): the run header carries `via` (the word and the setting that chose the workflow) and `fs-workflow-runlog-host` writes it, with the plan digest, into the header row (`header_columns`).
+
 - Added (AI-written, Claude Sonnet 5.5; local, not released): the crate `fs-workflow-plan`: the plan values of a workflow on the core line (`Plan`, `TaskStep`, `PlanBinding`, `Arg` with a core `ContextRef`, `SetPart`, `Case`, `Next`, `Test`, typed values) and the canonical bytes `Plan::canonical` under the format name `fs-workflow-plan/3` (the reference form of arguments changed from the old `${ ... }` text to the core context reference, so every digest differs from the old line); the notation readers translate their spellings into it.
 
 - Changed (AI-written, Claude Sonnet 5.5; local, not released; breaking for every caller that builds an act command): an input of a start rides as the parameter `input-<name>` and the record as `subject` (agreed with the MCP reader, contract of advisor pair 1 and 2): `read_act` strips the prefix, matches the rest with the declared inputs, and refuses any other plain name as `input-undeclared` (a plain name could meet the subject or a key of the command; an input called `subject` is `input-subject`, never the subject, and is refused). `INPUT_PREFIX` is a constant of `fs-workflow-act`; the plan is to import it from `fs-core-command` once it lives there.

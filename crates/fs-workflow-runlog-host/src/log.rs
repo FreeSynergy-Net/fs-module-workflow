@@ -57,6 +57,30 @@ const fn state_word(state: RunState) -> Option<&'static str> {
     }
 }
 
+/// The columns a run's header row is made with: the workflow, the state, the digest of the plan it runs (lower-case hex) and, when the
+/// start came through a word, the module, the word and the setting that chose the workflow, so the record shows why this workflow ran.
+#[must_use]
+pub fn header_columns(header: &RunHeader) -> Vec<(String, String)> {
+    use std::fmt::Write as _;
+    let mut digest = String::new();
+    for byte in header.digest.as_bytes() {
+        let _ = write!(digest, "{byte:02x}");
+    }
+    let mut given = vec![
+        ("workflow".to_owned(), header.workflow.to_string()),
+        ("state".to_owned(), "running".to_owned()),
+        ("digest".to_owned(), digest),
+    ];
+    if let Some(via) = &header.via {
+        given.push(("module".to_owned(), via.module.to_string()));
+        given.push(("word".to_owned(), via.word.to_string()));
+        if let Some(setting) = &via.setting {
+            given.push(("setting".to_owned(), setting.clone()));
+        }
+    }
+    given
+}
+
 /// The name of the step row: its position, the module and the word, so it is unique in the run and a window reads which call it was
 /// (`1-tasks-create`; the position first, the parts joined by dashes).
 fn step_name(record: &StepRecord) -> String {
@@ -85,10 +109,7 @@ impl<C: Clock> RunLog for HostRunLog<'_, C> {
             .write()
             .map_err(|_| LogRefused(STAMP_EXPIRED))?;
         let (now, _) = self.clock.now();
-        let given = vec![
-            ("workflow".to_owned(), header.workflow.to_string()),
-            ("state".to_owned(), "running".to_owned()),
-        ];
+        let given = header_columns(header);
         self.runtime
             .block_on(
                 self.host

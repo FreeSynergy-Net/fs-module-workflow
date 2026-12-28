@@ -102,6 +102,7 @@ impl<W, L: RunLog, D: CommandDeclarations> Runner<W, L, D> {
             workflow: plan.workflow().clone(),
             digest: plan.digest().clone(),
             initiator: principal.clone(),
+            via: start.via.clone(),
         };
         let run = self
             .log

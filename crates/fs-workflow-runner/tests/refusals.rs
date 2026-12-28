@@ -4,6 +4,7 @@ mod support;
 
 use fs_core_command::CommandAnswer;
 use fs_core_command::WorkflowName;
+use fs_core_value::{CheckedName as _, CommandWord, ModuleName};
 use fs_workflow_runner::{
     ArgSource, PlanDigest, PlanError, RunPlan, RunState, StartRefused, StepOutcome,
 };
@@ -145,4 +146,30 @@ fn a_plan_has_between_one_and_sixteen_steps() {
     );
     let many = vec![step("create", vec![]); 17];
     assert_eq!(RunPlan::new(name, digest, many), Err(PlanError::TooLong));
+}
+
+#[test]
+fn the_header_keeps_the_word_and_the_setting_that_chose_the_workflow() {
+    let r = runner(Line::default(), Log::default(), BOTH);
+    let p = plan(vec![step("create", vec![])]);
+    let mut by_word = start(&[], false);
+    by_word.via = Some(fs_workflow_act::ViaWord {
+        module: ModuleName::parse("objects").expect("a module"),
+        word: CommandWord::parse("delete").expect("a word"),
+        setting: Some("strict".to_owned()),
+    });
+    r.run(&Call("person:a"), &p, &by_word).expect("runs");
+    r.run(&Call("person:a"), &p, &start(&[], false))
+        .expect("runs");
+    let began = r.log().began.borrow();
+    let via = began[0].via.as_ref().expect("a start through a word");
+    assert_eq!(
+        (
+            via.module.as_str(),
+            via.word.as_str(),
+            via.setting.as_deref()
+        ),
+        ("objects", "delete", Some("strict"))
+    );
+    assert!(began[1].via.is_none());
 }
