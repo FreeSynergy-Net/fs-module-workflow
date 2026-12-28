@@ -137,6 +137,7 @@ fn an_ai_acting_for_the_owner_is_refused_as_an_ai_seat() {
 fn an_ai_seat_that_is_the_owner_itself_is_refused_before_the_owner_rule() {
     // A profile that wrongly lists the word for an AI seat changes nothing: the verified stamp says AI, whoever the caller is.
     let request = MintRequest {
+        caller: reference("urn:uuid:0192f5a0-7b1c-7cde-8f00-123456789abd"),
         acting: Acting::Ai,
         seat: Some(ParticipantName::parse("claude-1").expect("a seat")),
         principal: Some(PersonRef {

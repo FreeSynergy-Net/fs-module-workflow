@@ -1,4 +1,4 @@
-//! The run log adapter over the object host: the port, its clock and the stamp-expired refusal.
+//! Pattern: Adapter – the run log port onto the object host: the port, its clock and the stamp-expired refusal.
 
 use fs_core_command::CommandAnswer;
 use fs_core_door_client::Verified;
