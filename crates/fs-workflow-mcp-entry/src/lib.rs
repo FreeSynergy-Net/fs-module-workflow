@@ -15,6 +15,6 @@ mod door;
 mod entry;
 mod log;
 
-pub use door::{Door, Refusal, Seat, Session};
+pub use door::{Door, Refusal, Seat, SessionFacts};
 pub use entry::{Entry, ToolResult};
 pub use log::{CallLog, LogFailed, LogLine, Outcome};

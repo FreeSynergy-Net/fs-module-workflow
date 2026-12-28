@@ -2,8 +2,6 @@
 //!
 //! Pattern: Port (the real door client implements it; the rows use a fake).
 
-use std::collections::BTreeSet;
-
 use fs_core_command::Command;
 
 /// The kind of seat a session has: a person at the keyboard, or an AI seat started by a person (the voucher).
@@ -37,63 +35,35 @@ impl Refusal {
     }
 }
 
-/// What the door gave at login: the registered actor, its seat, the person it answers to, and the tools it is granted.
-#[derive(Clone, Debug)]
-pub struct Session {
-    actor: String,
-    voucher: Option<String>,
-    seat: Seat,
-    granted: BTreeSet<String>,
-}
-
-impl Session {
-    /// A session as the door built it (only the door's client builds one).
-    #[must_use]
-    pub fn new(actor: &str, voucher: Option<&str>, seat: Seat, granted: &[&str]) -> Self {
-        Self {
-            actor: actor.to_owned(),
-            voucher: voucher.map(str::to_owned),
-            seat,
-            granted: granted.iter().map(|tool| (*tool).to_owned()).collect(),
-        }
-    }
-
+/// What the entry needs to know of a session the door gave: who acts, for whom, in which seat and which tools are granted.
+///
+/// The session type belongs to the DOOR (an associated type of [`Door`] that only `login` makes, with a private constructor in the door's
+/// own crate and the door's stamp inside it): this crate has no constructor, so nobody can forge a session by naming another actor.
+pub trait SessionFacts {
     /// The registered actor.
-    #[must_use]
-    pub fn actor(&self) -> &str {
-        &self.actor
-    }
-
+    fn actor(&self) -> &str;
     /// The person an AI seat answers to.
-    #[must_use]
-    pub fn voucher(&self) -> Option<&str> {
-        self.voucher.as_deref()
-    }
-
+    fn voucher(&self) -> Option<&str>;
     /// The seat kind.
-    #[must_use]
-    pub const fn seat(&self) -> Seat {
-        self.seat
-    }
-
+    fn seat(&self) -> Seat;
     /// Whether the tool is in the granted list (a convenience filter, never a right).
-    #[must_use]
-    pub fn grants(&self, tool: &str) -> bool {
-        self.granted.contains(tool)
-    }
+    fn grants(&self, tool: &str) -> bool;
 }
 
 /// The door as the entry sees it.
 pub trait Door {
+    /// The session of this door: only [`Door::login`] makes one.
+    type Session: SessionFacts;
+
     /// Log in as a registered actor. No registered actor, an epoch that moved or a switch that is off is a refusal (`login-needed`).
     ///
     /// # Errors
     /// A [`Refusal`].
-    fn login(&self, actor: &str) -> Result<Session, Refusal>;
+    fn login(&self, actor: &str) -> Result<Self::Session, Refusal>;
 
     /// Ask the door for ONE command with the stamp of the session; the answer is the text of the result.
     ///
     /// # Errors
     /// A [`Refusal`]: the door's closed code; a stale session is `login-needed`.
-    fn call(&self, session: &Session, command: &Command) -> Result<String, Refusal>;
+    fn call(&self, session: &Self::Session, command: &Command) -> Result<String, Refusal>;
 }

@@ -4,7 +4,7 @@
 
 use fs_format_mcp::{Tools, read_tool_call};
 
-use crate::door::{Door, Refusal, Session};
+use crate::door::{Door, Refusal, SessionFacts as _};
 use crate::log::{CallLog, LogLine, Outcome};
 
 /// The stable code of every call that does not read (the format's refusal `mcp-syntax`; the failing place stays out of the answer).
@@ -33,7 +33,7 @@ pub struct Entry<D: Door, L: CallLog> {
     door: D,
     log: L,
     tools: Tools,
-    session: Session,
+    session: D::Session,
 }
 
 impl<D: Door, L: CallLog> Entry<D, L> {
@@ -53,7 +53,7 @@ impl<D: Door, L: CallLog> Entry<D, L> {
 
     /// The session.
     #[must_use]
-    pub const fn session(&self) -> &Session {
+    pub const fn session(&self) -> &D::Session {
         &self.session
     }
 
@@ -135,9 +135,29 @@ impl<D: Door, L: CallLog> Entry<D, L> {
         self.log.record(&LogLine {
             actor: self.session.actor().to_owned(),
             voucher: self.session.voucher().map(str::to_owned),
-            tool: tool.to_owned(),
+            tool: loggable(tool),
             outcome,
             argument_names: names.to_vec(),
         })
+    }
+}
+
+/// The longest tool name written to the log, in bytes.
+const TOOL_NAME_MAX: usize = 64;
+
+/// The marker logged for a name that is too long or holds a character no tool name has (a caller's text never reaches the log raw).
+const UNREADABLE_NAME: &str = "unreadable-name";
+
+/// The tool name as the log may hold it: short, and only the characters of a tool name; anything else is the fixed marker.
+fn loggable(tool: &str) -> String {
+    let plain = !tool.is_empty()
+        && tool.len() <= TOOL_NAME_MAX
+        && tool
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.'));
+    if plain {
+        tool.to_owned()
+    } else {
+        UNREADABLE_NAME.to_owned()
     }
 }
