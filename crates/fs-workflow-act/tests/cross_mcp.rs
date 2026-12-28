@@ -3,7 +3,7 @@
 
 use fs_core_command::{ParamName, encode};
 use fs_core_format_mcp::read_workflow_start;
-use fs_workflow_act::{ActRefusal, DeclaredInput, SUBJECT, read_act, workflow_of};
+use fs_workflow_act::{ActRefusal, DeclaredInput, read_act, workflow_of};
 
 const SUBJECT_ID: &str = "0193a5c0-7d3e-7000-8000-000000000001";
 
@@ -16,11 +16,6 @@ fn declared() -> Vec<DeclaredInput> {
 
 fn bytes_of(arguments: &str) -> Vec<u8> {
     encode(&read_workflow_start(arguments).expect("the MCP reader reads it")).expect("bytes")
-}
-
-#[test]
-fn the_two_ends_use_the_same_two_words() {
-    assert_eq!(SUBJECT, "subject");
 }
 
 #[test]

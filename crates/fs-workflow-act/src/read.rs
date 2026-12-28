@@ -5,10 +5,10 @@ use fs_core_command::{
 };
 use fs_core_value::{BasicValue as _, CommandWord, ModuleName, ObjectId};
 
-use crate::{ActRefusal, ActStart, DeclaredInput, INPUT_PREFIX, SUBJECT};
+use crate::{ActRefusal, ActStart, DeclaredInput};
 
-fn declares(declared: &[DeclaredInput], name: &str) -> bool {
-    declared.iter().any(|d| d.name.as_str() == name)
+fn declares(declared: &[DeclaredInput], name: &ParamName) -> bool {
+    declared.iter().any(|d| d.name == *name)
 }
 
 /// Reads the command in `bytes`; `declared` are the inputs of the workflow the command names (include `subject` when the workflow
@@ -97,8 +97,8 @@ fn start_of(
         let Param::Text(text) = value else {
             return Err(ActRefusal::ListInput);
         };
-        if name.as_str() == SUBJECT {
-            if !declares(declared, SUBJECT) {
+        if name.is_subject() {
+            if !declares(declared, &ParamName::subject()) {
                 return Err(ActRefusal::UndeclaredInput);
             }
             subject = Some(ObjectId::parse(text).map_err(|_| ActRefusal::BadSubject)?);
@@ -106,26 +106,20 @@ fn start_of(
             // An input rides as `input-<name>`: a plain name could meet the subject or a future key of the command. An input called
             // `subject` is `input-subject` and is never the subject (and is refused: the name is the record's).
             let input = name
-                .as_str()
-                .strip_prefix(INPUT_PREFIX)
-                .filter(|input| *input != SUBJECT && declares(declared, input))
+                .input_name()
+                .and_then(|input| ParamName::parse(input).ok())
+                .filter(|input| !input.is_subject() && declares(declared, input))
                 .ok_or(ActRefusal::UndeclaredInput)?;
-            inputs.push((
-                ParamName::parse(input).map_err(|_| ActRefusal::UndeclaredInput)?,
-                text.clone(),
-            ));
+            inputs.push((input, text.clone()));
         }
     }
     let given = |wanted: &DeclaredInput| {
-        let wire = if wanted.name.as_str() == SUBJECT {
-            SUBJECT.to_owned()
+        let wire = if wanted.name.is_subject() {
+            Ok(ParamName::subject())
         } else {
-            format!("{INPUT_PREFIX}{}", wanted.name)
+            ParamName::input(wanted.name.as_str())
         };
-        command
-            .params()
-            .iter()
-            .any(|(name, _)| name.as_str() == wire)
+        wire.is_ok_and(|wire| command.params().iter().any(|(name, _)| *name == wire))
     };
     if declared.iter().any(|d| d.required && !given(d)) {
         return Err(ActRefusal::MissingInput);
@@ -134,5 +128,6 @@ fn start_of(
         workflow,
         subject,
         inputs,
+        via: None,
     })
 }

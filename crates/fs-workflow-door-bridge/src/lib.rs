@@ -33,4 +33,4 @@ pub use package_host::{PackageHost, Told};
 pub use package_seat::PackageHostSeat;
 pub use seat_stamps::SeatStamps;
 pub use socket_door::SocketDoor;
-pub use start::{Installed, PROGRAM_NOT_INSTALLED, PlanInputs, Plans, RunStart, check_installed};
+pub use start::{Bindings, Installed, PROGRAM_NOT_INSTALLED, PlanInputs, Plans, RunStart, check_installed};

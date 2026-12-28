@@ -1,12 +1,7 @@
 //! Pattern: Factory – the one place that makes the checked name of the `subject` parameter.
 
-use crate::SUBJECT;
-
-/// [`SUBJECT`] as a checked parameter name (a row proves the constant parses, so the `expect` here cannot fire).
-///
-/// # Panics
-/// Never: `subject` is a kebab word, and the row `the_subject_name_parses` keeps it so.
+/// The `subject` parameter as a checked name: the spelling lives in `fs-core-command` (one place, no reader builds it by hand).
 #[must_use]
 pub fn subject_name() -> fs_core_command::ParamName {
-    fs_core_command::ParamName::parse(SUBJECT).expect("the subject name is a kebab word")
+    fs_core_command::ParamName::subject()
 }

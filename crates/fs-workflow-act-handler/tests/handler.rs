@@ -9,12 +9,14 @@ use fs_core_command::{
 use fs_core_connector::{Answer, Handler};
 use fs_core_value::{BasicValue as _, CheckedName as _, CommandWord, ModuleName, ObjectId};
 use fs_workflow_act::{ActStart, DeclaredInput};
-use fs_workflow_act_handler::{ActHandler, Gate, StartRefused, Starter, Workflows};
+use fs_workflow_act_handler::{ActHandler, Gate, Resolved, StartRefused, Starter, Workflows};
 
 const RUN: &str = "0193a5c0-7d3e-7000-8000-0000000000aa";
 
 struct Call {
     owner: bool,
+    /// The person's setting for the variant of `objects.delete`.
+    variant: Option<&'static str>,
 }
 
 struct OwnerOnly;
@@ -27,30 +29,46 @@ impl Gate<Call> for OwnerOnly {
 
 struct Known;
 
-impl Workflows for Known {
+impl Workflows<Call> for Known {
     fn declared_inputs(&self, name: &WorkflowName) -> Option<Vec<DeclaredInput>> {
-        (name.as_str() == "object.delete.direct").then(|| {
+        matches!(name.as_str(), "object.delete.direct" | "object.delete.confirmed").then(|| {
             vec![DeclaredInput::required(
                 ParamName::parse("subject").expect("a name"),
             )]
         })
     }
 
-    fn workflow_for_word(&self, module: &ModuleName, word: &CommandWord) -> Option<WorkflowName> {
-        (module.as_str() == "objects" && word.as_str() == "delete")
-            .then(|| WorkflowName::parse("object.delete.direct").expect("a workflow"))
+    fn workflow_for_word(
+        &self,
+        by: &Call,
+        module: &ModuleName,
+        word: &CommandWord,
+    ) -> Option<Resolved> {
+        (module.as_str() == "objects" && word.as_str() == "delete").then(|| {
+            // The caller's setting picks one of the two bound variants; the declared default runs without a setting.
+            let (name, setting) = match by.variant {
+                Some("confirmed") => ("object.delete.confirmed", Some("confirmed".to_owned())),
+                _ => ("object.delete.direct", None),
+            };
+            Resolved {
+                workflow: WorkflowName::parse(name).expect("a workflow"),
+                setting,
+            }
+        })
     }
 }
 
 #[derive(Default)]
 struct Starts {
     seen: RefCell<Vec<String>>,
+    via: RefCell<Vec<Option<fs_workflow_act::ViaWord>>>,
     refuse: Option<&'static str>,
 }
 
 impl Starter<Call> for Starts {
     fn start(&self, _by: &Call, what: &ActStart) -> Result<ObjectId, StartRefused> {
         self.seen.borrow_mut().push(what.workflow.to_string());
+        self.via.borrow_mut().push(what.via.clone());
         match self.refuse {
             Some(code) => Err(StartRefused(code)),
             None => Ok(ObjectId::parse(RUN).expect("an id")),
@@ -103,7 +121,7 @@ const SUBJECT: &str = "0193a5c0-7d3e-7000-8000-000000000001";
 fn the_owner_starts_a_run_and_gets_its_id() {
     let host = handler(Starts::default());
     let bytes = wire(Mode::Act, "object.delete.direct", &[("subject", SUBJECT)]);
-    let got = answer_of(host.handle(&Call { owner: true }, &bytes));
+    let got = answer_of(host.handle(&Call { owner: true, variant: None }, &bytes));
     assert_eq!(
         got,
         CommandAnswer::Object(ObjectId::parse(RUN).expect("id"))
@@ -113,7 +131,7 @@ fn the_owner_starts_a_run_and_gets_its_id() {
 #[test]
 fn a_caller_who_is_not_the_owner_is_stopped_before_the_bytes_are_read() {
     let host = handler(Starts::default());
-    let answer = host.handle(&Call { owner: false }, b"garbage");
+    let answer = host.handle(&Call { owner: false, variant: None }, b"garbage");
     assert_eq!(answer, Answer::Refused("not-owner"));
 }
 
@@ -122,14 +140,14 @@ fn nothing_starts_when_the_gate_refuses() {
     let starts = Starts::default();
     let host = handler(starts);
     let bytes = wire(Mode::Act, "object.delete.direct", &[("subject", SUBJECT)]);
-    let _ = host.handle(&Call { owner: false }, &bytes);
+    let _ = host.handle(&Call { owner: false, variant: None }, &bytes);
     assert!(host.starter().seen.borrow().is_empty());
 }
 
 #[test]
 fn bytes_that_are_no_command_refuse_with_the_format_syntax_code() {
     let host = handler(Starts::default());
-    let code = code_of(host.handle(&Call { owner: true }, b"nonsense"));
+    let code = code_of(host.handle(&Call { owner: true, variant: None }, b"nonsense"));
     assert_eq!(code, "fs-command-syntax");
 }
 
@@ -138,7 +156,7 @@ fn a_render_is_a_word_unknown_here() {
     let host = handler(Starts::default());
     let bytes = wire(Mode::Render, "object.delete.direct", &[]);
     assert_eq!(
-        code_of(host.handle(&Call { owner: true }, &bytes)),
+        code_of(host.handle(&Call { owner: true, variant: None }, &bytes)),
         RefusalCode::WordUnknown.as_text()
     );
 }
@@ -148,7 +166,7 @@ fn an_unknown_workflow_is_refused_and_starts_nothing() {
     let host = handler(Starts::default());
     let bytes = wire(Mode::Act, "object.no.such", &[]);
     assert_eq!(
-        code_of(host.handle(&Call { owner: true }, &bytes)),
+        code_of(host.handle(&Call { owner: true, variant: None }, &bytes)),
         "workflow-missing"
     );
     assert!(host.starter().seen.borrow().is_empty());
@@ -159,7 +177,7 @@ fn a_missing_required_input_is_refused_before_a_run_exists() {
     let host = handler(Starts::default());
     let bytes = wire(Mode::Act, "object.delete.direct", &[]);
     assert_eq!(
-        code_of(host.handle(&Call { owner: true }, &bytes)),
+        code_of(host.handle(&Call { owner: true, variant: None }, &bytes)),
         "input-missing"
     );
     assert!(host.starter().seen.borrow().is_empty());
@@ -173,7 +191,7 @@ fn a_refusal_of_the_runner_shows_its_code() {
     });
     let bytes = wire(Mode::Act, "object.delete.direct", &[("subject", SUBJECT)]);
     assert_eq!(
-        code_of(host.handle(&Call { owner: true }, &bytes)),
+        code_of(host.handle(&Call { owner: true, variant: None }, &bytes)),
         "runs-too-deep"
     );
 }
@@ -199,7 +217,7 @@ fn word_wire(module: &str, word: &str, params: &[(&str, &str)]) -> Vec<u8> {
 fn a_word_starts_the_workflow_bound_to_it_through_the_same_path() {
     let host = handler(Starts::default());
     let bytes = word_wire("objects", "delete", &[("subject", SUBJECT)]);
-    let got = answer_of(host.handle(&Call { owner: true }, &bytes));
+    let got = answer_of(host.handle(&Call { owner: true, variant: None }, &bytes));
     assert_eq!(got, CommandAnswer::Object(ObjectId::parse(RUN).expect("id")));
     assert_eq!(host.starter().seen.borrow().as_slice(), ["object.delete.direct"]);
 }
@@ -208,7 +226,7 @@ fn a_word_starts_the_workflow_bound_to_it_through_the_same_path() {
 fn a_word_nothing_is_bound_to_is_refused_and_starts_nothing() {
     let host = handler(Starts::default());
     let bytes = word_wire("objects", "rename", &[]);
-    assert_eq!(code_of(host.handle(&Call { owner: true }, &bytes)), "no-workflow-for-word");
+    assert_eq!(code_of(host.handle(&Call { owner: true, variant: None }, &bytes)), "no-workflow-for-word");
     assert!(host.starter().seen.borrow().is_empty());
 }
 
@@ -216,5 +234,30 @@ fn a_word_nothing_is_bound_to_is_refused_and_starts_nothing() {
 fn a_word_is_gated_like_a_workflow() {
     let host = handler(Starts::default());
     let bytes = word_wire("objects", "delete", &[("subject", SUBJECT)]);
-    assert_eq!(host.handle(&Call { owner: false }, &bytes), Answer::Refused("not-owner"));
+    assert_eq!(host.handle(&Call { owner: false, variant: None }, &bytes), Answer::Refused("not-owner"));
+}
+
+#[test]
+fn the_callers_setting_chooses_between_two_bound_variants_and_the_default_runs_without_one() {
+    let bytes = word_wire("objects", "delete", &[("subject", SUBJECT)]);
+    for (variant, expected) in [
+        (None, "object.delete.direct"),
+        (Some("confirmed"), "object.delete.confirmed"),
+        (Some("unknown-setting"), "object.delete.direct"),
+    ] {
+        let host = handler(Starts::default());
+        let _ = host.handle(&Call { owner: true, variant }, &bytes);
+        assert_eq!(host.starter().seen.borrow().as_slice(), [expected]);
+        let via = host.starter().via.borrow()[0].clone().expect("a word start carries its word");
+        assert_eq!((via.module.as_str(), via.word.as_str()), ("objects", "delete"));
+        assert_eq!(via.setting.as_deref(), variant.filter(|v| *v == "confirmed"));
+    }
+}
+
+#[test]
+fn a_start_that_names_the_workflow_carries_no_word() {
+    let host = handler(Starts::default());
+    let bytes = wire(Mode::Act, "object.delete.direct", &[("subject", SUBJECT)]);
+    let _ = host.handle(&Call { owner: true, variant: None }, &bytes);
+    assert_eq!(host.starter().via.borrow().as_slice(), [None]);
 }

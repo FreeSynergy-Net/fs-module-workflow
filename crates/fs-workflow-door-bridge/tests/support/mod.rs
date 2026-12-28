@@ -124,6 +124,12 @@ impl fs_workflow_door_bridge::Installed for Everything {
 
 pub struct Table;
 
+impl<V> fs_workflow_door_bridge::Bindings<V> for Table {
+    fn workflow_for_word(&self, _: &V, _: &ModuleName, _: &CommandWord) -> Option<WorkflowName> {
+        None
+    }
+}
+
 impl Plans for Table {
     fn plan(&self, name: &WorkflowName) -> Option<RunPlan> {
         (name.as_str() == "object.create.direct").then(|| {

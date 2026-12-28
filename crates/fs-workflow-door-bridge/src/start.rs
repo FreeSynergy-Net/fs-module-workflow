@@ -3,9 +3,9 @@
 
 use fs_core_command::WorkflowName;
 use fs_core_door_client::Verified;
-use fs_core_value::{ObjectId, ProgramName};
+use fs_core_value::{CommandWord, ModuleName, ObjectId, ProgramName};
 use fs_workflow_act::{ActStart, DeclaredInput, subject_name};
-use fs_workflow_act_handler::{StartRefused as Refused, Starter, Workflows};
+use fs_workflow_act_handler::{Resolved, StartRefused as Refused, Starter, Workflows};
 use fs_workflow_runner::{ArgSource, CommandDeclarations, RunLog, RunPlan, Runner, Wire};
 
 use crate::Ordered;
@@ -14,6 +14,13 @@ use crate::Ordered;
 pub trait Plans {
     /// The plan of a workflow, or `None`.
     fn plan(&self, name: &WorkflowName) -> Option<RunPlan>;
+}
+
+/// The workflow a word of a module starts for a caller: the binding of the word, the variant the caller's settings choose, else the
+/// declared default (data on the workflow objects; the reader fills it).
+pub trait Bindings<V> {
+    /// The workflow, or `None` when no workflow is bound to the word.
+    fn workflow_for_word(&self, by: &V, module: &ModuleName, word: &CommandWord) -> Option<Resolved>;
 }
 
 /// The programs of installed packages that are ACTIVE (the table the package host pushes; a staged list never counts).
@@ -41,7 +48,11 @@ pub fn check_installed(plan: &RunPlan, installed: &impl Installed) -> Result<(),
 /// uses it.
 pub struct PlanInputs<P>(pub P);
 
-impl<P: Plans> Workflows for PlanInputs<P> {
+impl<V, P: Plans + Bindings<V>> Workflows<V> for PlanInputs<P> {
+    fn workflow_for_word(&self, by: &V, module: &ModuleName, word: &CommandWord) -> Option<Resolved> {
+        self.0.workflow_for_word(by, module, word)
+    }
+
     fn declared_inputs(&self, name: &WorkflowName) -> Option<Vec<DeclaredInput>> {
         let plan = self.0.plan(name)?;
         let mut declared: Vec<DeclaredInput> = Vec::new();

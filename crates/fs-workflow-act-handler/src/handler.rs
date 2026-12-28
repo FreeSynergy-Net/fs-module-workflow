@@ -1,7 +1,7 @@
 //! Pattern: Template Method (the order of the Act path is fixed here; the gate, the workflows and the starter are plugged in).
 
 use fs_core_connector::{Answer, Handler};
-use fs_workflow_act::{ActTarget, read_act_for, target_of};
+use fs_workflow_act::{ActStart, ActTarget, ViaWord, read_act_for, target_of};
 
 use crate::answer::{NO_WORKFLOW_FOR_WORD, WORKFLOW_MISSING, refused_command, refused_with, started};
 use crate::{Gate, Starter, Workflows};
@@ -31,16 +31,23 @@ impl<G, W, S> ActHandler<G, W, S> {
     }
 }
 
-impl<V, G: Gate<V>, W: Workflows, S: Starter<V>> Handler<V> for ActHandler<G, W, S> {
+impl<V, G: Gate<V>, W: Workflows<V>, S: Starter<V>> Handler<V> for ActHandler<G, W, S> {
     fn handle(&self, call: &V, body: &[u8]) -> Answer {
         if let Err(code) = self.gate.admits(call) {
             return Answer::Refused(code);
         }
-        let name = match target_of(body) {
-            Ok(ActTarget::Workflow(name)) => name,
+        let (name, via) = match target_of(body) {
+            Ok(ActTarget::Workflow(name)) => (name, None),
             Ok(ActTarget::Word { module, word }) => {
-                match self.workflows.workflow_for_word(&module, &word) {
-                    Some(name) => name,
+                match self.workflows.workflow_for_word(call, &module, &word) {
+                    Some(resolved) => {
+                        let via = ViaWord {
+                            module,
+                            word,
+                            setting: resolved.setting,
+                        };
+                        (resolved.workflow, Some(via))
+                    }
                     None => return refused_with(NO_WORKFLOW_FOR_WORD),
                 }
             }
@@ -50,7 +57,7 @@ impl<V, G: Gate<V>, W: Workflows, S: Starter<V>> Handler<V> for ActHandler<G, W,
             return refused_with(WORKFLOW_MISSING);
         };
         let what = match read_act_for(body, &name, &declared) {
-            Ok(what) => what,
+            Ok(what) => ActStart { via, ..what },
             Err(why) => return refused_command(why),
         };
         match self.starter.start(call, &what) {

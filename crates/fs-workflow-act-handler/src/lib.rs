@@ -14,4 +14,4 @@ mod ports;
 
 pub use gate::Gate;
 pub use handler::ActHandler;
-pub use ports::{StartRefused, Starter, Workflows};
+pub use ports::{Resolved, StartRefused, Starter, Workflows};

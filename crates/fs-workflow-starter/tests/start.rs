@@ -164,6 +164,7 @@ fn start(workflow: &str, title: Option<&str>) -> ActStart {
         inputs: title
             .map(|text| vec![(ParamName::parse("title").unwrap(), text.to_owned())])
             .unwrap_or_default(),
+        via: None,
     }
 }
 

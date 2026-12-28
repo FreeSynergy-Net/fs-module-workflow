@@ -16,13 +16,7 @@ mod read;
 mod subject;
 
 pub use act_refusal::ActRefusal;
-pub use act_start::ActStart;
+pub use act_start::{ActStart, ViaWord};
 pub use declared_input::DeclaredInput;
 pub use read::{ActTarget, read_act, read_act_for, target_of, workflow_of};
 pub use subject::subject_name;
-
-/// The name of the parameter that names the record an action is about.
-pub const SUBJECT: &str = "subject";
-
-/// The prefix of the parameter of an input: the input `title` rides as `input-title`.
-pub const INPUT_PREFIX: &str = "input-";
