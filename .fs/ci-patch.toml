@@ -23,7 +23,7 @@ fs-core-connector = { git = "https://github.com/FreeSynergy-Net/fs-core-connecto
 fs-core-install-plan = { git = "https://github.com/FreeSynergy-Net/fs-core-connector", rev = "1fc7a87045ca1c308a7aa1452bdc41c3d379831d" }
 # format crates (unreviewed/c10-line)
 fs-format-mcp = { git = "https://github.com/FreeSynergy-Net/fs-format-mcp", rev = "db76259c64ad95e6d0cb276434e73aa4d60e4242" }
-fs-format-fsp = { git = "https://github.com/FreeSynergy-Net/fs-format-fsp", rev = "c632e8b0c8b56aad0d5bf01483554b71f365df1d" }
+fs-format-fsp = { git = "https://github.com/FreeSynergy-Net/fs-format-fsp", rev = "9effb83ad02f155f831563ed2147f686a193f598" }
 fs-core-format = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "74103ef53ca4f15b2ce5c81836598cde84639eaa" }
 fs-format-synonyms = { git = "https://github.com/FreeSynergy-Net/fs-format-synonyms", rev = "63e9a46d0e42a2912fe9ff25dd4dc646ca95dd7d" }
 fs-format-command-line = { git = "https://github.com/FreeSynergy-Net/fs-format-command-line", rev = "ea367118645fe77ff1d7b1279f0c498d9004bfc9" }
