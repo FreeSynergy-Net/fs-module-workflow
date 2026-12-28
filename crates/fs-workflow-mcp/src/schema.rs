@@ -1,7 +1,7 @@
 //! Pattern: Adapter – the start schema of one workflow, built from the inputs its host declares.
 
 use fs_core_command::WorkflowName;
-use fs_core_format_mcp::{McpError, SchemaInput, SchemaTarget, workflow_start_schema};
+use fs_format_mcp::{McpError, SchemaInput, SchemaTarget, workflow_start_schema};
 use fs_workflow_act::DeclaredInput;
 use fs_workflow_act_handler::Workflows;
 

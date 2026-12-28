@@ -14,11 +14,11 @@ readme = "README.md"
 fs-core-command = { version = "0.4.0", registry = "freesynergy" }
 fs-core-value = { version = "0.4.0", registry = "freesynergy" }
 # The one catalog of the standards' names: a call may name its function as a standard does (`createItem`), the word is the canonical one.
-fs-core-format-synonyms = { version = "0.1.0", registry = "freesynergy" }
+fs-format-synonyms = { version = "0.1.0", registry = "freesynergy" }
 # The plan values the short notation reads into and writes from.
 fs-workflow-plan = { path = "../fs-workflow-plan", version = "0.5.0", registry = "freesynergy" }
 # Foreign crate, used unchanged: reads the TOML text (a name given twice is refused by the reader itself).
 toml = { version = "0.9", default-features = false, features = ["parse", "display", "serde", "preserve_order"] }
 
 [dev-dependencies]
-fs-core-format-command-line = { version = "0.1.0", registry = "freesynergy" }
+fs-format-command-line = { version = "0.1.0", registry = "freesynergy" }

@@ -3,7 +3,7 @@
 //! Pattern: Value Object - the ONE scanner of the call text; the function is a command word and the namespace a module name, so a call
 //! can never carry a reference or a free text as its word or module.
 
-use fs_core_format_synonyms::command_word;
+use fs_format_synonyms::command_word;
 use fs_core_value::{CheckedName as _, CommandWord, ModuleName};
 
 use crate::error::{Problem, WorkflowError};

@@ -19,4 +19,4 @@ fs-core-value = { version = "0.4.0", registry = "freesynergy" }
 
 [dev-dependencies]
 # The cross row: the MCP text of a start reads into the command this crate reads into an `ActStart`.
-fs-core-format-mcp = { version = "0.1.0", registry = "freesynergy" }
+fs-format-mcp = { version = "0.1.0", registry = "freesynergy" }
