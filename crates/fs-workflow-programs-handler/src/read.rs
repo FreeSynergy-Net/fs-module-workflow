@@ -1,6 +1,6 @@
 //! Pattern: Adapter – the parameters of a call as the typed values of the table. Anything that does not read is `bad-call`.
 
-use fs_core_command::{Command, Mode, Target};
+use fs_core_command::{Command, Mode, Param, Target};
 use fs_core_value::{BasicValue as _, ObjectId, check_kebab};
 use fs_workflow_programs::{Generation, Owner, StageKey, SyncEntry, TableGeneration};
 
@@ -50,7 +50,10 @@ pub fn read(command: &Command) -> Option<Asked> {
             .params()
             .iter()
             .find(|(key, _)| key.as_str() == name)
-            .map(|(_, value)| value.as_str())
+            .and_then(|(_, value)| match value {
+                Param::Text(text) => Some(text.as_str()),
+                Param::List(_) => None,
+            })
     };
     let owner = || owner_of(param("kind")?, param("package")?);
     let generation = || param("generation")?.parse().ok().map(Generation);
