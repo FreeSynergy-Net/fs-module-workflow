@@ -65,9 +65,10 @@ const fn state_word(state: RunState) -> Option<&'static str> {
     }
 }
 
-/// The name of the step row: its position, so it is unique in the run.
+/// The name of the step row: its position, the module and the word, so it is unique in the run and a window reads which call it was
+/// (`1-tasks-create`; the position first, the parts joined by dashes).
 fn step_name(record: &StepRecord) -> String {
-    format!("step-{}", record.position)
+    format!("{}-{}-{}", record.position, record.module, record.word)
 }
 
 /// The canonical reference text of the object a step's answer made or named, when it has one.
