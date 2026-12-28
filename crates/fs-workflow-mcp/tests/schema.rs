@@ -8,7 +8,7 @@ use fs_workflow_mcp::{any_start_schema, start_schema};
 
 struct Known;
 
-impl Workflows<()> for Known {
+impl Workflows<u8> for Known {
     fn declared_inputs(&self, name: &WorkflowName) -> Option<Vec<DeclaredInput>> {
         (name.as_str() == "new-task").then(|| {
             vec![
@@ -19,7 +19,7 @@ impl Workflows<()> for Known {
         })
     }
 
-    fn workflow_for_word(&self, _: &(), _: &ModuleName, _: &CommandWord) -> Option<Resolved> {
+    fn workflow_for_word(&self, _: &u8, _: &ModuleName, _: &CommandWord) -> Option<Resolved> {
         None
     }
 }
@@ -67,12 +67,30 @@ mod serde_json_free {
             Self(text.to_owned())
         }
 
-        /// Whether the part of the text after `"inputs"` names the property.
+        /// Whether the object that follows `"inputs"` (up to its closing brace, nested objects included) names the property.
         pub fn inputs_have(&self, name: &str) -> bool {
-            self.0
-                .split("\"inputs\"")
-                .nth(1)
-                .is_some_and(|rest| rest.contains(&format!("\"{name}\"")))
+            let Some(rest) = self.0.split("\"inputs\"").nth(1) else {
+                return false;
+            };
+            let Some(open) = rest.find('{') else {
+                return false;
+            };
+            let mut depth = 0_usize;
+            let mut end = rest.len();
+            for (at, ch) in rest.char_indices().skip_while(|(at, _)| *at < open) {
+                match ch {
+                    '{' => depth += 1,
+                    '}' => {
+                        depth -= 1;
+                        if depth == 0 {
+                            end = at;
+                            break;
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            rest[open..end].contains(&format!("\"{name}\""))
         }
     }
 }

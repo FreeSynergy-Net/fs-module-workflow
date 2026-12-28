@@ -138,6 +138,12 @@ fn an_ai_seat_that_is_the_owner_itself_is_refused_before_the_owner_rule() {
     // A profile that wrongly lists the word for an AI seat changes nothing: the verified stamp says AI, whoever the caller is.
     let request = MintRequest {
         acting: Acting::Ai,
+        seat: Some(ParticipantName::parse("claude-1").expect("a seat")),
+        principal: Some(PersonRef {
+            id: reference("person:a"),
+            kind: PartyKind::Person,
+            frozen_copy: None,
+        }),
         ..person("person:a")
     };
     let gate = OwnerGate::of(reference("person:a"));
