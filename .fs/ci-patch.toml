@@ -29,3 +29,7 @@ fs-core-format-reader = { git = "https://github.com/FreeSynergy-Net/fs-core-form
 fs-core-format-target = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "fb18d7d9290b18b93c27ec45146b650672a4d6f9" }
 fs-core-format-command-line = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "fb18d7d9290b18b93c27ec45146b650672a4d6f9" }
 fs-format-fsp = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "fb18d7d9290b18b93c27ec45146b650672a4d6f9" }
+# fs-core-object: unreviewed/c2-pin-part-rows (C2): the host with run_step_done, module_create and part_rows
+fs-core-object-host = { git = "https://github.com/FreeSynergy-Net/fs-core-object", rev = "48a921b971b4600f59593eb42abde1dc5198aff5" }
+fs-object = { git = "https://github.com/FreeSynergy-Net/fs-core-object", rev = "48a921b971b4600f59593eb42abde1dc5198aff5" }
+fs-objects = { git = "https://github.com/FreeSynergy-Net/fs-core-object", rev = "48a921b971b4600f59593eb42abde1dc5198aff5" }

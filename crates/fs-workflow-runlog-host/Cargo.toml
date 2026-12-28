@@ -1,0 +1,22 @@
+[package]
+name = "fs-workflow-runlog-host"
+description = "The RunLog of the workflow runner written into the object host: the run header through module_create, every step through run_step_done, as the person who started the run"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = ["freesynergy"]
+rust-version.workspace = true
+
+[lib]
+name = "fs_workflow_runlog_host"
+
+# New parts depend on no fs-kernel-* and no fs-lib-* crate (the core page, rule 1).
+[dependencies]
+fs-workflow-runner = { version = "0.5.0", path = "../fs-workflow-runner" }
+fs-core-command = { version = "0.4.0", registry = "freesynergy" }
+fs-core-value = { version = "0.4.0", registry = "freesynergy" }
+fs-core-door-client = { version = "0.1.0", registry = "freesynergy" }
+fs-core-object-host = { version = "0.9.0", registry = "freesynergy" }
+tokio = { version = "1", default-features = false, features = ["rt"] }
