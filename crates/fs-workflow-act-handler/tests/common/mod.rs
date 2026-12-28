@@ -1,6 +1,6 @@
 //! Shared helpers of the Act handler tests.
 
-#![allow(dead_code)]
+#![allow(dead_code, unused_imports)]
 
 use std::cell::RefCell;
 

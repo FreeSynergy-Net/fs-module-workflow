@@ -2,7 +2,7 @@
 
 use fs_core_command::{CommandAnswer, Mode, RefusalCode};
 use fs_core_connector::{Answer, Handler};
-use fs_core_value::ObjectId;
+use fs_core_value::{BasicValue as _, CheckedName as _, ObjectId};
 
 mod common;
 use common::*;
