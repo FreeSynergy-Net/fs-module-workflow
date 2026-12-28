@@ -31,3 +31,4 @@ fs-core-format-synonyms = { git = "https://github.com/FreeSynergy-Net/fs-core-fo
 fs-core-object-host = { git = "https://github.com/FreeSynergy-Net/fs-core-object", rev = "5dcdac72afaeab936174f726df1cc824755f17e8" }
 fs-object = { git = "https://github.com/FreeSynergy-Net/fs-core-object", rev = "5dcdac72afaeab936174f726df1cc824755f17e8" }
 fs-objects = { git = "https://github.com/FreeSynergy-Net/fs-core-object", rev = "5dcdac72afaeab936174f726df1cc824755f17e8" }
+fs-core-format-toml = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "ea6e5d3e0df529cb744115d83204e9fc3f1d36a5" }
