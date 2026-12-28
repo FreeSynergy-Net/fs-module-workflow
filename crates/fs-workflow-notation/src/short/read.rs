@@ -109,9 +109,16 @@ pub fn read_short(source: &str, limits: &Limits) -> Result<(Plan, Profile), Flow
             "the flow has more steps than the limit",
         ));
     }
-    let doc: Table = source
-        .parse()
-        .map_err(|e| problem("short-not-toml", format!("not TOML: {e}")))?;
+    let doc: Table = source.parse().map_err(|e: toml::de::Error| {
+        // a short reason and the line number: the message of the parser quotes the input line, which is never copied into a refusal
+        let line = e.span().map_or(1, |span| {
+            source[..span.start.min(source.len())].matches('\n').count() + 1
+        });
+        problem(
+            "short-not-toml",
+            format!("not TOML at line {line}: {}", e.message()),
+        )
+    })?;
     only_keys(&doc, &SHORT_KEYS.tables, "the file")?;
     let head = doc
         .get("workflow")
@@ -162,6 +169,14 @@ pub fn read_short(source: &str, limits: &Limits) -> Result<(Plan, Profile), Flow
                 format!("step `{id}` is there twice"),
             ));
         }
+    }
+    // the count of the text before the parse is cheap but only knows one spelling (`[[ step ]]` and an inline `step = [...]` pass it): the
+    // parsed array is counted again
+    if raw.len() > limits.steps {
+        return Err(problem(
+            "short-too-many-steps",
+            "the flow has more steps than the limit",
+        ));
     }
     let steps = raw
         .iter()

@@ -25,7 +25,7 @@ fn a_data_flow_reads_into_a_plan() {
 }
 
 #[test]
-fn f7_an_unknown_key_is_refused_with_its_name() {
+fn an_unknown_key_is_refused_with_its_name() {
     let source = format!(
         "{HEAD}[[step]]\nid = \"one\"\ncall = \"object.delete:0.0.1@operator\"\nactr = \"person\"\n"
     );
@@ -33,7 +33,7 @@ fn f7_an_unknown_key_is_refused_with_its_name() {
 }
 
 #[test]
-fn floor_2_a_data_file_carries_no_actor_and_no_gate() {
+fn a_data_file_carries_no_actor_and_no_gate() {
     for key in [
         "actor = \"person\"",
         "gate = \"confirm\"",
@@ -102,7 +102,7 @@ fn a_title_in_the_header_is_refused_it_is_derived_from_the_name() {
 }
 
 #[test]
-fn k2_a_with_value_holding_a_reference_is_read_when_it_names_a_step_of_the_flow() {
+fn a_with_value_holding_a_reference_is_read_when_it_names_a_step_of_the_flow() {
     let ok = format!(
         "{HEAD}[[step]]\nid = \"fetch\"\ncall = \"a.b:0.0.1@fs\"\n[[step]]\nid = \"one\"\ncall = \"a.b:0.0.1@fs\"\nwith = {{ x = \"${{ .step.fetch.title }}\", y = \"${{ $context.fetch.title }}\" }}\n"
     );
@@ -130,14 +130,14 @@ fn a_reference_to_a_step_whose_id_is_no_kebab_name_is_refused_with_its_own_code(
 }
 
 #[test]
-fn c1_otherwise_on_a_call_step_is_refused() {
+fn otherwise_on_a_call_step_is_refused() {
     let source =
         format!("{HEAD}[[step]]\nid = \"one\"\ncall = \"a.b:0.0.1@fs\"\notherwise = \"end\"\n");
     refused(&source, "otherwise");
 }
 
 #[test]
-fn c2_the_header_keys_and_actor_gate_must_be_texts() {
+fn the_header_keys_and_actor_gate_must_be_texts() {
     let version = "[workflow]\nname = \"x-y\"\nprofile = \"data\"\nversion = 5\n[[step]]\nid = \"one\"\ncall = \"a.b:0.0.1@fs\"\n";
     refused(version, "version");
     let actor = "[workflow]\nname = \"x-y\"\nprofile = \"process\"\n[[step]]\nid = \"one\"\ncall = \"a.b:0.0.1@fs\"\nactor = 3\n";
@@ -145,7 +145,7 @@ fn c2_the_header_keys_and_actor_gate_must_be_texts() {
 }
 
 #[test]
-fn c3_a_file_over_the_limit_is_refused_before_it_is_parsed() {
+fn a_file_over_the_limit_is_refused_before_it_is_parsed() {
     let big = "#".repeat(Limits::FLOOR.file_bytes + 1);
     refused(&big, "limit");
     assert_eq!(read_flow(&big).unwrap_err().code(), "short-file-too-large");
@@ -155,7 +155,7 @@ fn c3_a_file_over_the_limit_is_refused_before_it_is_parsed() {
 }
 
 #[test]
-fn m2_a_flow_with_more_steps_than_the_limit_is_refused_before_it_is_parsed() {
+fn a_flow_with_more_steps_than_the_limit_is_refused_before_it_is_parsed() {
     let tight = Limits {
         steps: 2,
         ..Limits::default()
@@ -183,7 +183,7 @@ fn m2_a_flow_with_more_steps_than_the_limit_is_refused_before_it_is_parsed() {
 }
 
 #[test]
-fn k3_the_key_table_is_the_single_source_of_the_words() {
+fn the_key_table_is_the_single_source_of_the_words() {
     use fs_workflow_notation::SHORT_KEYS;
     // every word of the table is read by the reader: a process step with every key of the table is accepted as far as the keys go
     for key in SHORT_KEYS.workflow {
@@ -195,4 +195,47 @@ fn k3_the_key_table_is_the_single_source_of_the_words() {
         }
     }
     assert_eq!(SHORT_KEYS.tables, ["workflow", "step"]);
+}
+
+#[test]
+fn the_step_bound_holds_for_other_spellings_of_the_array_too() {
+    let tight = Limits {
+        steps: 1,
+        ..Limits::default()
+    };
+    let spaced = format!(
+        "{HEAD}[[ step ]]\nid = \"a\"\ncall = \"a.b:0.0.1@fs\"\n[[ step ]]\nid = \"b\"\ncall = \"a.b:0.0.1@fs\"\n"
+    );
+    assert_eq!(
+        read_short(&spaced, &tight).unwrap_err().code(),
+        "short-too-many-steps"
+    );
+    let inline = format!(
+        "{HEAD}step = [{{ id = \"a\", call = \"a.b:0.0.1@fs\" }}, {{ id = \"b\", call = \"a.b:0.0.1@fs\" }}]\n"
+    );
+    assert_eq!(
+        read_short(&inline, &tight).unwrap_err().code(),
+        "short-too-many-steps"
+    );
+}
+
+#[test]
+fn a_deeply_nested_with_value_within_the_size_bound_is_refused_cleanly() {
+    let deep = format!(
+        "{HEAD}[[step]]\nid = \"one\"\ncall = \"a.b:0.0.1@fs\"\nwith = {{ x = {}{} }}\n",
+        "[".repeat(100_000),
+        "]".repeat(100_000)
+    );
+    let why = read_flow(&deep).unwrap_err();
+    assert_eq!(why.code(), "short-not-toml");
+}
+
+#[test]
+fn a_toml_refusal_names_the_line_and_never_quotes_the_input() {
+    let source = format!("{HEAD}secret-looking = = oops\n");
+    let why = read_flow(&source).unwrap_err();
+    assert_eq!(why.code(), "short-not-toml");
+    let text = why.to_string();
+    assert!(text.contains("line 4"), "{text}");
+    assert!(!text.contains("oops"), "{text}");
 }
