@@ -101,7 +101,7 @@ fn a_reference_in_with_round_trips_in_the_core_spelling() {
     let source = "[workflow]\nname = \"pipe-local\"\nprofile = \"data\"\n\n[[step]]\nid = \"fetch\"\ncall = \"a.b:0.0.1@operator\"\n\n[[step]]\nid = \"use\"\ncall = \"a.c:0.0.1@operator\"\n\n[step.with]\nrepo = \"${ .input.repo }\"\nsubject = \"${ .subject }\"\ntitle = \"${ .step.fetch.title }\"\n";
     round(source, Profile::Data);
     let plan = read(source);
-    assert_eq!(plan.steps[1].with[2].shown(), "title");
+    assert_eq!(plan.steps[1].with[2].shown(), ".step.fetch.title");
 }
 
 #[test]
