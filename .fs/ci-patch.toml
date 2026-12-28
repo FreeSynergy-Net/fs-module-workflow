@@ -35,7 +35,6 @@ fs-format-target       = { git = "https://github.com/FreeSynergy-Net/fs-format-t
 fs-format-command-line = { git = "https://github.com/FreeSynergy-Net/fs-format-command-line", rev = "bb4f68af0a7de8f7c1485561868f0d33cd22bc62" }
 fs-format-mcp          = { git = "https://github.com/FreeSynergy-Net/fs-format-mcp",          rev = "fc582f85f410a2da16de0158743c664e06a399f3" }
 fs-format-html         = { git = "https://github.com/FreeSynergy-Net/fs-format-html",         rev = "b31628ea923bb469df078029a7ca2285e03ac617" }
-fs-format-commonmark-links = { git = "https://github.com/FreeSynergy-Net/fs-format-commonmark", rev = "53377fd32e97dfe0f2cc0a54da3752dd07daa605" }
 fs-format-toml         = { git = "https://github.com/FreeSynergy-Net/fs-format-toml",         rev = "96e52608aed4545a5e0c278c0b758d295df6c769" }
 fs-object-path         = { git = "https://github.com/FreeSynergy-Net/fs-object-path",         rev = "7ffddf5c02b55424233dd0a2cd6012eadebce36c" }
 fs-format-fsp          = { git = "https://github.com/FreeSynergy-Net/fs-format-fsp",          rev = "9effb83ad02f155f831563ed2147f686a193f598" }
