@@ -15,12 +15,12 @@ fs-core-door-keys = { git = "https://github.com/FreeSynergy-Net/fs-core-door", r
 fs-core-door-wiring = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "ed9005fe376f6903badd876436a78f7cf0e2237e" }
 fs-core-door-wiring-kit = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "ed9005fe376f6903badd876436a78f7cf0e2237e" }
 fs-core-door-plan-key = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "ed9005fe376f6903badd876436a78f7cf0e2237e" }
-# connector crates of C8 on 0.4.0 (unreviewed/c8-port-040; the PlanId head of C8 is asked)
-fs-core-contract = { git = "https://github.com/FreeSynergy-Net/fs-core-connector", rev = "48b02769f7b7d6610f1203530aff920fc7239d3a" }
-fs-core-os = { git = "https://github.com/FreeSynergy-Net/fs-core-connector", rev = "48b02769f7b7d6610f1203530aff920fc7239d3a" }
-fs-core-connector = { git = "https://github.com/FreeSynergy-Net/fs-core-connector", rev = "48b02769f7b7d6610f1203530aff920fc7239d3a" }
+# connector crates of C8 on 0.4.0 (unreviewed/c8-port-and-distro-040: fs-core-os with PlanId)
+fs-core-contract = { git = "https://github.com/FreeSynergy-Net/fs-core-connector", rev = "8ece7c0d593b93c6634ff2ccec3b9a2994d8d305" }
+fs-core-os = { git = "https://github.com/FreeSynergy-Net/fs-core-connector", rev = "8ece7c0d593b93c6634ff2ccec3b9a2994d8d305" }
+fs-core-connector = { git = "https://github.com/FreeSynergy-Net/fs-core-connector", rev = "8ece7c0d593b93c6634ff2ccec3b9a2994d8d305" }
 # install plan of C8 (unreviewed/c8-port-040)
-fs-core-install-plan = { git = "https://github.com/FreeSynergy-Net/fs-core-connector", rev = "48b02769f7b7d6610f1203530aff920fc7239d3a" }
+fs-core-install-plan = { git = "https://github.com/FreeSynergy-Net/fs-core-connector", rev = "8ece7c0d593b93c6634ff2ccec3b9a2994d8d305" }
 # format crates of C10 (unreviewed/c10-line)
 fs-core-format-mcp = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "fb18d7d9290b18b93c27ec45146b650672a4d6f9" }
 fs-format-fsp = { git = "https://github.com/FreeSynergy-Net/fs-core-format", rev = "fb18d7d9290b18b93c27ec45146b650672a4d6f9" }
