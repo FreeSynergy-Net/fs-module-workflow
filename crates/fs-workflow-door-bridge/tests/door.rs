@@ -13,7 +13,7 @@ use fs_core_door_service::{Decider, Declined, DoorKey, MintRequest, Minter};
 use fs_core_time::{BootId, Ticks, TicksSource};
 use fs_core_value::{CheckedName as _, PartyKind, PersonRef, Reference};
 use fs_workflow_act_handler::Gate;
-use fs_workflow_door_bridge::{Ordered, OwnerGate};
+use fs_workflow_door_bridge::{AI_SEAT_REFUSED, Ordered, OwnerGate};
 use fs_workflow_runner::Origin as _;
 
 struct Clock(Mutex<Ticks>);
@@ -115,7 +115,7 @@ fn another_person_is_refused_as_not_owner() {
 }
 
 #[test]
-fn an_ai_acting_for_the_owner_is_refused_as_not_owner() {
+fn an_ai_acting_for_the_owner_is_refused_as_an_ai_seat() {
     let request = MintRequest {
         caller: reference("urn:uuid:0192f5a0-7b1c-7cde-8f00-123456789abd"),
         acting: Acting::Ai,
@@ -129,8 +129,19 @@ fn an_ai_acting_for_the_owner_is_refused_as_not_owner() {
     };
     let call = verified(&request);
     let gate = OwnerGate::of(reference("person:a"));
-    assert_eq!(gate.admits(&call), Err("not-owner"));
+    assert_eq!(gate.admits(&call), Err(AI_SEAT_REFUSED));
     assert_eq!(Ordered(&call).principal(), reference("person:a"));
+}
+
+#[test]
+fn an_ai_seat_that_is_the_owner_itself_is_refused_before_the_owner_rule() {
+    // A profile that wrongly lists the word for an AI seat changes nothing: the verified stamp says AI, whoever the caller is.
+    let request = MintRequest {
+        acting: Acting::Ai,
+        ..person("person:a")
+    };
+    let gate = OwnerGate::of(reference("person:a"));
+    assert_eq!(gate.admits(&verified(&request)), Err(AI_SEAT_REFUSED));
 }
 
 #[test]

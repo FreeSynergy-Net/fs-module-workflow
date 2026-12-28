@@ -28,7 +28,7 @@ mod start;
 
 #[cfg(unix)]
 pub use fixed_modules::FixedModules;
-pub use gate::OwnerGate;
+pub use gate::{AI_SEAT_REFUSED, OwnerGate};
 pub use module_wire::{ModuleLink, ModuleWire, Modules, StampDoor};
 pub use ordered::Ordered;
 pub use package_host::{PackageHost, Told};
