@@ -13,7 +13,6 @@ fs-core-door-guard = { git = "https://github.com/FreeSynergy-Net/fs-core-door", 
 fs-core-door-signing = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "b3c22e2f1c8b8ef7b4f9953692e9bbb6195851c2" }
 fs-core-door-keys = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "b3c22e2f1c8b8ef7b4f9953692e9bbb6195851c2" }
 fs-core-door-wiring = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "b3c22e2f1c8b8ef7b4f9953692e9bbb6195851c2" }
-fs-core-door-wiring-kit = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "b3c22e2f1c8b8ef7b4f9953692e9bbb6195851c2" }
 fs-core-door-plan-key = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "b3c22e2f1c8b8ef7b4f9953692e9bbb6195851c2" }
 # connector crates on 0.4.0 (unreviewed/c8-port-and-distro-040: fs-core-os with PlanId)
 fs-core-contract = { git = "https://github.com/FreeSynergy-Net/fs-core-connector", rev = "1fc7a87045ca1c308a7aa1452bdc41c3d379831d" }
