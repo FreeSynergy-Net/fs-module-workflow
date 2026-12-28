@@ -12,7 +12,12 @@ use fs_workflow_plan::Plan;
 const STEP: &str = "[[step]]\nid = \"one\"\ncall = \"object.delete:0.0.1@operator\"\n";
 
 fn source(head: &str) -> String {
-    format!("[workflow]\nname = \"keys\"\nprofile = \"data\"\n{head}{STEP}")
+    let end = if head.is_empty() || head.ends_with('\n') {
+        ""
+    } else {
+        "\n"
+    };
+    format!("[workflow]\nname = \"keys\"\nprofile = \"data\"\n{head}{end}{STEP}")
 }
 
 fn plan_with(head: &str) -> Result<Plan, FlowProblem> {
@@ -77,7 +82,7 @@ fn a_key_with_a_space_is_refused_and_never_binds() {
 fn the_key_table_is_closed_and_a_non_ascii_look_alike_is_refused() {
     let cyrillic = "k\u{456}nd";
     assert_eq!(
-        refused_naming(&format!("{cyrillic} = \"Entry\"\n"), cyrillic),
+        refused_naming(&format!("\"{cyrillic}\" = \"Entry\"\n"), cyrillic),
         "short-unknown-key"
     );
     assert_eq!(
