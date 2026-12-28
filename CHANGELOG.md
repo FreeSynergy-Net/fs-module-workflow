@@ -4,6 +4,10 @@ Version = tag.
 
 ## Unreleased
 
+## 0.5.0
+
+- Library line of the core-line crates of this module (no tag is set yet; the service crate returns with the composition root): `fs-workflow-plan`, `-notation`, `-maker`, `-act`, `-act-handler`, `-runner`, `-starter`, `-runlog-host`, `-mcp`, `-door-bridge`, `-programs` (AI-written, Claude Sonnet 5.5). The entries below are the detail.
+
 - Changed (AI-written, Claude Sonnet 5.5; local, not released; breaking for every caller that builds a `RunHeader`): the run header carries `via` (the word and the setting that chose the workflow) and `fs-workflow-runlog-host` writes it, with the plan digest, into the header row (`header_columns`).
 
 - Added (AI-written, Claude Sonnet 5.5; local, not released): the crate `fs-workflow-plan`: the plan values of a workflow on the core line (`Plan`, `TaskStep`, `PlanBinding`, `Arg` with a core `ContextRef`, `SetPart`, `Case`, `Next`, `Test`, typed values) and the canonical bytes `Plan::canonical` under the format name `fs-workflow-plan/3` (the reference form of arguments changed from the old `${ ... }` text to the core context reference, so every digest differs from the old line); the notation readers translate their spellings into it.
