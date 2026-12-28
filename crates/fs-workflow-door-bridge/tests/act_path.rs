@@ -1,6 +1,8 @@
 //! The whole Act path over real parts: a stamp minted by the door, a connection of the connector, the door client's check, the owner gate,
 //! the handler and the runner; only the module a step calls, the plans and the run log are fakes.
 
+#![cfg(unix)]
+
 #![cfg(all(unix, fs_core_os_fake))]
 
 mod support;

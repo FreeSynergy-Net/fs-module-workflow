@@ -1,5 +1,7 @@
 //! The two adapters over a REAL verified call: a stamp minted by the door's own minter and read back through the door client.
 
+#![cfg(unix)]
+
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 

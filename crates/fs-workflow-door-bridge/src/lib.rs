@@ -15,6 +15,7 @@
 //!
 //! Pattern: Adapter (two ports of the module, one door type). No decision is made here.
 
+#[cfg(unix)]
 mod fixed_modules;
 mod gate;
 mod module_wire;
@@ -25,6 +26,7 @@ mod seat_stamps;
 mod socket_door;
 mod start;
 
+#[cfg(unix)]
 pub use fixed_modules::FixedModules;
 pub use gate::OwnerGate;
 pub use module_wire::{ModuleLink, ModuleWire, Modules, StampDoor};
