@@ -1,4 +1,4 @@
-//! The parts of a flow file that more than one place reads: the typed `when` of an arm, the `then` words, the texts, the references of a
+//! Pattern: Specification – the parts of a flow file that more than one place reads: the typed `when` of an arm, the `then` words, the texts, the references of a
 //! `with` table.
 
 use std::collections::BTreeSet;
@@ -134,13 +134,13 @@ pub(super) fn reference(
     match scan_reference(value) {
         Ok(None) => Ok(None),
         Ok(Some(found)) => {
-            if let ContextRef::Step { step, .. } = &found {
-                if !ids.contains(step.as_str()) {
-                    return Err(problem(
-                        "short-unknown-step",
-                        format!("{place}: `{}` is no step of this flow", step.as_str()),
-                    ));
-                }
+            if let ContextRef::Step { step, .. } = &found
+                && !ids.contains(step.as_str())
+            {
+                return Err(problem(
+                    "short-unknown-step",
+                    format!("{place}: `{}` is no step of this flow", step.as_str()),
+                ));
             }
             Ok(Some(found))
         }
