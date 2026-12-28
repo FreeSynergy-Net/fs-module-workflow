@@ -6,12 +6,19 @@ fs-core-value = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", r
 fs-core-time = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
 fs-core-command = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
 fs-core-code = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
-# connector crates of C8/C1 on 0.4.0 (unreviewed/c8-port-040), door crates of C1 (unreviewed/door-time030: still ^0.3.0, a 0.4.0 head is asked)
+# door crates of C1 on 0.4.0 (unreviewed/door-plan-key)
+fs-core-door-client = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "ed9005fe376f6903badd876436a78f7cf0e2237e" }
+fs-core-door-service = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "ed9005fe376f6903badd876436a78f7cf0e2237e" }
+fs-core-door-guard = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "ed9005fe376f6903badd876436a78f7cf0e2237e" }
+fs-core-door-signing = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "ed9005fe376f6903badd876436a78f7cf0e2237e" }
+fs-core-door-keys = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "ed9005fe376f6903badd876436a78f7cf0e2237e" }
+fs-core-door-wiring = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "ed9005fe376f6903badd876436a78f7cf0e2237e" }
+fs-core-door-wiring-kit = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "ed9005fe376f6903badd876436a78f7cf0e2237e" }
+fs-core-door-plan-key = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "ed9005fe376f6903badd876436a78f7cf0e2237e" }
+# connector crates of C8 on 0.4.0 (unreviewed/c8-port-040; the PlanId head of C8 is asked)
 fs-core-contract = { git = "https://github.com/FreeSynergy-Net/fs-core-connector", rev = "48b02769f7b7d6610f1203530aff920fc7239d3a" }
 fs-core-os = { git = "https://github.com/FreeSynergy-Net/fs-core-connector", rev = "48b02769f7b7d6610f1203530aff920fc7239d3a" }
 fs-core-connector = { git = "https://github.com/FreeSynergy-Net/fs-core-connector", rev = "48b02769f7b7d6610f1203530aff920fc7239d3a" }
-fs-core-door-client = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "e880609da76337a6ebc7a786e030cbd4261d2a12" }
-fs-core-door-service = { git = "https://github.com/FreeSynergy-Net/fs-core-door", rev = "e880609da76337a6ebc7a786e030cbd4261d2a12" }
 # install plan of C8 (unreviewed/c8-port-040)
 fs-core-install-plan = { git = "https://github.com/FreeSynergy-Net/fs-core-connector", rev = "48b02769f7b7d6610f1203530aff920fc7239d3a" }
 # format crates of C10 (unreviewed/c10-line)
