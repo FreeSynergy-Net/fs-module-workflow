@@ -3,8 +3,8 @@
 //! Pattern: Conformance rows (the surfaces-workflow-step and surfaces-list-workflow-step rows of the format side).
 
 use fs_core_command::{Command, Mode, Param, ParamList, ParamName, encode};
-use fs_format_command_line::parse as command_line;
 use fs_core_value::ContextRef;
+use fs_format_command_line::parse as command_line;
 use fs_workflow_notation::{Arg, Problem, WorkflowError, read_call_step};
 
 fn problem(text: &str) -> Problem {
