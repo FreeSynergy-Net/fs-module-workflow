@@ -165,7 +165,7 @@ fn call_step(
 }
 
 /// The digest of the rows: the canonical bytes below, hashed. Equal rows give equal bytes on every build; changing a name, an argument,
-/// a source, the order or the bound program changes it.
+/// a source, the order or any key of the binding (program, kind, word, variant) changes it.
 fn digest_of(rows: &PlanRows) -> PlanDigest {
     use sha2::{Digest as _, Sha256};
     let mut out = Vec::new();
@@ -173,12 +173,17 @@ fn digest_of(rows: &PlanRows) -> PlanDigest {
         out.extend_from_slice(&u32::try_from(text.len()).unwrap_or(u32::MAX).to_be_bytes());
         out.extend_from_slice(text.as_bytes());
     };
-    put("fs-workflow-rows/3");
+    put("fs-workflow-rows/4");
     put(rows.name.as_str());
     put(rows
         .program
         .as_ref()
         .map_or("", |program| fs_core_value::CheckedName::as_str(program)));
+    // The whole binding decides what a plan acts on, so it is in the digest; a presence mark keeps absent and empty apart.
+    for (mark, value) in [("k", &rows.kind), ("w", &rows.word), ("v", &rows.variant)] {
+        put(&format!("{mark}:{}", u8::from(value.is_some())));
+        put(value.as_deref().unwrap_or(""));
+    }
     for row in &rows.steps {
         put(&row.id);
         put(&row.task);

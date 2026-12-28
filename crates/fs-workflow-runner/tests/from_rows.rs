@@ -34,6 +34,9 @@ fn rows() -> PlanRows {
     PlanRows {
         name: WorkflowName::parse("object.create").unwrap(),
         program: None,
+        kind: None,
+        word: None,
+        variant: None,
         steps: vec![step("make", FlowRow::End)],
         arguments: vec![
             argument("make", "title", ctx(".input.title")),

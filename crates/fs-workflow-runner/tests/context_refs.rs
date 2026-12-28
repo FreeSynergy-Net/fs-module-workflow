@@ -41,6 +41,9 @@ fn rows(steps: Vec<StepRow>, arguments: Vec<ArgumentRow>) -> PlanRows {
     PlanRows {
         name: WorkflowName::parse("object.create").expect("a name"),
         program: None,
+        kind: None,
+        word: None,
+        variant: None,
         steps,
         arguments,
         cases: Vec::new(),

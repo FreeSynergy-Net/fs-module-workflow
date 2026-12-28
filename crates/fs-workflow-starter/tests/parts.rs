@@ -15,6 +15,9 @@ fn new_task() -> PartTables {
     PartTables {
         name: "new-task".to_owned(),
         program: Some("tasks".to_owned()),
+        kind: None,
+        word: None,
+        variant: None,
         step: vec![row(&[
             ("step-id", "create"),
             ("task", "call"),

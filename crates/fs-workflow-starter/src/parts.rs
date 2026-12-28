@@ -24,6 +24,12 @@ pub struct PartTables {
     pub name: String,
     /// The program the workflow is bound to (`binding-for`), if any.
     pub program: Option<String>,
+    /// The kind of the workflow (`binding-kind`), if any.
+    pub kind: Option<String>,
+    /// The command word it is bound to (`binding-word`), if any.
+    pub word: Option<String>,
+    /// The variant (`binding-variant`), if any.
+    pub variant: Option<String>,
     /// The `step` rows.
     pub step: Vec<PartRow>,
     /// The `argument` rows.
@@ -144,6 +150,9 @@ pub fn rows_from_parts(tables: &PartTables) -> Result<PlanRows, RowsUnreadable> 
             .as_deref()
             .map(|text| bad(ProgramName::parse(text), "parts-program-unreadable"))
             .transpose()?,
+        kind: tables.kind.clone(),
+        word: tables.word.clone(),
+        variant: tables.variant.clone(),
         steps,
         arguments,
         cases,

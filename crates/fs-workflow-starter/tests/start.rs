@@ -26,6 +26,9 @@ fn rows_of(name: &str, word: &str) -> PlanRows {
     PlanRows {
         name: WorkflowName::parse(name).unwrap(),
         program: None,
+        kind: None,
+        word: None,
+        variant: None,
         steps: vec![StepRow {
             id: "create".to_owned(),
             task: "call".to_owned(),

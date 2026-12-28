@@ -126,6 +126,12 @@ pub struct PlanRows {
     pub name: WorkflowName,
     /// The program the workflow is bound to (`binding-for`), if any.
     pub program: Option<ProgramName>,
+    /// The kind of the workflow (`binding-kind`), if any; plain text like the plan binding.
+    pub kind: Option<String>,
+    /// The command word it is bound to (`binding-word`), if any.
+    pub word: Option<String>,
+    /// The variant (`binding-variant`), if any.
+    pub variant: Option<String>,
     /// The `step` rows.
     pub steps: Vec<StepRow>,
     /// The `argument` rows.

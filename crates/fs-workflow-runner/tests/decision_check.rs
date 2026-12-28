@@ -72,6 +72,9 @@ fn rows(first: &str, cases: Vec<CaseRow>, tests: Vec<TestRow>) -> PlanRows {
     PlanRows {
         name: WorkflowName::parse("object.decide").unwrap(),
         program: None,
+        kind: None,
+        word: None,
+        variant: None,
         steps: vec![call("q", first), switch("sw")],
         arguments: Vec::new(),
         cases,
