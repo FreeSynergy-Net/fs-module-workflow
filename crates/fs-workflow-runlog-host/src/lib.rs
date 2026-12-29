@@ -10,4 +10,4 @@
 
 mod log;
 
-pub use log::{Clock, HostRunLog, STAMP_EXPIRED, header_columns, run_name, utc_text};
+pub use log::{Clock, HostRunLog, STAMP_EXPIRED, START_OUT_OF_RANGE, header_columns, run_name};

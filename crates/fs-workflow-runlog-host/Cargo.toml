@@ -17,6 +17,7 @@ name = "fs_workflow_runlog_host"
 fs-workflow-runner = { version = "0.5.0", path = "../fs-workflow-runner" }
 fs-core-command = { version = "0.4.0", registry = "freesynergy" }
 fs-core-value = { version = "0.4.0", registry = "freesynergy" }
+fs-core-time = { version = "0.4.0", registry = "freesynergy" }
 fs-core-door-client = { version = "0.1.0", registry = "freesynergy" }
 fs-core-object-host = { version = "0.9.0", registry = "freesynergy" }
 tokio = { version = "1", default-features = false, features = ["rt"] }
