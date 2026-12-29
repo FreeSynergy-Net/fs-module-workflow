@@ -76,11 +76,11 @@ fn the_name_follows_the_start_moment_only() {
         header_columns(&header(None), 86_400_000).expect("a start inside the years 0 to 9999");
     assert_eq!(
         column(&first, "name"),
-        Some("new-task@1970-01-01T00:00:00Z")
+        Some("new-task@1970-01-01T00:00:00.000Z")
     );
     assert_eq!(
         column(&second, "name"),
-        Some("new-task@1970-01-02T00:00:00Z")
+        Some("new-task@1970-01-02T00:00:00.000Z")
     );
 }
 

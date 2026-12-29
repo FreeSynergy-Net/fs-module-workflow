@@ -51,12 +51,12 @@ fn peer() -> PeerFacts {
     }
 }
 
-fn record(id: &str) -> Option<PersonRef> {
-    Some(PersonRef {
+fn record(id: &str) -> PersonRef {
+    PersonRef {
         id: reference(id),
         kind: PartyKind::Person,
         frozen_copy: None,
-    })
+    }
 }
 
 fn person(id: &str) -> MintRequest {
@@ -80,7 +80,7 @@ fn ai() -> MintRequest {
         caller: reference(AI_CALLER),
         acting: Acting::Ai,
         seat: Some(ParticipantName::parse("claude-1").expect("a seat")),
-        principal: record("person:a"),
+        principal: Some(record("person:a")),
         ..person("person:a")
     }
 }
@@ -91,7 +91,7 @@ fn machine() -> MintRequest {
         caller: reference(HOST_CALLER),
         acting: Acting::Machine,
         seat: Some(ParticipantName::parse("host-x").expect("a seat")),
-        principal: record("person:a"),
+        principal: Some(record("person:a")),
         ..person("person:a")
     }
 }
