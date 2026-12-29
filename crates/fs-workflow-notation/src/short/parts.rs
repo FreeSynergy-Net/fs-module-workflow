@@ -9,7 +9,7 @@ use toml::{Table, Value};
 
 use super::keys::SHORT_KEYS;
 use super::problem::FlowProblem;
-use crate::context::scan_reference;
+use fs_format_fsw::scan_reference;
 
 pub(super) fn problem(code: &'static str, text: impl Into<String>) -> FlowProblem {
     FlowProblem::new(code, text)

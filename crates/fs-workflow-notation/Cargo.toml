@@ -1,6 +1,6 @@
 [package]
 name = "fs-workflow-notation"
-description = "The notations of a workflow: the call step as a notation of the one command, and the short TOML form of a flow; both give the same plan values (no run logic)"
+description = "The short TOML form of a flow, read into and written from the plan values (no run logic); the call step is the format package fs-format-fsw"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -13,12 +13,9 @@ readme = "README.md"
 [dependencies]
 fs-core-command = { version = "0.4.0", registry = "freesynergy" }
 fs-core-value = { version = "0.4.0", registry = "freesynergy" }
-# The one catalog of the standards' names: a call may name its function as a standard does (`createItem`), the word is the canonical one.
-fs-format-synonyms = { version = "0.1.0", registry = "freesynergy" }
+# The format package of the call step: the scan of a reference to the context (`${ ... }`) is read by it, not here.
+fs-format-fsw = { version = "0.1.0", registry = "freesynergy" }
 # The plan values the short notation reads into and writes from.
 fs-workflow-plan = { path = "../fs-workflow-plan", version = "0.5.0", registry = "freesynergy" }
 # Foreign crate, used unchanged: reads the TOML text (a name given twice is refused by the reader itself).
 toml = { version = "0.9", default-features = false, features = ["parse", "display", "serde", "preserve_order"] }
-
-[dev-dependencies]
-fs-format-command-line = { version = "0.1.0", registry = "freesynergy" }
