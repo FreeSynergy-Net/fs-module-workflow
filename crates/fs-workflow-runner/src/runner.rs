@@ -5,9 +5,10 @@ use fs_core_value::{ModuleName, ObjectId, Reference};
 use fs_workflow_act::ActStart;
 
 use crate::command::{Unsent, command_of, is_secret, placeholder_id};
+use crate::initiator::first_refused_step;
 use crate::{
-    CallStep, CommandDeclarations, Link, Origin, RunHeader, RunLog, RunPlan, RunState, StepOutcome,
-    StepRecord, Wire, WireError,
+    CallStep, CommandDeclarations, InitiatorKind, Link, Origin, RunHeader, RunLog, RunPlan,
+    RunState, StepOutcome, StepRecord, Wire, WireError,
 };
 
 /// Why a run was not begun (nothing was sent and, except for `log`, nothing was written).
@@ -21,6 +22,11 @@ pub enum StartRefused {
     WordUndeclared,
     /// A step does not make a command (too many or too long arguments).
     BadStep,
+    /// The initiator is an AI seat or a bot and the step at this 1-based position names a word only a person may start.
+    InitiatorRefused {
+        /// The position of the step.
+        position: u32,
+    },
     /// The log refused the header.
     Log(&'static str),
 }
@@ -34,6 +40,7 @@ impl StartRefused {
             Self::SubjectMissing => "subject-missing",
             Self::WordUndeclared => "word-undeclared",
             Self::BadStep => "step-bad",
+            Self::InitiatorRefused { .. } => "initiator-refused",
             Self::Log(code) => code,
         }
     }
@@ -96,7 +103,7 @@ impl<W, L: RunLog, D: CommandDeclarations> Runner<W, L, D> {
     where
         W: Wire<O>,
     {
-        self.check(plan, start)?;
+        self.check(plan, start, call.kind())?;
         let principal = call.principal();
         let header = RunHeader {
             workflow: plan.workflow().clone(),
@@ -183,7 +190,15 @@ impl<W, L: RunLog, D: CommandDeclarations> Runner<W, L, D> {
     /// Everything that can be refused before the first send is refused here: an undeclared word, a missing input or subject, a step that
     /// makes no command. A step reference is checked with a placeholder answer, so the shape of the command is known; its value is
     /// read from the real answer when the step runs.
-    fn check(&self, plan: &RunPlan, start: &ActStart) -> Result<(), StartRefused> {
+    fn check(
+        &self,
+        plan: &RunPlan,
+        start: &ActStart,
+        initiator: InitiatorKind,
+    ) -> Result<(), StartRefused> {
+        if let Some((position, _)) = first_refused_step(plan, &self.declarations, initiator) {
+            return Err(StartRefused::InitiatorRefused { position });
+        }
         let placeholders: Vec<CommandAnswer> = plan
             .steps()
             .iter()

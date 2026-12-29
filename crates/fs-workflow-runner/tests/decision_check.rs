@@ -24,6 +24,8 @@ impl CommandDeclarations for Words {
             kind: KindName::parse("Task").unwrap(),
             activity: "View".to_owned(),
             outcome,
+            human_only: false,
+            ai_forbidden: false,
         })
     }
 }

@@ -109,6 +109,8 @@ impl CommandDeclarations for World {
             kind: KindName::parse("Task").unwrap(),
             activity: "Create".to_owned(),
             outcome: false,
+            human_only: false,
+            ai_forbidden: false,
         })
     }
 }

@@ -13,8 +13,8 @@ use fs_core_value::{
 };
 use fs_workflow_act::ActStart;
 use fs_workflow_runner::{
-    ArgSource, CallStep, CommandDeclaration, CommandDeclarations, Link, LogRefused, Origin,
-    PlanDigest, RunHeader, RunLog, RunPlan, RunState, Runner, StepRecord, Wire, WireError,
+    ArgSource, CallStep, CommandDeclaration, CommandDeclarations, InitiatorKind, Link, LogRefused,
+    Origin, PlanDigest, RunHeader, RunLog, RunPlan, RunState, Runner, StepRecord, Wire, WireError,
 };
 
 pub const SUBJECT: &str = "0193a5c0-7d3e-7000-8000-000000000001";
@@ -65,6 +65,8 @@ impl CommandDeclarations for Declared {
             kind: KindName::parse("Task").expect("a kind"),
             activity: "Create".to_owned(),
             outcome: false,
+            human_only: false,
+            ai_forbidden: false,
         })
     }
 }
@@ -102,6 +104,10 @@ pub struct Call(pub &'static str);
 impl Origin for Call {
     fn principal(&self) -> Reference {
         Reference::parse(self.0).expect("a reference")
+    }
+
+    fn kind(&self) -> InitiatorKind {
+        InitiatorKind::Person
     }
 }
 

@@ -15,6 +15,7 @@ mod columns;
 mod command;
 mod decision_check;
 mod from_rows;
+mod initiator;
 mod plan;
 mod ports;
 mod record;
@@ -24,6 +25,7 @@ mod runner;
 pub use columns::{ColumnRefused, SeatRefused, seat_from_column, source_from_columns};
 pub use decision_check::{DecisionRefused, check_decisions};
 pub use from_rows::{ReadRefused, plan_from_rows};
+pub use initiator::{InitiatorKind, check_initiator};
 pub use plan::{ArgSource, CallStep, MAX_STEPS, PlanDigest, PlanError, RunPlan};
 pub use ports::{
     CommandDeclaration, CommandDeclarations, Link, LogRefused, Origin, RunLog, Wire, WireError,

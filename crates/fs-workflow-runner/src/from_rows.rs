@@ -48,6 +48,14 @@ pub enum ReadRefused {
     BadArgument(String),
     /// No step, or too many.
     Plan(PlanError),
+    /// The initiator is an AI seat or a bot and the plan calls a word only a person may start (`human_only`, or `ai_forbidden` for an
+    /// AI seat): the whole plan is refused (`initiator-refused`).
+    InitiatorRefused {
+        /// The 1-based position of the first step that bars the initiator.
+        position: u32,
+        /// Its word.
+        word: fs_core_value::CommandWord,
+    },
 }
 
 impl ReadRefused {
@@ -63,6 +71,7 @@ impl ReadRefused {
             Self::NoTarget(_) => "plan-no-target",
             Self::BadArgument(_) => "plan-bad-argument",
             Self::Plan(_) => "plan-size",
+            Self::InitiatorRefused { .. } => "initiator-refused",
         }
     }
 }

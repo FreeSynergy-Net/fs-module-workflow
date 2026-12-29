@@ -13,9 +13,9 @@ use fs_core_value::{
 use fs_workflow_act::ActStart;
 use fs_workflow_act_handler::{StartRefused, Starter};
 use fs_workflow_runner::{
-    ArgumentRow, CommandDeclaration, CommandDeclarations, FlowRow, Link, LogRefused, Origin,
-    PlanRows, RunHeader, RunLog, RunState, Runner, SourceRow, StepOutcome, StepRecord, StepRow,
-    Wire, WireError,
+    ArgumentRow, CommandDeclaration, CommandDeclarations, FlowRow, InitiatorKind, Link, LogRefused,
+    Origin, PlanRows, RunHeader, RunLog, RunState, Runner, SourceRow, StepOutcome, StepRecord,
+    StepRow, Wire, WireError,
 };
 use fs_workflow_starter::{RowsUnreadable, RunStarter, WorkflowRows};
 
@@ -79,6 +79,10 @@ impl Origin for Person {
     fn principal(&self) -> Reference {
         Reference::parse("person:a").unwrap()
     }
+
+    fn kind(&self) -> InitiatorKind {
+        InitiatorKind::Person
+    }
 }
 
 /// A command sent: the word and its text parameters.
@@ -98,6 +102,8 @@ impl CommandDeclarations for &World {
             kind: KindName::parse("Task").ok()?,
             activity: "Create".to_owned(),
             outcome: false,
+            human_only: false,
+            ai_forbidden: false,
         })
     }
 }

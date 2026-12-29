@@ -3,7 +3,7 @@
 use fs_core_command::{Command, CommandAnswer};
 use fs_core_value::{CommandWord, KindName, ModuleName, ObjectId, Reference};
 
-use crate::{RunHeader, RunState, StepRecord};
+use crate::{InitiatorKind, RunHeader, RunState, StepRecord};
 
 /// Why the wire gave no answer (a stable code; the caller of the run never sees more).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -14,6 +14,9 @@ pub struct WireError(pub &'static str);
 pub trait Origin {
     /// The person who gave the order.
     fn principal(&self) -> Reference;
+
+    /// What kind of actor gave the order, as the door verified it (never a free parameter; a door that cannot tell says `Bot`).
+    fn kind(&self) -> InitiatorKind;
 }
 
 /// The connections of the workflow host to the modules. A stamp belongs to ONE connection and its peer, and a host never passes a
@@ -80,6 +83,11 @@ pub struct CommandDeclaration {
     /// Whether the word is a declared operator: it answers an `Output` that is a canonical `Outcome` (the flag of `commands.toml`).
     /// Only the answer of such a word may steer a `switch`.
     pub outcome: bool,
+    /// Data the door or the sheet fills (default `false`): only a person may start a run that calls the word (an AI seat or a bot is
+    /// refused the whole plan, `initiator-refused`).
+    pub human_only: bool,
+    /// Data the door or the sheet fills (default `false`): no AI seat may start a run that calls the word, whatever else it may do.
+    pub ai_forbidden: bool,
 }
 
 /// The declared words of the installed modules (`fs-core-module` implements it from the module's `catalog/commands.json`).
