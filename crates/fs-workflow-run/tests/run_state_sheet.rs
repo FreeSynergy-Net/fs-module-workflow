@@ -1,5 +1,5 @@
 //! Row (card of Advisor1, run history slice 1): the run states exist twice, as the choices of the field `state` of the kind
-//! `workflow-runs` in the module's sheet and as the enum [`RunState`]; both must name the same words.
+//! `workflow-run` in the module's sheet and as the enum [`RunState`]; both must name the same words.
 
 use fs_workflow_run::RunState;
 

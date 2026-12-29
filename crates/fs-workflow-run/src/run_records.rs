@@ -1,4 +1,4 @@
-//! Pattern: Port (write side of the host's record writes, as the module sees it) – the two kinds of a run as RECORDS: `workflow-runs`
+//! Pattern: Port (write side of the host's record writes, as the module sees it) – the two kinds of a run as RECORDS: `workflow-run`
 //! (the header) and `run-step` (one record per step phase, its typed result as owned parts). CUT-run-step-kind, rows M1-M3 of pair 1.
 //!
 //! The port knows no host. It is the shape of the host's unit of work (one all-or-nothing write of `Create` and `PutOwn` operations)
@@ -10,7 +10,7 @@ use fs_workflow::MetadataValue;
 use crate::Stored;
 
 /// The kind of the run header record.
-pub const RUN_KIND: &str = "workflow-runs";
+pub const RUN_KIND: &str = "workflow-run";
 /// The kind of one step phase record.
 pub const STEP_KIND: &str = "run-step";
 

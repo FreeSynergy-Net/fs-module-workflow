@@ -84,14 +84,14 @@ field = [
   { name = "foreign", basic = "multilineText", multiple = true, label = "step.foreign" },
 ]
 
-# Run history (CUT-run-history slice 1, rows of Advisor2 H1-H11). `workflow-runs` is the record of a run: only the runner writes it (no shared write word),
+# Run history (CUT-run-history slice 1, rows of Advisor2 H1-H11). `workflow-run` is the record of a run (the run IS the actor, one home: it extends the base kind `Actor` of the host, ruling 29.12.; no create word, a non-person actor has no ability): only the runner writes it (no shared write word),
 # `state` moves forward only by the runner's native (slice 3). TODAY NO WORD WRITES A RUN (no shared write word, no native yet): the record is read only and empty until slice 3, where `started`, `deadline` and the initiator are stamped by the host and the door, never client values.
 # The task reference (`task`) comes when the kind Task is released and resolves as a target (an unknown target fails the start).
 [[kinds]]
-kind = "workflow-runs"
+kind = "workflow-run"
 object = "WorkflowRun"
 names = "workflow"
-extends = ["Object"]
+extends = ["Actor"]
 sets = [{ set = "records.read", version = 1 }]
 # Who sees a run (A1 must 1, 23.12.): its initiator (the person the field names; the owner by the host rule), nobody else. No AI reads or writes it (A1 must 2).
 sees = [{ via = "initiator" }]
@@ -105,6 +105,28 @@ field = [
   { name = "profile", basic = "key", required = true, read_only = true, label = "run.profile" },
   { name = "state", basic = "choice", choices = ["running", "waiting", "done", "refused"], required = true, read_only = true, label = "run.state" },
   { name = "parent", basic = "reference", target = "WorkflowRun", read_only = true, label = "run.parent" },
+  { name = "started", basic = "dateTime", required = true, read_only = true, label = "run.started" },
+  { name = "deadline", basic = "dateTime", read_only = true, label = "run.deadline" },
+]
+
+# Machine actor kind `event-run`: a run of the event module's own workflow-like runs. Its fields are defined nowhere yet, so it has the
+# same minimal shape as `workflow-run` (field names only from that kind, `parent` pointing at its own kind); the event module's sheet may
+# change it. Same rules: the run IS the actor, read only, no create word, no ability (the door's compiled floor), no AI access.
+[[kinds]]
+kind = "event-run"
+object = "EventRun"
+names = "workflow"
+extends = ["Actor"]
+sets = [{ set = "records.read", version = 1 }]
+sees = [{ via = "initiator" }]
+ai_access = "no"
+field = [
+  { name = "workflow", basic = "key", required = true, read_only = true, label = "run.workflow" },
+  { name = "digest", basic = "key", required = true, read_only = true, label = "run.digest" },
+  { name = "initiator", basic = "reference", target = "Person", required = true, read_only = true, label = "run.initiator" },
+  { name = "profile", basic = "key", required = true, read_only = true, label = "run.profile" },
+  { name = "state", basic = "choice", choices = ["running", "waiting", "done", "refused"], required = true, read_only = true, label = "run.state" },
+  { name = "parent", basic = "reference", target = "EventRun", read_only = true, label = "run.parent" },
   { name = "started", basic = "dateTime", required = true, read_only = true, label = "run.started" },
   { name = "deadline", basic = "dateTime", read_only = true, label = "run.deadline" },
 ]

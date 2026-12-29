@@ -1,4 +1,4 @@
-//! Pattern: Adapter – [`RunStore`] over [`RunRecords`]: the run as a `workflow-runs` record and every step phase as an append-only
+//! Pattern: Adapter – [`RunStore`] over [`RunRecords`]: the run as a `workflow-run` record and every step phase as an append-only
 //! `run-step` record (CUT-run-step-kind; rows M1-M3 of pair 1).
 //!
 //! M1: a step record is named by run + position + phase; `position` numbers the step INSTANCE and is stamped by the host at the
