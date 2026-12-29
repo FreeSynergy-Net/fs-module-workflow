@@ -2,6 +2,7 @@
 
 use std::fmt::Write as _;
 
+use fs_kernel_types::CheckedName as _;
 use fs_workflow_client::{FieldValue, RunInput};
 use sha2::{Digest, Sha256};
 
