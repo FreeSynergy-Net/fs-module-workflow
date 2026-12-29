@@ -39,6 +39,60 @@ order = 1
 label = "workflow.param.limit"
 hint = "workflow.hint.limit"
 
+# ---- 29.12. The three words of the generic start (A2 ruling shape (b), card 28.12.). Natives of the module: the handler of `act` (the composition root registers it; not built yet)
+# answers them, the host has no generic handler. FIXED params only: the other inputs of `act` come from the chosen workflow's own declaration (read at the edge, checked
+# before the run, rendered into the tool schema from the SAME declaration). The sheet grammar has no marker for that yet (card: fs-format-fsp, no map type), so it is NOT declared here.
+[[commands]]
+capability = "workflow.act"
+object = "WorkflowRun"
+activity = "Create"
+access = "write"
+call = "FormSource.invoke"
+label = "workflow.cmd.act"
+help = { topic = "workflow-act", text = "workflow.help.act" }
+
+[[commands.params]]
+path = "workflow"
+type = "key"
+required = true
+order = 1
+label = "workflow.param.workflow"
+hint = "workflow.hint.workflow"
+
+[[commands]]
+capability = "workflow.run-status"
+object = "WorkflowRun"
+activity = "View"
+access = "read"
+call = "FormSource.invoke"
+label = "workflow.cmd.run-status"
+help = { topic = "workflow-run-status", text = "workflow.help.run-status" }
+
+[[commands.params]]
+path = "run"
+type = "reference"
+required = true
+order = 1
+label = "workflow.param.run"
+hint = "workflow.hint.run"
+
+[[commands]]
+capability = "workflow.run-log"
+object = "WorkflowRun"
+activity = "View"
+access = "read"
+call = "FormSource.invoke"
+label = "workflow.cmd.run-log"
+help = { topic = "workflow-run-log", text = "workflow.help.run-log" }
+
+[[commands.params]]
+path = "run"
+type = "reference"
+required = true
+order = 1
+label = "workflow.param.run"
+hint = "workflow.hint.run"
+
 [[kinds]]
 kind = "workflows"
 object = "Workflow"
