@@ -90,8 +90,10 @@ field = [
 [[kinds]]
 kind = "workflow-run"
 object = "WorkflowRun"
-names = "workflow"
+names = "name"
 extends = ["Actor"]
+# The Actor field `name` is stamped by the runner (the workflow key, `@`, the start moment in UTC; never free text, never a caller value): the module's own word writes it.
+word_written = ["name"]
 sets = [{ set = "records.read", version = 1 }]
 # Who sees a run (A1 must 1, 23.12.): its initiator (the person the field names; the owner by the host rule), nobody else. No AI reads or writes it (A1 must 2).
 sees = [{ via = "initiator" }]
@@ -111,12 +113,14 @@ field = [
 
 # Machine actor kind `event-run`: a run of the event module's own workflow-like runs. Its fields are defined nowhere yet, so it has the
 # same minimal shape as `workflow-run` (field names only from that kind, `parent` pointing at its own kind); the event module's sheet may
-# change it. Same rules: the run IS the actor, read only, no create word, no ability (the door's compiled floor), no AI access.
+# change it. Initiator of a time-triggered run: the owner of the event, the person whose rule or trigger created it (stated as a fact here; the event module must confirm it at its next sheet head, card in CHECKLIST). Same rules: the run IS the actor, read only, no create word, no ability (the door's compiled floor), no AI access.
 [[kinds]]
 kind = "event-run"
 object = "EventRun"
-names = "workflow"
+names = "name"
 extends = ["Actor"]
+# The Actor field `name` is stamped by the runner (the workflow key, `@`, the start moment in UTC; never free text, never a caller value): the module's own word writes it.
+word_written = ["name"]
 sets = [{ set = "records.read", version = 1 }]
 sees = [{ via = "initiator" }]
 ai_access = "no"

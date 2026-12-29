@@ -4,6 +4,8 @@ Version = tag.
 
 ## Unreleased
 
+- Changed (AI-written, Claude Sonnet 5.5; local, not released; BREAKING): the sheet kind `workflow-runs` is renamed `workflow-run`, and both run kinds extend the host base kind `Actor`; added the kind `event-run` (same minimal shape, read only, no create word). The run header row now carries the derived `name` (`<workflow key>@<start in UTC>`, stamped by `header_columns`, which takes the start moment in milliseconds: breaking for its callers).
+
 ## 0.5.0
 
 - Library line of the core-line crates of this module (no tag is set yet; the service crate returns with the composition root): `fs-workflow-plan`, `-notation`, `-maker`, `-act`, `-act-handler`, `-runner`, `-starter`, `-runlog-host`, `-mcp`, `-door-bridge`, `-programs` (AI-written, Claude Sonnet 5.5). The entries below are the detail.
