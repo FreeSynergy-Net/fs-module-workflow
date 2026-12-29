@@ -160,13 +160,11 @@ impl DoorRunner<'_> {
             Ok(loaded) => loaded,
             Err(report) => return report,
         };
-        let digest = match Plan::read(&workflow)
-            .map_err(|_| Refusal::forbidden("digest-not-allowed"))
-            .and_then(|plan| {
-                WorkflowDigest::of(&plan).map_err(|_| Refusal::forbidden("digest-not-allowed"))
-            }) {
-            Ok(digest) => digest,
-            Err(why) => return refused(&why),
+        let Some(digest) = Plan::read(&workflow)
+            .ok()
+            .and_then(|plan| WorkflowDigest::of(&plan).ok())
+        else {
+            return refused(&Refusal::forbidden("digest-not-allowed"));
         };
         match guards
             .check(self.seat, request.workflow(), &digest, about)

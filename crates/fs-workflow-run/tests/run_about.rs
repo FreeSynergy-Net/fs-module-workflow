@@ -5,8 +5,17 @@ mod support;
 use std::rc::Rc;
 
 use fs_workflow_run::kit::MemoryRunStore;
-use fs_workflow_run::{CommitId, RecordName, RunAbout, RunOutcome, RunState};
+use fs_workflow_run::{
+    CommitId, RESULT_FIELD_BYTES, RESULT_FIELDS, RESULT_RUN_BYTES, RecordName, RunAbout,
+    RunOutcome, RunState,
+};
 use support::Setup;
+
+const COUNTERS: [(&str, u64); 3] = [
+    (RESULT_FIELDS, 4),
+    (RESULT_FIELD_BYTES, 64),
+    (RESULT_RUN_BYTES, 256),
+];
 
 const ONE: &str = "  - one:\n      call: act:1.0.0@rec\n";
 
@@ -18,7 +27,7 @@ fn the_kept_run_names_its_subject_consent_and_commit() {
         consent: Some(RecordName::of("consent-1")),
         commit: CommitId::parse(&"b".repeat(40)),
     };
-    let (outcome, _) = Setup::new(ONE, &[])
+    let (outcome, _) = Setup::new(ONE, &COUNTERS)
         .store(store.clone())
         .about(about.clone())
         .run();
@@ -33,7 +42,7 @@ fn the_kept_run_names_its_subject_consent_and_commit() {
 #[test]
 fn a_run_without_a_start_about_it_names_nothing() {
     let store = Rc::new(MemoryRunStore::default());
-    let (outcome, _) = Setup::new(ONE, &[]).store(store.clone()).run();
+    let (outcome, _) = Setup::new(ONE, &COUNTERS).store(store.clone()).run();
     assert!(matches!(outcome, RunOutcome::Finished), "{outcome:?}");
     let history = store.get(&store.first().expect("a run")).expect("history");
     assert!(history.origin.subject().is_none() && history.origin.commit().is_none());
