@@ -8,7 +8,11 @@ use fs_kernel_interfaces::module::{Refusal, kinds};
 use fs_kernel_types::CheckedName as _;
 use fs_workflow::{MetadataValue, StepId, StepKindWord};
 
-use crate::{Given, RunState, StepEnd, StepRecord, StepResult, StoredRecord};
+use crate::{
+    CommitId, Given, RunOrigin, RunState, StepEnd, StepRecord, StepResult, StoredRecord,
+    WorkflowDigest,
+};
+use fs_kernel_interfaces::object::ProfileRef;
 use fs_workflow::FieldName;
 
 pub(crate) fn text(value: &str) -> Given {
@@ -24,7 +28,9 @@ pub(crate) fn state_word(state: RunState) -> &'static str {
         RunState::Running => "running",
         RunState::Waiting => "waiting",
         RunState::Done => "done",
+        RunState::Failed => "failed",
         RunState::Refused => "refused",
+        RunState::Lost => "lost",
     }
 }
 
@@ -33,7 +39,9 @@ pub(crate) fn state_of(word: &str) -> Option<RunState> {
         RunState::Running,
         RunState::Waiting,
         RunState::Done,
+        RunState::Failed,
         RunState::Refused,
+        RunState::Lost,
     ]
     .into_iter()
     .find(|s| state_word(*s) == word)
@@ -164,4 +172,25 @@ pub(crate) fn check_pairs(phases: &[Phase<'_>]) -> Result<(), Refusal> {
         seen.push(finished.position);
     }
     Ok(())
+}
+
+/// The origin a stored run header says: the digest and profile already read, plus the subject, consent and commit when the header has
+/// them. A commit that is not 40 lower-case hex characters is a broken record, never silently dropped.
+pub(crate) fn origin_of(
+    header: &StoredRecord,
+    digest: WorkflowDigest,
+    profile: ProfileRef,
+) -> Result<RunOrigin, Refusal> {
+    let mut origin = RunOrigin::new(digest, profile);
+    if let Some(subject) = header.reference("subject") {
+        origin = origin.about(subject.clone());
+    }
+    if let Some(consent) = header.reference("consent") {
+        origin = origin.consented(consent.clone());
+    }
+    if let Some(text) = header.text("commit") {
+        let commit = CommitId::parse(text).ok_or_else(|| broken("bad-run-record"))?;
+        origin = origin.at_commit(commit);
+    }
+    Ok(origin)
 }

@@ -10,7 +10,9 @@ fn word(state: RunState) -> &'static str {
         RunState::Running => "running",
         RunState::Waiting => "waiting",
         RunState::Done => "done",
+        RunState::Failed => "failed",
         RunState::Refused => "refused",
+        RunState::Lost => "lost",
     }
 }
 
@@ -34,17 +36,46 @@ fn sheet_choices() -> Vec<String> {
 
 #[test]
 fn the_sheet_choices_of_the_run_state_equal_the_enum() {
-    let mut from_enum: Vec<String> = [
+    let from_enum: Vec<String> = [
         RunState::Running,
         RunState::Waiting,
         RunState::Done,
+        RunState::Failed,
         RunState::Refused,
+        RunState::Lost,
     ]
     .into_iter()
     .map(|s| word(s).to_owned())
     .collect();
-    let mut from_sheet = sheet_choices();
-    from_enum.sort();
-    from_sheet.sort();
+    // the ORDER is part of the sheet too: running, waiting, done, failed, refused, lost
+    assert_eq!(
+        from_enum,
+        ["running", "waiting", "done", "failed", "refused", "lost"]
+    );
+    let from_sheet = sheet_choices();
     assert_eq!(from_enum, from_sheet);
+}
+
+/// Row M4: the run record is seen by its initiator only and no AI reads or writes it; the sheet still says so.
+#[test]
+fn the_sheet_still_says_initiator_only_and_no_ai() {
+    let sheet =
+        std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../commands.toml"))
+            .expect("the sheet of the module");
+    let start = sheet
+        .find("kind = \"workflow-runs\"")
+        .expect("the kind workflow-runs");
+    let block = &sheet[start..];
+    let end = block.find("[[kinds]]").unwrap_or(block.len());
+    let block = &block[..end];
+    let lines = |prefix: &str| -> Vec<String> {
+        block
+            .lines()
+            .map(str::trim)
+            .filter(|l| l.starts_with(prefix))
+            .map(str::to_owned)
+            .collect()
+    };
+    assert_eq!(lines("sees"), ["sees = [{ via = \"initiator\" }]"]);
+    assert_eq!(lines("ai_access"), ["ai_access = \"no\""]);
 }

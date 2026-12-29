@@ -38,7 +38,7 @@
     }
   ],
   "contract": "workflow",
-  "contract_version": "0.0.1",
+  "contract_version": "0.1.0",
   "form_source_level": 1,
   "generated": "by `fs-blueprint commands` from commands.toml: do not edit",
   "kinds": [
@@ -337,7 +337,9 @@
             "running",
             "waiting",
             "done",
-            "refused"
+            "failed",
+            "refused",
+            "lost"
           ],
           "label": "run.state",
           "name": "state",
@@ -362,6 +364,32 @@
           "basic": "dateTime",
           "label": "run.deadline",
           "name": "deadline",
+          "read_only": true
+        },
+        {
+          "basic": "reference",
+          "label": "run.subject",
+          "name": "subject",
+          "read_only": true,
+          "target": "Repository"
+        },
+        {
+          "basic": "reference",
+          "label": "run.consent",
+          "name": "consent",
+          "read_only": true,
+          "target": "GuardConsent"
+        },
+        {
+          "basic": "reference",
+          "label": "run.result",
+          "name": "result",
+          "read_only": true
+        },
+        {
+          "basic": "text",
+          "label": "run.commit",
+          "name": "commit",
           "read_only": true
         }
       ],

@@ -6,13 +6,13 @@
 //! after (so a crash between them is visible, H9), and results that are the typed [`StepResult`] the budgets already allowed (R3).
 
 use fs_kernel_decision::Answer;
-use fs_kernel_interfaces::object::ProfileRef;
 use fs_kernel_types::WorkflowName;
 use fs_workflow::{StepId, StepKindWord};
 
-use crate::{StepResult, Stored};
+use crate::{RecordName, RunOrigin, StepResult, Stored};
 
-/// The place of a run in its life. It only moves forward: `Running -> Waiting -> Running`, and any of the two to an end.
+/// The place of a run in its life. It only moves forward: `Running <-> Waiting`, and either of the two to an end. `Lost` is not reached by
+/// a move: only [`RunStore::mark_lost`] sets it (the timeout rule of the runners).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RunState {
     /// A step is being done.
@@ -21,25 +21,47 @@ pub enum RunState {
     Waiting,
     /// Every step ran.
     Done,
+    /// The run ran and ended in an error of its own (not a refusal).
+    Failed,
     /// A step was refused.
     Refused,
+    /// The runner that held the run is gone: nobody will finish it.
+    Lost,
 }
 
 impl RunState {
-    /// Whether a run in this state may be moved to `to`: an ended run never moves again.
+    /// Whether a run in this state may be moved to `to` by a move or a finish: an ended run never moves again, and `Lost` is never a
+    /// target here (see [`RunStore::mark_lost`]).
     #[must_use]
     pub fn may_become(self, to: Self) -> bool {
         matches!(
             (self, to),
-            (Self::Running, Self::Waiting | Self::Done | Self::Refused)
-                | (Self::Waiting, Self::Running | Self::Done | Self::Refused)
+            (
+                Self::Running,
+                Self::Waiting | Self::Done | Self::Failed | Self::Refused
+            ) | (
+                Self::Waiting,
+                Self::Running | Self::Done | Self::Failed | Self::Refused
+            )
         )
+    }
+
+    /// Whether the run may be marked lost: only a run that is not over.
+    #[must_use]
+    pub fn may_be_lost(self) -> bool {
+        matches!(self, Self::Running | Self::Waiting)
+    }
+
+    /// Whether a result may be written: the run ended by doing its work (done) or by failing at it.
+    #[must_use]
+    pub fn may_hold_result(self) -> bool {
+        matches!(self, Self::Done | Self::Failed)
     }
 
     /// Whether the run is over.
     #[must_use]
     pub fn ended(self) -> bool {
-        matches!(self, Self::Done | Self::Refused)
+        matches!(self, Self::Done | Self::Failed | Self::Refused | Self::Lost)
     }
 }
 
@@ -134,35 +156,6 @@ impl WorkflowDigest {
     }
 }
 
-/// What a run was started FROM: the workflow as it was (its digest, made by the runner) and the permit profile it was started under (an
-/// object, parsed once at the edge). The store keeps both so a resume can refuse a changed workflow (H8) and re-read the profile as it is
-/// now (H11).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct RunOrigin {
-    digest: WorkflowDigest,
-    profile: ProfileRef,
-}
-
-impl RunOrigin {
-    /// The origin of a run of `digest` under `profile`.
-    #[must_use]
-    pub fn new(digest: WorkflowDigest, profile: ProfileRef) -> Self {
-        Self { digest, profile }
-    }
-
-    /// The workflow digest.
-    #[must_use]
-    pub fn digest(&self) -> &WorkflowDigest {
-        &self.digest
-    }
-
-    /// The profile it was started under.
-    #[must_use]
-    pub fn profile(&self) -> &ProfileRef {
-        &self.profile
-    }
-}
-
 /// The name of a stored run, made by the store.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct RunId(String);
@@ -190,6 +183,8 @@ pub struct RunHistory {
     pub origin: RunOrigin,
     /// Where the run is.
     pub state: RunState,
+    /// The record the run produced (set once, when it is done or failed).
+    pub result: Option<RecordName>,
     /// Every record, in the order they were appended.
     pub steps: Vec<StepRecord>,
 }
@@ -208,6 +203,14 @@ pub trait RunStore {
 
     /// Moves the run to `to`; refused when [`RunState::may_become`] says no.
     fn move_to<'a>(&'a self, run: &'a RunId, to: RunState) -> Stored<'a, ()>;
+
+    /// Marks the run lost. Only a run that is `Running` or `Waiting` may become lost; it is a word of its own, never a move or a finish,
+    /// and the runners' timeout rule is the one that calls it.
+    fn mark_lost<'a>(&'a self, run: &'a RunId) -> Stored<'a, ()>;
+
+    /// Writes the record the run produced. Refused unless the run is `Done` or `Failed`, and refused a second time (the result is
+    /// written once).
+    fn set_result<'a>(&'a self, run: &'a RunId, result: RecordName) -> Stored<'a, ()>;
 
     /// The run and its records.
     fn history<'a>(&'a self, run: &'a RunId) -> Stored<'a, Option<RunHistory>>;

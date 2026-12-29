@@ -5,7 +5,7 @@
 # `extends` names KINDS (`Object`, upper camel), not keys. The base `Object` brings `id`, `published`, `updated`, so a step names its own id `step`.
 module = "workflow"
 contract = "workflow"
-contract_version = "0.0.1"
+contract_version = "0.1.0"
 scope = "own-contract"
 form_source_level = 1
 # The rights rule of the whole package: only the owner reads or writes (the rule itself is data of the door; the sheet only names it).
@@ -103,8 +103,13 @@ field = [
   { name = "digest", basic = "key", required = true, read_only = true, label = "run.digest" },
   { name = "initiator", basic = "reference", target = "Person", required = true, read_only = true, label = "run.initiator" },
   { name = "profile", basic = "key", required = true, read_only = true, label = "run.profile" },
-  { name = "state", basic = "choice", choices = ["running", "waiting", "done", "refused"], required = true, read_only = true, label = "run.state" },
+  { name = "state", basic = "choice", choices = ["running", "waiting", "done", "failed", "refused", "lost"], required = true, read_only = true, label = "run.state" },
   { name = "parent", basic = "reference", target = "WorkflowRun", read_only = true, label = "run.parent" },
   { name = "started", basic = "dateTime", required = true, read_only = true, label = "run.started" },
   { name = "deadline", basic = "dateTime", read_only = true, label = "run.deadline" },
+  # What the run is about and what it produced (all written by the runner only). `subject` is the repository a dispatch checks, `consent` the guard consent that let an AI seat start, `result` the record the run produced (set ONCE, when the run is done or failed), `commit` the full lower-case 40-hex commit the subject was checked at (anything else is refused). The workflow key and the digest already pin the exact workflow: no version field. The initiator is the field `initiator`.
+  { name = "subject", basic = "reference", target = "Repository", read_only = true, label = "run.subject" },
+  { name = "consent", basic = "reference", target = "GuardConsent", read_only = true, label = "run.consent" },
+  { name = "result", basic = "reference", read_only = true, label = "run.result" },
+  { name = "commit", basic = "text", read_only = true, label = "run.commit" },
 ]

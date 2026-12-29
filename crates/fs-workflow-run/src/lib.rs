@@ -35,9 +35,11 @@ mod outcome;
 mod plan_canonical;
 mod record_codec;
 mod record_run_store;
+mod record_step_writer;
 mod resolved_source;
 mod result;
 mod run;
+mod run_origin;
 mod run_records;
 mod run_store;
 mod runner;
@@ -74,12 +76,11 @@ pub use record_run_store::RecordRunStore;
 pub use resolved_source::ResolvedSource;
 pub use result::{RESULT_FIELD_BYTES, RESULT_FIELDS, RESULT_RUN_BYTES, Results, StepResult};
 pub use run::{Answers, Run};
+pub use run_origin::{CommitId, RunOrigin};
 pub use run_records::{
     Given, Held, NewRecord, Op, RUN_KIND, RecordName, RunRecords, STEP_KIND, Stamp, StoredRecord,
 };
-pub use run_store::{
-    RunHistory, RunId, RunOrigin, RunState, RunStore, StepEnd, StepRecord, WorkflowDigest,
-};
+pub use run_store::{RunHistory, RunId, RunState, RunStore, StepEnd, StepRecord, WorkflowDigest};
 pub use runner::{REFERENCES, Runner};
 pub use set_task::SetTask;
 pub use shipped_files::{ShippedFiles, shipped_from_dir};

@@ -52,6 +52,7 @@ impl MemoryRunRecords {
                     }
                     Held::Reference(r.clone())
                 }
+                Given::Foreign(r) => Held::Reference(r.clone()),
                 Given::Stamped(Stamp::Now) => Held::Value(MetadataValue::Whole(0)),
                 Given::Stamped(Stamp::Initiator) => {
                     Held::Value(MetadataValue::Text("initiator".into()))
@@ -121,6 +122,22 @@ impl RunRecords for MemoryRunRecords {
             for op in &ops {
                 match op {
                     Op::Create(new) => made.push(self.create(&mut copy, new)?),
+                    Op::SetOnce {
+                        record,
+                        field,
+                        value,
+                    } => {
+                        let found = copy
+                            .iter_mut()
+                            .find(|x| &x.name == record)
+                            .ok_or_else(|| Refusal::saying(&kinds::NOT_FOUND, "no such record"))?;
+                        if found.fields.iter().any(|(n, _)| n == field) {
+                            return Err(refused("already-set"));
+                        }
+                        found
+                            .fields
+                            .push(((*field).to_owned(), Held::Reference(value.clone())));
+                    }
                     Op::PutOwn {
                         record,
                         field,

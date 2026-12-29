@@ -6,7 +6,7 @@ use std::cell::{Cell, RefCell};
 use fs_kernel_interfaces::module::{Refusal, kinds};
 use fs_kernel_types::WorkflowName;
 
-use crate::{RunHistory, RunId, RunOrigin, RunState, RunStore, StepRecord, Stored};
+use crate::{RecordName, RunHistory, RunId, RunOrigin, RunState, RunStore, StepRecord, Stored};
 
 /// The fake store.
 #[derive(Default)]
@@ -47,6 +47,7 @@ impl RunStore for MemoryRunStore {
                 workflow: workflow.clone(),
                 origin,
                 state: RunState::Running,
+                result: None,
                 steps: Vec::new(),
             };
             self.runs.borrow_mut().push((id.clone(), history));
@@ -106,6 +107,36 @@ impl RunStore for MemoryRunStore {
                 ));
             }
             history.state = to;
+            Ok(())
+        })
+    }
+
+    fn mark_lost<'a>(&'a self, run: &'a RunId) -> Stored<'a, ()> {
+        Box::pin(async move {
+            let mut runs = self.runs.borrow_mut();
+            let (_, history) = runs.iter_mut().find(|(id, _)| id == run).ok_or_else(gone)?;
+            if !history.state.may_be_lost() {
+                return Err(Refusal::saying(
+                    &kinds::FORBIDDEN,
+                    "only a running or waiting run is lost",
+                ));
+            }
+            history.state = RunState::Lost;
+            Ok(())
+        })
+    }
+
+    fn set_result<'a>(&'a self, run: &'a RunId, result: RecordName) -> Stored<'a, ()> {
+        Box::pin(async move {
+            let mut runs = self.runs.borrow_mut();
+            let (_, history) = runs.iter_mut().find(|(id, _)| id == run).ok_or_else(gone)?;
+            if !history.state.may_hold_result() || history.result.is_some() {
+                return Err(Refusal::saying(
+                    &kinds::FORBIDDEN,
+                    "the result is written once, when the run is done or failed",
+                ));
+            }
+            history.result = Some(result);
             Ok(())
         })
     }

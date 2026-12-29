@@ -53,6 +53,9 @@ pub enum Given {
     Value(MetadataValue),
     /// A reference to another record.
     Reference(RecordName),
+    /// A reference to a record of ANOTHER module (a repository, a consent, a result): the host resolves it and refuses an unknown one;
+    /// this port does not know the other module's records.
+    Foreign(RecordName),
     /// Stamped by the host.
     Stamped(Stamp),
 }
@@ -86,6 +89,16 @@ pub enum Op {
         expect: MetadataValue,
         /// The new value.
         value: MetadataValue,
+    },
+    /// Sets a reference field that holds nothing yet, to a record of another module (the host refuses an unknown record and a field that
+    /// is already set: written once).
+    SetOnce {
+        /// The record.
+        record: RecordName,
+        /// The field.
+        field: &'static str,
+        /// The record it will point at.
+        value: RecordName,
     },
 }
 
