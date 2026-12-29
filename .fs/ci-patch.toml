@@ -22,9 +22,9 @@ fs-core-connector = { git = "https://github.com/FreeSynergy-Net/fs-core-connecto
 fs-core-install-plan = { git = "https://github.com/FreeSynergy-Net/fs-core-connector", rev = "1fc7a87045ca1c308a7aa1452bdc41c3d379831d" }
 # format crates (unreviewed/c10-line)
 # object host (unreviewed/c2-pin-members-10: the host as workspace member: run_step_done, module_create, part_rows on 0.4.0)
-fs-core-object-host = { git = "https://github.com/FreeSynergy-Net/fs-core-object", rev = "d8b1d0a6727fcefc7cc1eb66ab96d42e04fb7b40" }
-fs-object = { git = "https://github.com/FreeSynergy-Net/fs-core-object", rev = "d8b1d0a6727fcefc7cc1eb66ab96d42e04fb7b40" }
-fs-objects = { git = "https://github.com/FreeSynergy-Net/fs-core-object", rev = "d8b1d0a6727fcefc7cc1eb66ab96d42e04fb7b40" }
+fs-core-object-host = { git = "https://github.com/FreeSynergy-Net/fs-core-objects", rev = "d8b1d0a6727fcefc7cc1eb66ab96d42e04fb7b40" }
+fs-object = { git = "https://github.com/FreeSynergy-Net/fs-core-objects", rev = "d8b1d0a6727fcefc7cc1eb66ab96d42e04fb7b40" }
+fs-objects = { git = "https://github.com/FreeSynergy-Net/fs-core-objects", rev = "d8b1d0a6727fcefc7cc1eb66ab96d42e04fb7b40" }
 fs-core-module = { git = "https://github.com/FreeSynergy-Net/fs-core-module", rev = "3cc96e7e4747488dcaf8fb5f76eab935b3ed64a2" }
 fs-core-registry = { git = "https://github.com/FreeSynergy-Net/fs-core-registry", rev = "d17fbc62628d60e324f668cc704035f4ab375ca7" }
 # format crates by C10 PATCH-TABLE-format-2026-12-28.toml
