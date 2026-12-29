@@ -4,7 +4,6 @@
 //! `fs-workflow-run`. The seat is the one the door stamped on the CONNECTION (this adapter is built per connection and holds it);
 //! the profile comes from the workflow object; the caller names only the workflow and its input. It runs the same kit as the fake.
 
-use std::fmt::Write as _;
 use std::rc::Rc;
 
 use fs_kernel_interfaces::module::{Actor, Refusal};
@@ -13,11 +12,15 @@ use fs_kernel_types::Utc;
 use fs_kernel_types::{CheckedName, CommandWord};
 use fs_rpc::{Ports, Seat};
 use fs_workflow::Workflow;
-use fs_workflow_client::{FieldValue, RunHandle, RunInput, RunReport, RunWorkflow, StartRequest};
-use fs_workflow_run::{CallTargets, RunOutcome, Runner, TaskRegistry, WorkflowSource};
-use sha2::{Digest, Sha256};
+use fs_workflow_client::{RunHandle, RunInput, RunReport, RunWorkflow, StartRequest};
+use fs_workflow_run::{
+    CallTargets, Plan, RunAbout, RunOutcome, Runner, TaskRegistry, WorkflowDigest, WorkflowSource,
+};
 
-use crate::{RunLinks, WordOwners, bound_word_of, code_of, profile_of, subject_of};
+use crate::fingerprint::fingerprint;
+use crate::{
+    RunLinks, StartAbout, StartGuards, WordOwners, bound_word_of, code_of, profile_of, subject_of,
+};
 
 /// One connection's way to run workflows through the door.
 ///
@@ -43,6 +46,8 @@ pub struct DoorRunner<'a> {
     budget: Budget,
     /// What time it is (a port; the door takes the instant as an argument).
     now: &'a dyn Fn() -> Utc,
+    /// The rules of a start that is about a repository; none = [`DoorRunner::run_about`] refuses every start (fail closed).
+    guards: Option<&'a StartGuards<'a>>,
 }
 
 impl<'a> DoorRunner<'a> {
@@ -70,7 +75,15 @@ impl<'a> DoorRunner<'a> {
             targets,
             budget,
             now,
+            guards: None,
         }
+    }
+
+    /// The same runner with the rules of a start about a repository ([`DoorRunner::run_about`]).
+    #[must_use]
+    pub fn with_guards(mut self, guards: &'a StartGuards<'a>) -> Self {
+        self.guards = Some(guards);
+        self
     }
 }
 
@@ -83,35 +96,6 @@ fn refused(refusal: &Refusal) -> RunReport {
         code: code_of(refusal),
         params: Vec::new(),
     }
-}
-
-/// The fingerprint of an input for the loop guard of the trail: SHA-256 over a canonical, length-prefixed encoding (kind byte, name,
-/// value), hex. Equal input = equal bytes; no two inputs share an encoding.
-fn fingerprint(input: &RunInput) -> String {
-    fn field(hash: &mut Sha256, kind: u8, name: &str, value: &[u8]) {
-        hash.update([kind]);
-        for part in [name.as_bytes(), value] {
-            hash.update((part.len() as u64).to_be_bytes());
-            hash.update(part);
-        }
-    }
-    let mut hash = Sha256::new();
-    for (name, value) in input.fields() {
-        let (kind, bytes) = match value {
-            FieldValue::Text(t) => (b't', t.as_bytes().to_vec()),
-            FieldValue::Whole(n) => (b'w', n.to_be_bytes().to_vec()),
-            FieldValue::Flag(b) => (b'f', vec![u8::from(*b)]),
-            _ => (b'?', Vec::new()),
-        };
-        field(&mut hash, kind, name.as_str(), &bytes);
-    }
-    for (name, id) in input.refs() {
-        field(&mut hash, b'r', name.as_str(), &id.0);
-    }
-    hash.finalize().iter().fold(String::new(), |mut text, b| {
-        let _ = write!(text, "{b:02x}");
-        text
-    })
 }
 
 impl DoorRunner<'_> {
@@ -159,12 +143,47 @@ impl DoorRunner<'_> {
     }
 }
 
-impl RunWorkflow for DoorRunner<'_> {
-    async fn run(
+impl DoorRunner<'_> {
+    /// Starts a run about a repository: the rules of [`StartGuards`] first (the commit text, the allowed digest, the subject, the
+    /// consent), then the same start as [`RunWorkflow::run`]. Fail closed: a runner built without guards refuses (`no-start-rules`).
+    pub async fn run_about(
         &self,
         request: &StartRequest,
         input: &RunInput,
         within: Option<&RunHandle>,
+        about: &StartAbout,
+    ) -> RunReport {
+        let Some(guards) = self.guards else {
+            return refused(&Refusal::forbidden("no-start-rules"));
+        };
+        let (workflow, _) = match self.load(request).await {
+            Ok(loaded) => loaded,
+            Err(report) => return report,
+        };
+        let digest = match Plan::read(&workflow)
+            .map_err(|_| Refusal::forbidden("digest-not-allowed"))
+            .and_then(|plan| {
+                WorkflowDigest::of(&plan).map_err(|_| Refusal::forbidden("digest-not-allowed"))
+            }) {
+            Ok(digest) => digest,
+            Err(why) => return refused(&why),
+        };
+        match guards
+            .check(self.seat, request.workflow(), &digest, about)
+            .await
+        {
+            Ok(checked) => self.start(request, input, within, checked).await,
+            Err(why) => refused(&why),
+        }
+    }
+
+    /// The start every run goes through: the door's own rules, then the plan runner, about what the checks of `about` allowed.
+    async fn start(
+        &self,
+        request: &StartRequest,
+        input: &RunInput,
+        within: Option<&RunHandle>,
+        about: RunAbout,
     ) -> RunReport {
         if self.inside_without_a_run(within) {
             return RunReport::Refused {
@@ -199,6 +218,7 @@ impl RunWorkflow for DoorRunner<'_> {
             self.source,
             self.budget.clone(),
         )
+        .started_about(about)
         .run_with(workflow.name(), subject_of(input))
         .await;
         match report.outcome {
@@ -215,6 +235,18 @@ impl RunWorkflow for DoorRunner<'_> {
             },
             RunOutcome::Refused { why, .. } => refused(&why),
         }
+    }
+}
+
+impl RunWorkflow for DoorRunner<'_> {
+    async fn run(
+        &self,
+        request: &StartRequest,
+        input: &RunInput,
+        within: Option<&RunHandle>,
+    ) -> RunReport {
+        self.start(request, input, within, RunAbout::default())
+            .await
     }
 
     async fn may_run(

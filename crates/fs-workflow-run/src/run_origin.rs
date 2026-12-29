@@ -104,3 +104,32 @@ impl RunOrigin {
         self.commit.as_ref()
     }
 }
+
+/// What a start says about the run, checked at the edge: the subject, the consent and the commit. The runner copies it into the origin of
+/// the run it keeps (when it keeps one).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct RunAbout {
+    /// The repository the run is about.
+    pub subject: Option<RecordName>,
+    /// The guard consent the run is started under.
+    pub consent: Option<RecordName>,
+    /// The commit the subject is checked at.
+    pub commit: Option<CommitId>,
+}
+
+impl RunOrigin {
+    /// The same origin with what the start said (a part the start did not name stays as it was).
+    #[must_use]
+    pub fn with_about(mut self, about: &RunAbout) -> Self {
+        if let Some(subject) = &about.subject {
+            self.subject = Some(subject.clone());
+        }
+        if let Some(consent) = &about.consent {
+            self.consent = Some(consent.clone());
+        }
+        if let Some(commit) = &about.commit {
+            self.commit = Some(commit.clone());
+        }
+        self
+    }
+}

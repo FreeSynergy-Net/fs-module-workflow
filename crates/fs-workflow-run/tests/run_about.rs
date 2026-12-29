@@ -1,0 +1,40 @@
+//! The runner copies what a start said (subject, consent, commit) into the origin of the run it keeps.
+
+mod support;
+
+use std::rc::Rc;
+
+use fs_workflow_run::kit::MemoryRunStore;
+use fs_workflow_run::{CommitId, RecordName, RunAbout, RunOutcome, RunState};
+use support::Setup;
+
+const ONE: &str = "  - one:\n      call: act:1.0.0@rec\n";
+
+#[test]
+fn the_kept_run_names_its_subject_consent_and_commit() {
+    let store = Rc::new(MemoryRunStore::default());
+    let about = RunAbout {
+        subject: Some(RecordName::of("repo-1")),
+        consent: Some(RecordName::of("consent-1")),
+        commit: CommitId::parse(&"b".repeat(40)),
+    };
+    let (outcome, _) = Setup::new(ONE, &[])
+        .store(store.clone())
+        .about(about.clone())
+        .run();
+    assert!(matches!(outcome, RunOutcome::Finished), "{outcome:?}");
+    let history = store.get(&store.first().expect("a run")).expect("history");
+    assert_eq!(history.state, RunState::Done);
+    assert_eq!(history.origin.subject(), about.subject.as_ref());
+    assert_eq!(history.origin.consent(), about.consent.as_ref());
+    assert_eq!(history.origin.commit(), about.commit.as_ref());
+}
+
+#[test]
+fn a_run_without_a_start_about_it_names_nothing() {
+    let store = Rc::new(MemoryRunStore::default());
+    let (outcome, _) = Setup::new(ONE, &[]).store(store.clone()).run();
+    assert!(matches!(outcome, RunOutcome::Finished), "{outcome:?}");
+    let history = store.get(&store.first().expect("a run")).expect("history");
+    assert!(history.origin.subject().is_none() && history.origin.commit().is_none());
+}

@@ -85,6 +85,7 @@ pub struct Setup<'a> {
     refuse_from: usize,
     store: Option<Rc<MemoryRunStore>>,
     peek: bool,
+    about: fs_workflow_run::RunAbout,
 }
 
 impl<'a> Setup<'a> {
@@ -95,6 +96,7 @@ impl<'a> Setup<'a> {
             refuse_from: 0,
             store: None,
             peek: false,
+            about: fs_workflow_run::RunAbout::default(),
         }
     }
 
@@ -107,6 +109,13 @@ impl<'a> Setup<'a> {
     /// Keep the history in `store`.
     pub fn store(mut self, store: Rc<MemoryRunStore>) -> Self {
         self.store = Some(store);
+        self
+    }
+
+    /// The run is about what `about` says (kept in the origin of the stored run).
+    #[allow(dead_code)]
+    pub fn about(mut self, about: fs_workflow_run::RunAbout) -> Self {
+        self.about = about;
         self
     }
 
@@ -138,6 +147,7 @@ impl<'a> Setup<'a> {
         let mut all = vec![(STEPS, 10)];
         all.extend(self.counters.iter().copied());
         let runner = Runner::new(&registry, &targets, &link, &NoSource, Budget::of(all));
+        let runner = runner.started_about(self.about.clone());
         let runner = match &self.store {
             Some(store) => runner.with_store(
                 &**store,

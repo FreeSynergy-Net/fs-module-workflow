@@ -19,6 +19,7 @@ pub struct Runner<'a> {
     budget: Budget,
     initiator: Option<Initiator>,
     store: Option<(&'a dyn crate::RunStore, ProfileRef)>,
+    about: crate::RunAbout,
 }
 
 impl<'a> Runner<'a> {
@@ -39,6 +40,7 @@ impl<'a> Runner<'a> {
             budget,
             initiator: None,
             store: None,
+            about: crate::RunAbout::default(),
         }
     }
 
@@ -53,6 +55,14 @@ impl<'a> Runner<'a> {
     #[must_use]
     pub fn with_store(mut self, store: &'a dyn crate::RunStore, profile: ProfileRef) -> Self {
         self.store = Some((store, profile));
+        self
+    }
+
+    /// The same runner for runs about `about` (the subject, the consent and the commit the start was checked with): the origin of the
+    /// run it keeps names them.
+    #[must_use]
+    pub fn started_about(mut self, about: crate::RunAbout) -> Self {
+        self.about = about;
         self
     }
 
@@ -108,7 +118,7 @@ impl<'a> Runner<'a> {
                     );
                     return refused(plan.name.clone(), None, why, run);
                 };
-                let origin = crate::RunOrigin::new(digest, profile.clone());
+                let origin = crate::RunOrigin::new(digest, profile.clone()).with_about(&self.about);
                 match store.begin(&plan.name, origin).await {
                     Ok(id) => Some((*store, id)),
                     Err(why) => return refused(plan.name.clone(), None, why, run),
