@@ -86,7 +86,7 @@ fn tools() -> Tools {
     .unwrap()
 }
 
-fn entry<'a>(door: FakeDoor, ledger: &'a Ledger) -> Entry<FakeDoor, &'a Ledger> {
+fn entry(door: FakeDoor, ledger: &Ledger) -> Entry<FakeDoor, &Ledger> {
     Entry::open(door, ledger, tools(), "claude-strategy").unwrap_or_else(|_| panic!("login"))
 }
 
