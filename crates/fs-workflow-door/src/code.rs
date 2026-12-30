@@ -7,10 +7,11 @@
 use fs_kernel_interfaces::module::Refusal;
 use fs_kernel_interfaces::object::Keyed as _;
 use fs_kernel_types::{CheckedName, CommandWord};
+use fs_workflow_client::RunReport;
 
 const OWN: &str = include_str!("../data/own-reasons.txt");
 
-fn word(text: &str) -> CommandWord {
+pub(crate) fn word(text: &str) -> CommandWord {
     CommandWord::parse(text).expect("a word")
 }
 
@@ -37,4 +38,11 @@ pub fn code_of(refusal: &Refusal) -> CommandWord {
         };
     }
     CommandWord::parse(refusal.detail()).unwrap_or_else(|_| word(kind))
+}
+
+pub(crate) fn refused(refusal: &Refusal) -> RunReport {
+    RunReport::Refused {
+        code: code_of(refusal),
+        params: Vec::new(),
+    }
 }

@@ -18,6 +18,7 @@ use fs_workflow_run::{
     WorkflowSource,
 };
 
+use crate::code::{refused, word};
 use crate::fingerprint::fingerprint;
 use crate::{
     RunLinks, StartAbout, StartGuards, WordOwners, bound_word_of, code_of, profile_of,
@@ -96,17 +97,6 @@ impl<'a> DoorRunner<'a> {
     pub fn with_guards(mut self, guards: &'a StartGuards<'a>) -> Self {
         self.guards = Some(guards);
         self
-    }
-}
-
-fn word(text: &str) -> CommandWord {
-    CommandWord::parse(text).expect("a word")
-}
-
-fn refused(refusal: &Refusal) -> RunReport {
-    RunReport::Refused {
-        code: code_of(refusal),
-        params: Vec::new(),
     }
 }
 
