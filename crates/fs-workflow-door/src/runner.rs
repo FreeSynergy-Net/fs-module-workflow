@@ -21,8 +21,8 @@ use fs_workflow_run::{
 use crate::code::{refused, word};
 use crate::fingerprint::fingerprint;
 use crate::{
-    RunLinks, StartAbout, StartGuards, WordOwners, bound_word_of, code_of, profile_of,
-    subject_checked, subject_of,
+    RunLinks, StartAbout, StartGuards, WordOwners, bound_word_of, profile_of, subject_checked,
+    subject_of,
 };
 
 /// One connection's way to run workflows through the door.

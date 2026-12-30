@@ -129,7 +129,11 @@ fn the_source_changing_between_the_check_and_the_run_refuses_and_nothing_runs() 
         from_read: 3,
         reads: Cell::new(0),
     };
-    let runner = c.runner_over(&source).with_guards(&guards);
+    let store = MemoryRunStore::default();
+    let runner = c
+        .runner_over(&source)
+        .with_guards(&guards)
+        .with_store(&store);
     let report = futures_executor::block_on(runner.run_about(
         &ask(FLOW),
         &RunInput::none(),
