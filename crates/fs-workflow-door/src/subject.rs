@@ -37,18 +37,32 @@ pub fn subject_of(input: &RunInput) -> Subject {
     subject
 }
 
-/// The subject the steps of a run checked for the repository `checked` act on: the input may name that repository or none, never another
-/// (`subject-mismatch`; a reference field of that name cannot be tied to the checked record and is refused too), and the steps are fed the
-/// checked name, whatever the input said.
+/// The field of the input that may name the commit.
+pub const COMMIT_FIELD: &str = "commit";
+/// A second name the input may call the repository by.
+pub const REPOSITORY_FIELD: &str = "repository";
+
+/// The subject the steps of a run checked for the repository `checked` at `commit` act on: the input may name that repository (as
+/// `subject` or `repository`) and that commit (as `commit`) or nothing, never another (`subject-mismatch`; a reference field of one of
+/// those names cannot be tied to the checked record and is refused too), and the steps are fed the checked values, whatever the input said.
 ///
 /// # Errors
 /// `forbidden` `subject-mismatch`.
 #[allow(clippy::result_large_err)] // `Refusal` is the one refusal type of the contract
-pub fn subject_checked(input: &RunInput, checked: &RecordName) -> Result<Subject, Refusal> {
+pub fn subject_checked(
+    input: &RunInput,
+    checked: &RecordName,
+    commit: Option<&str>,
+) -> Result<Subject, Refusal> {
     let mismatch = || Refusal::forbidden("subject-mismatch");
+    let wanted = |field: &str| match field {
+        SUBJECT_FIELD | REPOSITORY_FIELD => Some(Some(checked.as_str())),
+        COMMIT_FIELD => Some(commit),
+        _ => None,
+    };
     for (name, value) in input.fields() {
-        if name.as_str() == SUBJECT_FIELD
-            && !matches!(value, FieldValue::Text(t) if t == checked.as_str())
+        if let Some(want) = wanted(name.as_str())
+            && !matches!((value, want), (FieldValue::Text(t), Some(w)) if t == w)
         {
             return Err(mismatch());
         }
@@ -56,9 +70,15 @@ pub fn subject_checked(input: &RunInput, checked: &RecordName) -> Result<Subject
     if input
         .refs()
         .iter()
-        .any(|(name, _)| name.as_str() == SUBJECT_FIELD)
+        .any(|(name, _)| wanted(name.as_str()).is_some())
     {
         return Err(mismatch());
     }
-    Ok(subject_of(input).with_field(SUBJECT_FIELD, checked.as_str()))
+    let mut subject = subject_of(input)
+        .with_field(SUBJECT_FIELD, checked.as_str())
+        .with_field(REPOSITORY_FIELD, checked.as_str());
+    if let Some(commit) = commit {
+        subject = subject.with_field(COMMIT_FIELD, commit);
+    }
+    Ok(subject)
 }

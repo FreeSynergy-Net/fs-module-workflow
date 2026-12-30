@@ -15,3 +15,4 @@ seat-unknown
 consent-unknown
 consent-other-start
 consent-used
+consent-not-kept

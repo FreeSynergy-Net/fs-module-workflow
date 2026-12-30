@@ -35,7 +35,9 @@ fn start(
         consents,
         ai_seats: seats,
     };
-    let runner = c.runner().with_guards(&guards);
+    let store = fs_workflow_run::kit::MemoryRunStore::default();
+    store.grant("consent-1", start_of("repo-1", COMMIT));
+    let runner = c.runner().with_guards(&guards).with_store(&store);
     let report =
         futures_executor::block_on(runner.run_about(&ask(FLOW), &RunInput::none(), None, said));
     match report {

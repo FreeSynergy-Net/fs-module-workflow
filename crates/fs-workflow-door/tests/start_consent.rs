@@ -10,6 +10,7 @@ use fs_kernel_types::CheckedName as _;
 use fs_workflow_client::{FieldValue, RunInput, RunReport};
 use fs_workflow_door::{StartAbout, StartGuards};
 use fs_workflow_run::RecordName;
+use fs_workflow_run::kit::MemoryRunStore;
 use support::ports::{
     Allowed, COMMIT, Changing, FLOW, Granted, Known, SEAT, Seats, digest_of_flow, start_of,
 };
@@ -40,6 +41,17 @@ fn code(report: &RunReport) -> String {
 
 /// An AI seat starts about `said` with a consent granted for `granted`, over `input`.
 fn ai_start(granted: fs_workflow_run::ConsentStart, said: &StartAbout, input: &RunInput) -> String {
+    let store = MemoryRunStore::default();
+    store.grant("consent-1", granted.clone());
+    ai_start_over(&store, granted, said, input)
+}
+
+fn ai_start_over(
+    store: &MemoryRunStore,
+    granted: fs_workflow_run::ConsentStart,
+    said: &StartAbout,
+    input: &RunInput,
+) -> String {
     let c = connection(fs_kernel_interfaces::module::Actor::Person, true);
     let known = Known(vec!["repo-1", "repo-2"]);
     let allow = Allowed(Some(digest_of_flow()));
@@ -50,7 +62,7 @@ fn ai_start(granted: fs_workflow_run::ConsentStart, said: &StartAbout, input: &R
         consents: &consents,
         ai_seats: &Seats::Ai,
     };
-    let runner = c.runner().with_guards(&guards);
+    let runner = c.runner().with_guards(&guards).with_store(store);
     code(&futures_executor::block_on(runner.run_about(
         &ask(FLOW),
         input,
@@ -145,4 +157,66 @@ fn an_input_that_names_another_repository_is_refused() {
     );
     // the checked repository itself is fine
     assert_eq!(ai_start(granted, &about, &named("repo-1")), "done");
+}
+
+/// M5: a consent is used up through the door path too: the second start with the same consent is refused.
+#[test]
+fn a_consent_starts_one_run_through_the_door() {
+    let store = MemoryRunStore::default();
+    let granted = start_of("repo-1", COMMIT);
+    store.grant("consent-1", granted.clone());
+    let about = said("repo-1", COMMIT);
+    let input = RunInput::none();
+    assert_eq!(
+        ai_start_over(&store, granted.clone(), &about, &input),
+        "done"
+    );
+    assert_eq!(
+        ai_start_over(&store, granted, &about, &input),
+        "consent-used"
+    );
+}
+
+/// M5: without a store that can use a consent up, a start that names one is refused (fail closed).
+#[test]
+fn a_runner_without_a_store_refuses_a_named_consent() {
+    let c = connection(fs_kernel_interfaces::module::Actor::Person, true);
+    let (known, allow) = (Known(vec!["repo-1"]), Allowed(Some(digest_of_flow())));
+    let consents = Granted(vec![("consent-1", start_of("repo-1", COMMIT))]);
+    let guards = StartGuards {
+        subjects: &known,
+        allow: &allow,
+        consents: &consents,
+        ai_seats: &Seats::Ai,
+    };
+    let runner = c.runner().with_guards(&guards);
+    let report = futures_executor::block_on(runner.run_about(
+        &ask(FLOW),
+        &RunInput::none(),
+        None,
+        &said("repo-1", COMMIT),
+    ));
+    assert_eq!(code(&report), "consent-not-kept");
+}
+
+/// K3: input fields that name the repository or the commit by another name reach the steps only as the checked values.
+#[test]
+fn an_input_naming_another_repository_or_commit_is_refused() {
+    let granted = start_of("repo-1", COMMIT);
+    let about = said("repo-1", COMMIT);
+    let text = |field: &str, v: &str| {
+        RunInput::none().with_field(word(field), FieldValue::Text(v.to_owned()))
+    };
+    for (field, bad) in [("repository", "repo-2"), ("commit", OTHER_COMMIT)] {
+        let refused = ai_start(granted.clone(), &about, &text(field, bad));
+        assert_eq!(refused, "subject-mismatch", "{field}");
+    }
+    assert_eq!(
+        ai_start(granted.clone(), &about, &text("commit", COMMIT)),
+        "done"
+    );
+    assert_eq!(
+        ai_start(granted, &about, &text("repository", "repo-1")),
+        "done"
+    );
 }
