@@ -78,15 +78,17 @@ impl<R: RunRecords> RunStore for RecordRunStore<R> {
             if let Some(commit) = origin.commit() {
                 fields.push(("commit", text(commit.as_str())));
             }
-            let made = self
-                .records
-                .write(vec![Op::Create(crate::NewRecord {
-                    kind: RUN_KIND,
-                    fields,
-                    names: &[],
-                    parts: Vec::new(),
-                })])
-                .await?;
+            let mut ops = vec![Op::Create(crate::NewRecord {
+                kind: RUN_KIND,
+                fields,
+                names: &[],
+                parts: Vec::new(),
+            })];
+            // one write: the run begins if and only if its consent is used up
+            if let Some((consent, start)) = origin.consent_start(workflow) {
+                ops.push(Op::UseUp { consent, start });
+            }
+            let made = self.records.write(ops).await?;
             made.first()
                 .map(|name| RunId::of(name.as_str()))
                 .ok_or_else(|| broken("no-run-made"))

@@ -129,7 +129,7 @@ impl<'a> Setup<'a> {
         self.run_sent().0
     }
 
-    fn run_sent(self) -> (Run, Vec<String>) {
+    pub fn run_sent(self) -> (Run, Vec<String>) {
         let plan = Plan::read(&parsed(self.steps)).expect("a plan");
         let registry = TaskRegistry::standard();
         let rec = Rc::new(Reporter::default());

@@ -3,6 +3,7 @@
 //! The rows take the [`TaskRegistry`](crate::TaskRegistry) of the implementor and run plans over a fake link
 //! ([`fake::FakeLink`]); a row panics with its name when it fails. The import rows take the importer and the store it works over.
 
+mod consent_book;
 pub mod exec;
 pub mod fake;
 mod installer_seat;
@@ -15,6 +16,7 @@ mod rows_guard;
 mod rows_import;
 mod rows_writer;
 
+pub use consent_book::ConsentBook;
 pub use installer_seat::InstallerSeat;
 pub use memory_run_records::MemoryRunRecords;
 pub use memory_run_store::MemoryRunStore;

@@ -4,6 +4,8 @@
 
 use fs_kernel_interfaces::object::ProfileRef;
 
+use fs_kernel_types::WorkflowName;
+
 use crate::{RecordName, WorkflowDigest};
 
 /// A full commit id: exactly 40 lower-case hex characters. Anything else (a short id, a branch name, upper case) is refused, so a run
@@ -38,6 +40,23 @@ pub struct RunOrigin {
     subject: Option<RecordName>,
     consent: Option<RecordName>,
     commit: Option<CommitId>,
+    seat: Option<String>,
+}
+
+/// Everything a guard consent was granted for: the seat that starts, the workflow at its digest, the repository and the commit. A consent
+/// is single-use and holds for exactly one such start; the store checks it and uses it up in the same write that begins the run.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ConsentStart {
+    /// The host's text of the seat that starts (`None` = nobody said, which no consent matches).
+    pub seat: Option<String>,
+    /// The workflow.
+    pub workflow: WorkflowName,
+    /// Its digest.
+    pub digest: WorkflowDigest,
+    /// The repository.
+    pub subject: Option<RecordName>,
+    /// The commit.
+    pub commit: Option<CommitId>,
 }
 
 impl RunOrigin {
@@ -50,7 +69,22 @@ impl RunOrigin {
             subject: None,
             consent: None,
             commit: None,
+            seat: None,
         }
+    }
+
+    /// The consent this run uses up when it begins, with the start it must have been granted for; `None` when the run names no consent.
+    #[must_use]
+    pub fn consent_start(&self, workflow: &WorkflowName) -> Option<(RecordName, ConsentStart)> {
+        let consent = self.consent.clone()?;
+        let start = ConsentStart {
+            seat: self.seat.clone(),
+            workflow: workflow.clone(),
+            digest: self.digest.clone(),
+            subject: self.subject.clone(),
+            commit: self.commit.clone(),
+        };
+        Some((consent, start))
     }
 
     /// The same origin about the repository `subject`.
@@ -115,6 +149,19 @@ pub struct RunAbout {
     pub consent: Option<RecordName>,
     /// The commit the subject is checked at.
     pub commit: Option<CommitId>,
+    /// The host's text of the seat that starts.
+    pub seat: Option<String>,
+    /// The digest of the workflow the start CHECKED: the runner refuses (`workflow-changed`) when the plan it loads has another one.
+    pub digest: Option<WorkflowDigest>,
+}
+
+impl RunAbout {
+    /// Whether `plan` is not the plan the start checked (its digest differs, or cannot be made): then nothing runs.
+    pub(crate) fn plan_changed(&self, plan: &crate::Plan) -> bool {
+        self.digest
+            .as_ref()
+            .is_some_and(|checked| WorkflowDigest::of(plan).ok().as_ref() != Some(checked))
+    }
 }
 
 impl RunOrigin {
@@ -129,6 +176,9 @@ impl RunOrigin {
         }
         if let Some(commit) = &about.commit {
             self.commit = Some(commit.clone());
+        }
+        if let Some(seat) = &about.seat {
+            self.seat = Some(seat.clone());
         }
         self
     }

@@ -27,6 +27,8 @@ use fs_workflow_run::{
     WorkflowSource, namespaces,
 };
 
+pub mod ports;
+
 pub const WORKFLOWS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../workflows");
 
 /// Every profile is this permit: it lists `run.start` and some steps.
@@ -175,11 +177,16 @@ impl RunWorkflow for Connection {
 
 impl Connection {
     pub fn runner(&self) -> DoorRunner<'_> {
+        self.runner_over(&Files)
+    }
+
+    /// The runner over another source of workflows.
+    pub fn runner_over<'a>(&'a self, source: &'a dyn WorkflowSource) -> DoorRunner<'a> {
         DoorRunner::new(
             &self.ports,
             &self.seat,
             &self.owners,
-            &Files,
+            source,
             &AppliesLinks,
             &self.tasks,
             &self.targets,

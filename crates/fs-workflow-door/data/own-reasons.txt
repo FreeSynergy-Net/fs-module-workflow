@@ -8,3 +8,10 @@ subject-not-found
 consent-missing
 consent-invalid
 no-start-rules
+commit-missing
+workflow-changed
+subject-mismatch
+seat-unknown
+consent-unknown
+consent-other-start
+consent-used

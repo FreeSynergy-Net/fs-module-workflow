@@ -19,4 +19,4 @@ pub use links::{GuardedRunLinks, RunLinks};
 pub use profile::profile_of;
 pub use runner::DoorRunner;
 pub use start_guard::{AiSeats, AllowList, Consents, StartAbout, StartGuards, Subjects};
-pub use subject::subject_of;
+pub use subject::{subject_checked, subject_of};

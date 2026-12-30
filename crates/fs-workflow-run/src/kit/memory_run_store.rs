@@ -15,6 +15,7 @@ pub struct MemoryRunStore {
     /// Refuse the n-th append from now on (counted from 1, 0 = never).
     pub fail_append_from: Cell<usize>,
     appended: Cell<usize>,
+    consents: RefCell<crate::kit::ConsentBook>,
 }
 
 impl MemoryRunStore {
@@ -26,6 +27,11 @@ impl MemoryRunStore {
             .iter()
             .find(|(id, _)| id == run)
             .map(|(_, h)| h.clone())
+    }
+
+    /// The guard grants a consent for exactly one start.
+    pub fn grant(&self, consent: &str, start: crate::ConsentStart) {
+        self.consents.borrow_mut().grant(consent, start);
     }
 
     /// The id of the first run.
@@ -42,6 +48,10 @@ fn gone() -> Refusal {
 impl RunStore for MemoryRunStore {
     fn begin<'a>(&'a self, workflow: &'a WorkflowName, origin: RunOrigin) -> Stored<'a, RunId> {
         Box::pin(async move {
+            // the consent is used up as the run begins: both or neither
+            if let Some((consent, start)) = origin.consent_start(workflow) {
+                self.consents.borrow_mut().use_up(&consent, &start)?;
+            }
             let id = RunId::of(&format!("run-{}", self.runs.borrow().len() + 1));
             let history = RunHistory {
                 workflow: workflow.clone(),

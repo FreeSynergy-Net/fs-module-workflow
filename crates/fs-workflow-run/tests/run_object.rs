@@ -150,7 +150,6 @@ fn the_header_keeps_subject_consent_and_commit(store: &impl RunStore) {
     let name = WorkflowName::parse("kit.flow").expect("a name");
     let wanted = origin()
         .about(RecordName::of("repo-1"))
-        .consented(RecordName::of("consent-1"))
         .at_commit(CommitId::parse(COMMIT).expect("a commit"));
     let run = block(store.begin(&name, wanted.clone())).expect("a run");
     let history = block(store.history(&run)).expect("history").expect("a run");

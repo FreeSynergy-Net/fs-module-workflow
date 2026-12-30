@@ -6,9 +6,13 @@
 
 use std::fmt::Write as _;
 
+use fs_kernel_interfaces::module::Refusal;
 use fs_kernel_types::CheckedName as _;
 use fs_workflow_client::{FieldValue, RunInput};
-use fs_workflow_run::Subject;
+use fs_workflow_run::{RecordName, Subject};
+
+/// The field of the input that may name the repository a run is about.
+pub const SUBJECT_FIELD: &str = "subject";
 
 /// The subject of `input`.
 #[must_use]
@@ -31,4 +35,30 @@ pub fn subject_of(input: &RunInput) -> Subject {
         subject = subject.with_field(name.as_str(), &hex);
     }
     subject
+}
+
+/// The subject the steps of a run checked for the repository `checked` act on: the input may name that repository or none, never another
+/// (`subject-mismatch`; a reference field of that name cannot be tied to the checked record and is refused too), and the steps are fed the
+/// checked name, whatever the input said.
+///
+/// # Errors
+/// `forbidden` `subject-mismatch`.
+#[allow(clippy::result_large_err)] // `Refusal` is the one refusal type of the contract
+pub fn subject_checked(input: &RunInput, checked: &RecordName) -> Result<Subject, Refusal> {
+    let mismatch = || Refusal::forbidden("subject-mismatch");
+    for (name, value) in input.fields() {
+        if name.as_str() == SUBJECT_FIELD
+            && !matches!(value, FieldValue::Text(t) if t == checked.as_str())
+        {
+            return Err(mismatch());
+        }
+    }
+    if input
+        .refs()
+        .iter()
+        .any(|(name, _)| name.as_str() == SUBJECT_FIELD)
+    {
+        return Err(mismatch());
+    }
+    Ok(subject_of(input).with_field(SUBJECT_FIELD, checked.as_str()))
 }

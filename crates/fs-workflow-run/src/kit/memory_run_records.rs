@@ -8,7 +8,8 @@ use std::cell::{Cell, RefCell};
 use fs_kernel_interfaces::module::{Refusal, kinds};
 use fs_workflow::MetadataValue;
 
-use crate::{Given, Held, Op, RecordName, RunRecords, Stamp, Stored, StoredRecord};
+use crate::kit::ConsentBook;
+use crate::{ConsentStart, Given, Held, Op, RecordName, RunRecords, Stamp, Stored, StoredRecord};
 
 /// The fake host records.
 #[derive(Default)]
@@ -18,6 +19,7 @@ pub struct MemoryRunRecords {
     /// Refuse every write from the n-th (counted from 1, 0 = never).
     pub fail_write_from: Cell<usize>,
     writes: Cell<usize>,
+    consents: RefCell<ConsentBook>,
 }
 
 fn refused(detail: &str) -> Refusal {
@@ -35,6 +37,11 @@ impl MemoryRunRecords {
     #[must_use]
     pub fn all(&self) -> Vec<StoredRecord> {
         self.records.borrow().clone()
+    }
+
+    /// The guard grants a consent for exactly one start (the fake's stand-in for the guard's own record).
+    pub fn grant(&self, consent: &str, start: ConsentStart) {
+        self.consents.borrow_mut().grant(consent, start);
     }
 
     fn create(
@@ -118,6 +125,7 @@ impl RunRecords for MemoryRunRecords {
             }
             // all or nothing: work on a copy and keep it only when every operation went through
             let mut copy = self.records.borrow().clone();
+            let mut book = self.consents.borrow().clone();
             let mut made = Vec::new();
             for op in &ops {
                 match op {
@@ -138,6 +146,7 @@ impl RunRecords for MemoryRunRecords {
                             .fields
                             .push(((*field).to_owned(), Held::Reference(value.clone())));
                     }
+                    Op::UseUp { consent, start } => book.use_up(consent, start)?,
                     Op::PutOwn {
                         record,
                         field,
@@ -160,6 +169,7 @@ impl RunRecords for MemoryRunRecords {
                 }
             }
             *self.records.borrow_mut() = copy;
+            *self.consents.borrow_mut() = book;
             Ok(made)
         })
     }

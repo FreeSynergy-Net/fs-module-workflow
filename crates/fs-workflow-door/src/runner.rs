@@ -19,7 +19,8 @@ use fs_workflow_run::{
 
 use crate::fingerprint::fingerprint;
 use crate::{
-    RunLinks, StartAbout, StartGuards, WordOwners, bound_word_of, code_of, profile_of, subject_of,
+    RunLinks, StartAbout, StartGuards, WordOwners, bound_word_of, code_of, profile_of,
+    subject_checked, subject_of,
 };
 
 /// One connection's way to run workflows through the door.
@@ -192,6 +193,13 @@ impl DoorRunner<'_> {
         if self.root_is_not_a_person() {
             return refused(&Refusal::forbidden("no-profile"));
         }
+        let subject = match &about.subject {
+            Some(checked) => match subject_checked(input, checked) {
+                Ok(subject) => subject,
+                Err(why) => return refused(&why),
+            },
+            None => subject_of(input),
+        };
         let (workflow, profile) = match self.load(request).await {
             Ok(loaded) => loaded,
             Err(report) => return report,
@@ -217,7 +225,7 @@ impl DoorRunner<'_> {
             self.budget.clone(),
         )
         .started_about(about)
-        .run_with(workflow.name(), subject_of(input))
+        .run_with(workflow.name(), subject)
         .await;
         match report.outcome {
             RunOutcome::Finished => RunReport::Done {

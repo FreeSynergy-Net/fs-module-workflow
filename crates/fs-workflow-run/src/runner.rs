@@ -80,13 +80,12 @@ impl<'a> Runner<'a> {
         };
         match plan {
             Ok(plan) => self.run_plan_with(&plan, subject).await,
-            Err(why) => refused(
-                name.clone(),
-                None,
-                why,
-                Run::begin(name.clone(), self.budget.clone(), Trail::default()),
-            ),
+            Err(why) => refused(name.clone(), None, why, self.empty_run_of(name)),
         }
+    }
+
+    fn empty_run_of(&self, name: &WorkflowName) -> Run {
+        Run::begin(name.clone(), self.budget.clone(), Trail::default())
     }
 
     /// Runs a plan. A plan with a step the registries cannot run is refused BEFORE the first step.
@@ -96,8 +95,11 @@ impl<'a> Runner<'a> {
 
     /// As [`Runner::run_plan`], about `subject`.
     pub async fn run_plan_with(&self, plan: &Plan, subject: Subject) -> RunReport {
-        let mut run =
-            Run::begin(plan.name.clone(), self.budget.clone(), Trail::default()).about(subject);
+        if self.about.plan_changed(plan) {
+            let why = Refusal::saying(&kinds::FORBIDDEN, "workflow-changed");
+            return refused(plan.name.clone(), None, why, self.empty_run_of(&plan.name));
+        }
+        let mut run = self.empty_run_of(&plan.name).about(subject);
         if let Some(initiator) = self.initiator {
             run = run.started_by(initiator);
         }

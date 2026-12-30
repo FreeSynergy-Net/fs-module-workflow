@@ -7,7 +7,7 @@
 
 use fs_workflow::MetadataValue;
 
-use crate::Stored;
+use crate::{ConsentStart, Stored};
 
 /// The kind of the run header record.
 pub const RUN_KIND: &str = "workflow-runs";
@@ -99,6 +99,15 @@ pub enum Op {
         field: &'static str,
         /// The record it will point at.
         value: RecordName,
+    },
+    /// Uses up a guard consent (single-use): the host refuses the write when the consent is unknown, was granted for another start than
+    /// `start` (seat, workflow, digest, subject, commit) or is already used. It stands in the same write as the `Create` of the run, so the
+    /// run begins if and only if the consent is used up.
+    UseUp {
+        /// The consent record of the guard.
+        consent: RecordName,
+        /// What the run is started for.
+        start: ConsentStart,
     },
 }
 
