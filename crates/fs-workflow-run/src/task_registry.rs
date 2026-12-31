@@ -61,6 +61,35 @@ pub enum UnknownTask {
         /// The key as the file wrote it.
         key: String,
     },
+    /// A call of the namespace `check` names no protected check (or no protected-check target exists): refused, never skipped.
+    NoCheck {
+        /// The step.
+        step: StepId,
+        /// The name as written.
+        name: String,
+    },
+    /// No kind was given by the caller, or the flow's text names none: this registry asks for both.
+    FlowKindMissing,
+    /// The kind the caller gave and the kind the flow's text names are not the same.
+    FlowKindDiffers {
+        /// What the caller gave.
+        given: String,
+        /// What the text says.
+        wrote: String,
+    },
+    /// The kind the flow names (`freesynergy.net:flow`) is not one the tool knows.
+    FlowKindUnknown {
+        /// The kind as written.
+        kind: String,
+    },
+    /// The flow of this kind does not call a check its kind requires on EVERY path to its end (absent, or behind a `switch`, a `then` or an end
+    /// that can skip it).
+    CheckMissing {
+        /// The kind.
+        kind: String,
+        /// The check that is missing.
+        name: String,
+    },
     /// A step names a step that is not in the plan.
     Dangling {
         /// The step that names.
@@ -80,10 +109,15 @@ impl UnknownTask {
             | Self::DecisionUncovered { step, .. }
             | Self::NoObject { step, .. }
             | Self::NoTarget { step, .. }
+            | Self::NoCheck { step, .. }
             | Self::BadPart { step, .. }
             | Self::Unread { step, .. }
             | Self::Dangling { step, .. } => Some(step),
-            Self::BadBinding { .. } => None,
+            Self::BadBinding { .. }
+            | Self::FlowKindMissing
+            | Self::FlowKindDiffers { .. }
+            | Self::FlowKindUnknown { .. }
+            | Self::CheckMissing { .. } => None,
         }
     }
 }
@@ -92,6 +126,7 @@ impl UnknownTask {
 #[derive(Default)]
 pub struct TaskRegistry {
     tasks: Registry<dyn Task>,
+    required: Option<crate::RequiredChecks>,
 }
 
 impl TaskRegistry {
@@ -121,6 +156,14 @@ impl TaskRegistry {
         registry
     }
 
+    /// The protected checks every flow of a kind must call (data of the tool). Every [`TaskRegistry::check`] of a plan then asks it, at import and
+    /// at run alike.
+    #[must_use]
+    pub fn with_required(mut self, required: crate::RequiredChecks) -> Self {
+        self.required = Some(required);
+        self
+    }
+
     /// Adds a task object under its key.
     ///
     /// # Errors
@@ -142,6 +185,29 @@ impl TaskRegistry {
     /// # Errors
     /// The first step that cannot run ([`UnknownTask`]); nothing was run.
     pub fn check(&self, plan: &Plan, targets: &CallTargets) -> Result<(), UnknownTask> {
+        self.check_flow(plan, targets, None)
+    }
+
+    /// [`TaskRegistry::check`] for a flow the CALLER starts as a flow of `kind`: the kind is the caller's word, the text must say the same,
+    /// and the checks that kind requires must be on every path.
+    ///
+    /// # Errors
+    /// [`UnknownTask`] as in [`TaskRegistry::check`], and the kind errors of [`crate::RequiredChecks`].
+    pub fn check_for(
+        &self,
+        plan: &Plan,
+        targets: &CallTargets,
+        kind: &str,
+    ) -> Result<(), UnknownTask> {
+        self.check_flow(plan, targets, Some(kind))
+    }
+
+    fn check_flow(
+        &self,
+        plan: &Plan,
+        targets: &CallTargets,
+        caller: Option<&str>,
+    ) -> Result<(), UnknownTask> {
         for step in &plan.steps {
             if self.get(&step.key).is_none() {
                 return Err(UnknownTask::NoObject {
@@ -175,6 +241,17 @@ impl TaskRegistry {
                         missing: id.clone(),
                     });
                 }
+            }
+        }
+        if let Some(required) = &self.required {
+            required.check(plan, targets.protected_names(), caller)?;
+        } else {
+            crate::protected_checks::names_only(plan, targets.protected_names())?;
+            // a kind the caller names needs a list of required checks to hold the flow to: with none it is an unknown kind (never a pass)
+            if let Some(kind) = caller {
+                return Err(UnknownTask::FlowKindUnknown {
+                    kind: kind.to_owned(),
+                });
             }
         }
         crate::decision_guard::check(plan, targets)

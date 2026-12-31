@@ -27,12 +27,12 @@ impl ActionBinding {
     }
 }
 
-/// The four bare names of the binding keys (`for`, `kind`, `word`, `variant`), each under the namespace `freesynergy.net`.
-const BINDING_NAMES: [&str; 4] = ["for", "kind", "word", "variant"];
+/// The five bare names of the binding keys (`for`, `kind`, `word`, `variant`, `flow`), each under the namespace `freesynergy.net`.
+const BINDING_NAMES: [&str; 5] = ["for", "kind", "word", "variant", "flow"];
 /// The namespace of the document keys this module owns.
 const NAMESPACE: &str = "freesynergy.net:";
 /// Every document key of that namespace the module knows: the four binding keys, `group` (data only) and `profile` (read by the door).
-const KNOWN_BARE: [&str; 6] = ["for", "kind", "word", "variant", "group", "profile"];
+const KNOWN_BARE: [&str; 7] = ["for", "kind", "word", "variant", "flow", "group", "profile"];
 
 /// Checks the document keys of `workflow` that could bind it.
 ///

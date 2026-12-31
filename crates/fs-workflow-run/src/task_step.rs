@@ -176,6 +176,9 @@ pub struct Plan {
     pub binding: PlanBinding,
     /// The steps; a `do` names its members by id.
     pub steps: Vec<TaskStep>,
+    /// `freesynergy.net:flow`: the KIND of flow (library release, landing, ...), which says what protected checks the flow must call. It is not part
+    /// of the canonical bytes (a stored digest stays what it was); the checks themselves are steps and are.
+    pub flow: Option<String>,
 }
 
 impl Plan {
@@ -186,6 +189,7 @@ impl Plan {
             name,
             binding: PlanBinding::default(),
             steps,
+            flow: None,
         }
     }
 
@@ -203,6 +207,10 @@ impl Plan {
             .map_err(|key| UnknownTask::BadBinding { key })?;
         let mut plan = Self::new(workflow.name().clone(), steps);
         plan.binding = PlanBinding::of(workflow);
+        plan.flow = workflow
+            .metadata
+            .text("freesynergy.net:flow")
+            .map(str::to_owned);
         plan.goto_targets_exist()?;
         Ok(plan)
     }

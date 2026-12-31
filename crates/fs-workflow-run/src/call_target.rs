@@ -92,6 +92,11 @@ pub trait CallTarget: Keyed {
     fn asks_decision(&self) -> bool {
         false
     }
+
+    /// The closed list of names of a PROTECTED-CHECK target (the namespace `check`); every other target answers `None`.
+    fn protected_names(&self) -> Option<&[&'static str]> {
+        None
+    }
 }
 
 /// Pattern: Registry – the call targets by namespace (ONE target per namespace).
@@ -112,8 +117,20 @@ impl CallTargets {
     /// # Errors
     /// `Refused::Taken` when the namespace has a target (no shadowing).
     pub fn register(&mut self, target: Box<dyn CallTarget>) -> Result<&mut Self, Refused> {
+        // the namespace `check` belongs to the protected checks of the tool: no flow-side target takes it, and a protected target takes no other
+        if (target.key() == crate::CHECK_NAMESPACE) != target.protected_names().is_some() {
+            return Err(Refused::Taken(crate::CHECK_NAMESPACE.to_owned()));
+        }
         self.targets.register(target)?;
         Ok(self)
+    }
+
+    /// The closed list of protected checks, when the namespace `check` has its target.
+    #[must_use]
+    pub fn protected_names(&self) -> Option<&[&'static str]> {
+        self.targets
+            .get(crate::CHECK_NAMESPACE)
+            .and_then(<dyn CallTarget>::protected_names)
     }
 
     /// Whether the namespace of `call` has a target.

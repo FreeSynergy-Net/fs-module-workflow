@@ -221,3 +221,7 @@ Sorted 25.12.2026: 156 open lines became 91; every closed line says why and keep
 - [ ] 21.12. Workflow step can point to a lane · a step may reference one lane, several steps may share a lane, a lane needs no step · sorted 25.12.: WAITS triggers (WFO)
 - [x] 25.12. CLOSED (stale: the task registry, the run types and the run history exist): 21.12. Workflow types missing from the module · no step-kind registry, value reference, trigger or run type ex...
 - [x] 25.12. CLOSED (duplicate of line 113): 21.12. Workflow as a node graph: ports are a derived reading of commands, not a new workflow model; building b...
+- [ ] 1.1. Protected checks, subject: a required check takes its SUBJECT from the run context (the head sha, the asset digest of the run), not only from `with`: today `with` values are the step's own; the first real check (tool repos) states where its subject comes from, with a row that a flow cannot point a check at another subject.
+- [ ] 1.1. Protected checks, order: "on every path" is not "before": add an ORDER rule (a required check before any writing step) when the first real writing step of a landing or release flow exists, with its row.
+- [ ] 1.1. Protected checks, no catch: a row that a future `try` task can never catch the refusal of a check (the refusal of a check is not a catchable error); write it with the `try` task.
+
