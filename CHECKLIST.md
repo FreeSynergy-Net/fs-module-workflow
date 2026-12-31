@@ -4,6 +4,7 @@ What is left to complete THIS repo (every card lives in the CHECKLIST.md of the 
 
 ## Open
 
+- [ ] Card (module isolation, 31.12.2026): the crates of this module leave `fs-kernel-*` (interfaces, types, way, storage, registry, formats, decision) for the core contracts in their port wave, so a module closure holds only its contract, objects and core values. Measured: fs-workflow-run 263 crates / 17 fs-*, fs-workflow-service 401 / 30; the weight is inside fs-kernel-interfaces (frozen, not split). Normal dependencies: contract + objects + core values only; fakes dev-only.
 Sorted 25.12.2026: 156 open lines became 91; every closed line says why and keeps its first words, nothing is deleted. Open lines end in their class: REAL (doable now), WAITS <owner>, DECISION, LATER.
 - [ ] 29.12. Run object, subject target: the field `subject` of `workflow-runs` names the target `Repository` (the object of the kind `repositories` in the repository module's sheet, not yet released); confirm the object name when that module's sheet is released and the blueprint resolves the target. · WAITS repository module
 - [ ] 29.12. Run object, consent target: the field `consent` names the target `GuardConsent` (kind `consent` of the guard sheet, not yet released); confirm the object name at the guard release. · WAITS guard module
