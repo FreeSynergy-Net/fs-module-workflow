@@ -19,36 +19,36 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@1896a0c6a24f48911121eebd61ec6c42e416c3a0
+      - uses: FreeSynergy-Net/fs-tool-release/actions/setup-rust@f5fc018c6a1618b49bc55f93e2bdadcbc0891990
         with:
           cache-key: semver
       - name: semver fs-workflow
-        uses: FreeSynergy-Net/fs-tool-release/actions/semver-baseline@1896a0c6a24f48911121eebd61ec6c42e416c3a0
+        uses: FreeSynergy-Net/fs-tool-release/actions/semver-baseline@f5fc018c6a1618b49bc55f93e2bdadcbc0891990
         with:
           package: fs-workflow
           version: "0.5.0"
       - name: semver fs-workflow-import-swf
-        uses: FreeSynergy-Net/fs-tool-release/actions/semver-baseline@1896a0c6a24f48911121eebd61ec6c42e416c3a0
+        uses: FreeSynergy-Net/fs-tool-release/actions/semver-baseline@f5fc018c6a1618b49bc55f93e2bdadcbc0891990
         with:
           package: fs-workflow-import-swf
           version: "0.5.0"
       - name: semver fs-workflow-run
-        uses: FreeSynergy-Net/fs-tool-release/actions/semver-baseline@1896a0c6a24f48911121eebd61ec6c42e416c3a0
+        uses: FreeSynergy-Net/fs-tool-release/actions/semver-baseline@f5fc018c6a1618b49bc55f93e2bdadcbc0891990
         with:
           package: fs-workflow-run
           version: "0.5.0"
       - name: semver fs-workflow-client
-        uses: FreeSynergy-Net/fs-tool-release/actions/semver-baseline@1896a0c6a24f48911121eebd61ec6c42e416c3a0
+        uses: FreeSynergy-Net/fs-tool-release/actions/semver-baseline@f5fc018c6a1618b49bc55f93e2bdadcbc0891990
         with:
           package: fs-workflow-client
           version: "0.5.0"
       - name: semver fs-workflow-door
-        uses: FreeSynergy-Net/fs-tool-release/actions/semver-baseline@1896a0c6a24f48911121eebd61ec6c42e416c3a0
+        uses: FreeSynergy-Net/fs-tool-release/actions/semver-baseline@f5fc018c6a1618b49bc55f93e2bdadcbc0891990
         with:
           package: fs-workflow-door
           version: "0.5.0"
       - name: semver fs-workflow-host
-        uses: FreeSynergy-Net/fs-tool-release/actions/semver-baseline@1896a0c6a24f48911121eebd61ec6c42e416c3a0
+        uses: FreeSynergy-Net/fs-tool-release/actions/semver-baseline@f5fc018c6a1618b49bc55f93e2bdadcbc0891990
         with:
           package: fs-workflow-host
           version: "0.5.0"
